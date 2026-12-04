@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pydantic-secret-logging"
+name = "hushfang"
 version = "0.1.0"
 description = "Redact registered Pydantic secret values in formatted Python logs"
 readme = "README.md"

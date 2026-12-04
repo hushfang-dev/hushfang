@@ -1,18 +1,18 @@
-# Redaction evaluation
+# Hushfang Redaction Suite
 
 Python 3.14.10 on macOS-27.2.1-arm64-arm-64bit-Mach-O.
-pydantic-secret-logging 0.1.0, pydantic 2.14.4, logmask 0.1.5, loggingredactor 0.0.7.
+hushfang 0.1.0, pydantic 2.14.4, logmask 0.1.5, loggingredactor 0.0.7.
 
 | Adapter | Exact / all | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | stdlib | 5/26 | 21/21 | 5/5 | 0 | 0 |
-| secret-registry | 22/26 | 3/21 | 4/5 | 0 | 0 |
+| hushfang | 22/26 | 3/21 | 4/5 | 0 | 0 |
 | logmask | 17/26 | 4/21 | 4/5 | 3 | 0 |
 | loggingredactor | 12/26 | 13/21 | 4/5 | 0 | 0 |
 
 Errors and drops fail exact output and produce no observed leak. Read these columns together.
 
-| Case | Scope | stdlib | secret-registry | logmask | loggingredactor |
+| Case | Scope | stdlib | hushfang | logmask | loggingredactor |
 | --- | --- | --- | --- | --- | --- |
 | literal | supported | leaked | exact | exact | exact |
 | percent arguments | supported | leaked | exact | exact | exact |
@@ -47,7 +47,7 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 1.84 | 1.83 | 1.87 |
-| secret-registry | 3.99 | 11.74 | 41.37 |
-| logmask | 3.35 | 26.23 | 119.94 |
-| loggingredactor | 6.61 | 7.67 | 12.17 |
+| stdlib | 1.92 | 1.88 | 1.87 |
+| hushfang | 4.06 | 12.31 | 43.08 |
+| logmask | 3.45 | 27.01 | 122.47 |
+| loggingredactor | 7.22 | 7.88 | 12.9 |

@@ -4,7 +4,7 @@ import sys
 
 from pydantic import BaseModel, Field, SecretBytes, SecretStr
 
-from pydantic_secret_logging import RedactingFormatter, SecretRegistry
+from hushfang import RedactingFormatter, SecretRegistry
 
 
 class Account(BaseModel):

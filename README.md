@@ -1,6 +1,10 @@
-# Pydantic Secret Logging
+# Hushfang
 
-A Python library for masking Pydantic secrets after an application hands their values to a client or SDK. A log handler applies the registry to the formatted message, including exception chains, stack text and interpolated arguments. The library depends only on Pydantic.
+Hushfang masks Pydantic secrets after an application hands their values to a client or SDK. A log handler applies the registry to the formatted message, including exception chains, stack text and interpolated arguments. The library depends only on Pydantic.
+
+**[Detailed test report](evaluation/RESULTS.md)** | [Redaction Suite runs and downloadable reports](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
+
+The report shows the outcome for each scenario, including leaked secrets, excessive masking and registration errors. It also compares formatting time with 1, 32 and 128 registered credentials.
 
 ## Run the example
 
@@ -15,7 +19,7 @@ python demo.py
 import logging
 
 from pydantic import BaseModel, SecretStr
-from pydantic_secret_logging import RedactingFormatter, SecretRegistry
+from hushfang import RedactingFormatter, SecretRegistry
 
 
 class Settings(BaseModel):
@@ -46,7 +50,7 @@ Each registry belongs to its application or worker. Register secrets before clie
 - Pass `mask_extra={"password"}` to the formatter to replace that top-level log-record field even if its value is unknown. Nested keys inside arbitrary payloads require their own policy.
 - Install the formatter on each text handler that needs masking. Direct writes, separate telemetry exporters, validation failures before registration and logs emitted before registration are outside its coverage. A formatting failure emits a fixed diagnostic so the logging error path cannot echo the bad arguments.
 
-## Redaction evaluation suite
+## Redaction Suite
 
 The suite runs identical synthetic log records through this library, standard Python logging, logmask and loggingredactor. It reports output correctness and timing separately. Both third-party redactors are optional evaluation dependencies.
 
@@ -56,7 +60,7 @@ uv run --no-sync python -m unittest discover -s tests -v
 uv run --no-sync python -m evaluation.run --json evaluation-report.json
 ```
 
-[Recorded results](evaluation/RESULTS.md) include an adapter-by-case matrix and timings. [GitHub Actions](https://github.com/yupasik/pydantic-secret-logging-lab/actions) runs the suite on pushes and pull requests. Each evaluation writes a job summary and a downloadable JSON report.
+Each push and pull request runs the suite in GitHub Actions. Open a run to see its summary or download the Markdown and JSON reports from its artifacts.
 
 | Metric | Interpretation |
 | --- | --- |

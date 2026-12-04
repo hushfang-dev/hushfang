@@ -109,7 +109,7 @@ def evaluate(iterations, repeats):
         "versions": {
             pkg: version(pkg)
             for pkg in (
-                "pydantic-secret-logging",
+                "hushfang",
                 "pydantic",
                 "logmask",
                 "loggingredactor",
@@ -123,7 +123,7 @@ def evaluate(iterations, repeats):
 
 def markdown(report):
     lines = [
-        "# Redaction evaluation",
+        "# Hushfang Redaction Suite",
         "",
         f"Python {report['python']} on {report['platform']}.",
         ", ".join(f"{k} {v}" for k, v in report["versions"].items()) + ".",
@@ -185,7 +185,7 @@ def main():
     if args.json:
         args.json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(md, end="")
-    ours = report["results"]["secret-registry"]["cases"]
+    ours = report["results"]["hushfang"]["cases"]
     return int(
         any(ours[c.name]["status"] != "exact" for c in CASES if c.scope == "supported")
     )

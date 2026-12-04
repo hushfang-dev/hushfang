@@ -8,7 +8,7 @@ from loggingredactor import RedactingFilter
 from logmask import SecretsMasker
 from pydantic import SecretBytes, SecretStr
 
-from pydantic_secret_logging import RedactingFormatter, SecretRegistry
+from hushfang import RedactingFormatter, SecretRegistry
 
 Render = Callable[[logging.LogRecord], str]
 
@@ -53,7 +53,7 @@ def loggingredactor(values: Sequence[str | bytes], fmt: str) -> Render:
 
 ADAPTERS = {
     "stdlib": plain,
-    "secret-registry": registry,
+    "hushfang": registry,
     "logmask": logmask,
     "loggingredactor": loggingredactor,
 }

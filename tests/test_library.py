@@ -16,7 +16,7 @@ from pydantic import (
     computed_field,
 )
 
-from pydantic_secret_logging import RedactingFormatter, SecretRegistry
+from hushfang import RedactingFormatter, SecretRegistry
 
 
 class LibraryTests(unittest.TestCase):
