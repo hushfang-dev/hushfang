@@ -23,7 +23,7 @@ class LibraryTests(unittest.TestCase):
     def test_registration_is_isolated_and_atomic(self):
         first, second = SecretRegistry(), SecretRegistry()
         with self.assertRaises(TypeError):
-            first.register(SecretStr("example"), Secret[int](3))
+            first.register(SecretStr("example"), Secret[int](3))  # ty: ignore[invalid-argument-type]  # Runtime rejection
         self.assertEqual(first.redact("example"), "example")
         first.register(SecretStr("example"))
         self.assertEqual(first.redact("example"), "***")
@@ -38,9 +38,7 @@ class LibraryTests(unittest.TestCase):
 
     def test_binary_unicode_and_empty(self):
         registry = SecretRegistry()
-        registry.register(
-            SecretBytes(b"\x00\xfb\xff"), SecretStr("caf\u00e9"), SecretStr("")
-        )
+        registry.register(SecretBytes(b"\x00\xfb\xff"), SecretStr("caf\u00e9"), SecretStr(""))
         for form in ("APv/", "APv_", "00fbff", r"caf\u00e9", "caf%C3%A9"):
             with self.subTest(form=form):
                 self.assertEqual(registry.redact("v=" + form), "v=***")
@@ -68,16 +66,12 @@ class LibraryTests(unittest.TestCase):
 
         registry = SecretRegistry()
         registry.register_model(
-            Settings.model_validate(
-                {"endpoint": "https://demo:caf%C3%A9%20word@example.test/"}
-            )
+            Settings.model_validate({"endpoint": "https://demo:caf%C3%A9%20word@example.test/"})
         )
         for encoding in ("utf-8", "latin-1"):
             auth = base64.b64encode("demo:caf\u00e9 word".encode(encoding)).decode()
             self.assertEqual(registry.redact("Basic " + auth), "Basic ***")
-        self.assertEqual(
-            registry.redact("example.test: caf\u00e9 word"), "example.test: ***"
-        )
+        self.assertEqual(registry.redact("example.test: caf\u00e9 word"), "example.test: ***")
 
     def test_concurrent_registration(self):
         registry = SecretRegistry()
@@ -96,10 +90,8 @@ class LibraryTests(unittest.TestCase):
             except ValueError as cause:
                 raise RuntimeError("client failed") from cause
         except RuntimeError:
-            record = logging.LogRecord(
-                "test", 40, "", 1, "retry %s", (1,), sys.exc_info()
-            )
-        record.password = "private-extra"
+            record = logging.LogRecord("test", 40, "", 1, "retry %s", (1,), sys.exc_info())
+        record.__dict__["password"] = "private-extra"
         formatter = RedactingFormatter(
             registry, "%(message)s [%(password)s]", mask_extra={"password"}
         )
@@ -108,7 +100,7 @@ class LibraryTests(unittest.TestCase):
         self.assertIn("ValueError: ***", output)
         self.assertIn("RuntimeError: client failed", output)
         self.assertNotIn(secret.get_secret_value(), output)
-        self.assertEqual(record.password, "private-extra")
+        self.assertEqual(record.__dict__["password"], "private-extra")
         self.assertIsNone(record.exc_text)
 
     def test_format_failure_omits_input(self):

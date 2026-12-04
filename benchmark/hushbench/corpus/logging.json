@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "category": "logging",
+  "cases": [
+    {
+      "id": "logging-literal",
+      "name": "Credential embedded in message text",
+      "purpose": "The value is already part of the text before formatting.",
+      "scope": "supported",
+      "secrets": [
+        "example-token-42"
+      ],
+      "msg": "token=example-token-42",
+      "expected": "token=***",
+      "forbidden": [
+        "example-token-42"
+      ]
+    },
+    {
+      "id": "logging-percent-arguments",
+      "name": "Credential in positional format arguments",
+      "purpose": "The credential appears when the formatter interpolates the arguments.",
+      "scope": "supported",
+      "secrets": [
+        "example-token-42"
+      ],
+      "msg": "region=%s auth=%s",
+      "args": [
+        "west",
+        "example-token-42"
+      ],
+      "expected": "region=west auth=***",
+      "forbidden": [
+        "example-token-42"
+      ]
+    },
+    {
+      "id": "logging-multiple-occurrences",
+      "name": "Repeated value in one event",
+      "purpose": "A second occurrence can survive a single replacement.",
+      "scope": "supported",
+      "secrets": [
+        "example-token-42"
+      ],
+      "msg": "%s / %s",
+      "args": [
+        "example-token-42",
+        "example-token-42"
+      ],
+      "expected": "*** / ***",
+      "forbidden": [
+        "example-token-42"
+      ]
+    },
+    {
+      "id": "logging-handler-extra",
+      "name": "Registered value in a formatter field",
+      "purpose": "The credential appears through an extra field outside the message.",
+      "scope": "supported",
+      "secrets": [
+        "example-token-42"
+      ],
+      "msg": "retry",
+      "fmt": "%(message)s [%(peer)s]",
+      "extra": [
+        "peer",
+        "example-token-42"
+      ],
+      "expected": "retry [***]",
+      "forbidden": [
+        "example-token-42"
+      ]
+    },
+    {
+      "id": "logging-exception-text",
+      "name": "Credential in an exception message",
+      "purpose": "The formatter appends exception information after the main message.",
+      "scope": "supported",
+      "secrets": [
+        "example-token-42"
+      ],
+      "msg": "failed",
+      "exception": "rejected example-token-42",
+      "expected": "failed\nValueError: rejected ***",
+      "forbidden": [
+        "example-token-42"
+      ]
+    },
+    {
+      "id": "logging-stack-text",
+      "name": "Credential in stack information",
+      "purpose": "Stack information is appended separately from the message.",
+      "scope": "supported",
+      "secrets": [
+        "example-token-42"
+      ],
+      "msg": "trace",
+      "stack": "client example-token-42",
+      "expected": "trace\nclient ***",
+      "forbidden": [
+        "example-token-42"
+      ]
+    },
+    {
+      "id": "logging-key-only-private-field",
+      "name": "Unregistered value in a named private field",
+      "purpose": "A configured field name identifies the value without a registry match.",
+      "scope": "supported",
+      "secrets": [],
+      "msg": "retry",
+      "fmt": "%(message)s [%(password)s]",
+      "extra": [
+        "password",
+        "unregistered-73"
+      ],
+      "expected": "retry [***]",
+      "forbidden": [
+        "unregistered-73"
+      ]
+    },
+    {
+      "id": "logging-multiline",
+      "name": "Credential spanning a line break",
+      "purpose": "The secret spans multiple lines within one event.",
+      "scope": "supported",
+      "secrets": [
+        "line-A\nline-B"
+      ],
+      "msg": "sent: line-A\nline-B",
+      "expected": "sent: ***",
+      "forbidden": [
+        "line-A",
+        "line-B"
+      ]
+    },
+    {
+      "id": "logging-mapping-argument",
+      "name": "Credential in a mapping argument",
+      "purpose": "A logging format string extracts the credential by key and retains the public job ID.",
+      "scope": "supported",
+      "secrets": [
+        "canary-map-72"
+      ],
+      "msg": "job=%(job)s subject=%(subject)s",
+      "args": [
+        {
+          "job": "batch-27",
+          "subject": "canary-map-72"
+        }
+      ],
+      "expected": "job=batch-27 subject=***",
+      "forbidden": [
+        "canary-map-72"
+      ]
+    },
+    {
+      "id": "logging-exception-cause",
+      "name": "Credential in a chained exception",
+      "purpose": "A client wraps a private inner error in a public retry error. The operator still needs both exception types.",
+      "scope": "supported",
+      "secrets": [
+        "canary-cause-43"
+      ],
+      "msg": "retry=2",
+      "exception": "request failed",
+      "cause": "rejected canary-cause-43",
+      "expected": "retry=2\nRuntimeError: rejected ***\n\nThe above exception was the direct cause of the following exception:\n\nValueError: request failed",
+      "forbidden": [
+        "canary-cause-43"
+      ]
+    }
+  ]
+}

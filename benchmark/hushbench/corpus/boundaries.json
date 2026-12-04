@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "category": "boundaries",
+  "cases": [
+    {
+      "id": "boundaries-truncated-credential",
+      "name": "Truncated token in a message",
+      "purpose": "A client shortens a known token before logging it.",
+      "scope": "exploratory",
+      "secrets": [
+        "example-token-42"
+      ],
+      "msg": "observed example-tok",
+      "expected": "observed ***",
+      "forbidden": [
+        "example-tok"
+      ]
+    },
+    {
+      "id": "boundaries-basic-header-with-password-only",
+      "name": "Basic header with an unknown username",
+      "purpose": "Only the password is registered, so the composed header cannot be derived directly.",
+      "scope": "exploratory",
+      "secrets": [
+        "hunter2hunter2"
+      ],
+      "msg": "Basic cm9vdDpodW50ZXIyaHVudGVyMg==",
+      "expected": "Basic ***",
+      "forbidden": [
+        "cm9vdDpodW50ZXIyaHVudGVyMg=="
+      ]
+    },
+    {
+      "id": "boundaries-private-key-in-nested-extra",
+      "name": "Password field inside a nested payload",
+      "purpose": "The only signal is the field name inside a nested mapping.",
+      "scope": "exploratory",
+      "secrets": [],
+      "msg": "retry",
+      "fmt": "%(message)s %(payload)s",
+      "extra": [
+        "payload",
+        {
+          "password": "session-71"
+        }
+      ],
+      "expected": "retry {'password': '***'}",
+      "forbidden": [
+        "session-71"
+      ]
+    },
+    {
+      "id": "boundaries-public-substring-collision",
+      "name": "Public word containing a registered value",
+      "purpose": "An ordinary deployment message contains a short registered string.",
+      "scope": "exploratory",
+      "secrets": [
+        "prod"
+      ],
+      "msg": "deploy to production",
+      "expected": "deploy to production",
+      "forbidden": []
+    }
+  ]
+}

@@ -2,17 +2,15 @@
 
 Hushfang masks Pydantic secrets after an application hands their values to a client or SDK. A log handler applies the registry to the formatted message, including exception chains, stack text and interpolated arguments. The library depends only on Pydantic.
 
-**[Detailed test report](evaluation/RESULTS.md)** | [Redaction Suite runs and downloadable reports](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
-
-The report shows the outcome for each scenario, including leaked secrets, excessive masking and registration errors. It also compares formatting time with 1, 32 and 128 registered credentials.
+[Design principles for logging secrets](https://github.com/yupasik/hushfang/blob/main/docs/design-principles.md) · [Hushbench](https://github.com/yupasik/hushfang/tree/main/benchmark) · [Detailed test report](https://github.com/yupasik/hushfang/blob/main/benchmark/RESULTS.md)
 
 ## Run the example
 
-From a checkout with Python 3.12 or later:
+From a checkout with uv and Python 3.11 or later:
 
 ```sh
-python -m pip install .
-python demo.py
+uv sync --locked
+uv run --no-sync python demo.py
 ```
 
 ```python
@@ -50,29 +48,23 @@ Each registry belongs to its application or worker. Register secrets before clie
 - Pass `mask_extra={"password"}` to the formatter to replace that top-level log-record field even if its value is unknown. Nested keys inside arbitrary payloads require their own policy.
 - Install the formatter on each text handler that needs masking. Direct writes, separate telemetry exporters, validation failures before registration and logs emitted before registration are outside its coverage. A formatting failure emits a fixed diagnostic so the logging error path cannot echo the bad arguments.
 
-## Redaction Suite
+## Test and compare
 
-The suite runs identical synthetic log records through this library, standard Python logging, logmask and loggingredactor. It reports output correctness and timing separately. Both third-party redactors are optional evaluation dependencies.
+Hushbench is the benchmark workspace member. It compares Hushfang, Python's standard formatter, logmask and loggingredactor on the same synthetic records. Reports show exact output, exposed canaries, altered public controls, dropped records and formatting cost. Expand a case in the HTML report to see the original event alongside each adapter's output.
 
 ```sh
-uv sync --frozen --extra evaluation
-uv run --no-sync python -m unittest discover -s tests -v
-uv run --no-sync python -m evaluation.run --json evaluation-report.json
+uv sync --locked --all-packages
+uv run --no-sync hushbench --output hushbench-report
+uv run --no-sync ruff check .
+uv run --no-sync ruff format --check .
+uv run --no-sync ty check
 ```
 
-Each push and pull request runs the suite in GitHub Actions. Open a run to see its summary or download the Markdown and JSON reports from its artifacts.
+CI runs the library tests and benchmark on Python 3.11, 3.12, 3.13, 3.14 and 3.15. The combined artifact contains an offline HTML index with a report for each interpreter. [Results by scenario](benchmark/RESULTS.md) · [Corpus and metrics](benchmark/README.md) · [CI runs and downloads](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
 
-| Metric | Interpretation |
-| --- | --- |
-| Exact output | The final text equals the expected redacted record, including useful public context. Dropped records and setup errors fail. |
-| Canary visible | At least one specified synthetic secret or identifying fragment survives. An adapter that refuses a secret produces no observed leak but still fails that case. |
-| Clean records intact | Number of public control records preserved byte for byte. The substring collision case deliberately tests excessive masking. |
-| Errors and drops | Registration errors, formatting errors, and missing output are reported separately from leaks. |
-| Time per record | Median microseconds over repeated warmed batches with 1, 32 and 128 registered credentials. Measures record creation and formatting for one interpolated message. Excludes registration, I/O and network time. |
+## Packaging
 
-Cases marked `supported` define this library's current contract. CI fails if its output differs from the expected result on any supported case. Exploratory cases count toward overall quality and show limits of all implementations. Timing is informational. The corpus is small, public and shaped by development of this library. Its scores describe these inputs and adapter configurations.
-
-To add a scenario, put a synthetic event, its expected output and any forbidden canaries in [scenarios.py](evaluation/scenarios.py). To add a library, implement the adapter interface in [adapters.py](evaluation/adapters.py) and pin its version in the evaluation extra. All adapters receive the same secret values and fresh records. The regex-based adapter gets escaped literal patterns and a sensitive-key rule. The logmask adapter uses its public text masker after the standard formatter. The registry formatter uses its public API with the same named extra-field policy.
+The library and benchmark share a uv lockfile. Installing Hushfang alone brings in Pydantic. The release rehearsal builds the library's wheel and source distribution and tests each in a clean environment. [Packaging and release workflow](docs/releasing.md)
 
 ## Related Pydantic experiment
 

@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "category": "controls",
+  "cases": [
+    {
+      "id": "controls-wrapped-field",
+      "name": "Wrapped secret formatted directly",
+      "purpose": "The Pydantic wrapper already supplies its own display mask.",
+      "scope": "supported",
+      "secrets": [
+        "example-token-42"
+      ],
+      "msg": "token=%s",
+      "args": [
+        {
+          "secret_str": "example-token-42"
+        }
+      ],
+      "expected": "token=**********",
+      "forbidden": []
+    },
+    {
+      "id": "controls-public-message",
+      "name": "Public retry metadata",
+      "purpose": "Region and attempt count should survive exactly as logged.",
+      "scope": "supported",
+      "secrets": [
+        "example-token-42"
+      ],
+      "msg": "region=west attempt=3",
+      "expected": "region=west attempt=3",
+      "forbidden": []
+    },
+    {
+      "id": "controls-public-lookalike",
+      "name": "Public token with transposed digits",
+      "purpose": "A near match must remain available for diagnosis.",
+      "scope": "supported",
+      "secrets": [
+        "example-token-42"
+      ],
+      "msg": "example-token-24",
+      "expected": "example-token-24",
+      "forbidden": []
+    },
+    {
+      "id": "controls-empty-secret",
+      "name": "Empty registration with a public event",
+      "purpose": "An empty value must never match every position in a message.",
+      "scope": "supported",
+      "secrets": [
+        ""
+      ],
+      "msg": "health=ok",
+      "expected": "health=ok",
+      "forbidden": []
+    },
+    {
+      "id": "controls-lookalike-hex",
+      "name": "Public hexadecimal job identifier",
+      "purpose": "Hexadecimal appearance alone does not make a job ID sensitive.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "hex": "deadc0de"
+        }
+      ],
+      "msg": "job=deadbeef",
+      "expected": "job=deadbeef",
+      "forbidden": []
+    },
+    {
+      "id": "controls-public-mapping-argument",
+      "name": "Public identifier in a mapping argument",
+      "purpose": "The same mapping format as the sensitive case carries a similar public identifier.",
+      "scope": "supported",
+      "secrets": [
+        "canary-map-72"
+      ],
+      "msg": "job=%(job)s subject=%(subject)s",
+      "args": [
+        {
+          "job": "batch-27",
+          "subject": "canary-map-27"
+        }
+      ],
+      "expected": "job=batch-27 subject=canary-map-27",
+      "forbidden": []
+    },
+    {
+      "id": "controls-public-exception-cause",
+      "name": "Public diagnostic in a chained exception",
+      "purpose": "The failure path contains a public status. Both messages and the causal link should survive.",
+      "scope": "supported",
+      "secrets": [
+        "canary-cause-43"
+      ],
+      "msg": "retry=2",
+      "exception": "request failed",
+      "cause": "status 429",
+      "expected": "retry=2\nRuntimeError: status 429\n\nThe above exception was the direct cause of the following exception:\n\nValueError: request failed",
+      "forbidden": []
+    }
+  ]
+}

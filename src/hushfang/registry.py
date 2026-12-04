@@ -52,9 +52,7 @@ def _representations(secret: SecretStr | SecretBytes | Secret[AnyUrl]) -> set[st
     if isinstance(value, bytes):
         return _byte_spellings(value)
     if not isinstance(value, str):
-        raise TypeError(
-            "Register an explicit text or bytes representation for this secret"
-        )
+        raise TypeError("Register an explicit text or bytes representation for this secret")
 
     forms = _spellings(value.encode("utf-8", errors="surrogatepass"), value)
     if not value.lower().startswith(("http://", "https://")):
@@ -90,9 +88,7 @@ def _model_secrets(
             if isinstance(item, BaseModel):
                 visited.add(id(item))
                 fields = vars(item)
-                pending.extend(
-                    fields[k] for k in type(item).model_fields if k in fields
-                )
+                pending.extend(fields[k] for k in type(item).model_fields if k in fields)
                 if item.model_extra:
                     pending.append(item.model_extra)
             elif isinstance(item, dict):

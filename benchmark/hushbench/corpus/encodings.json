@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "category": "encodings",
+  "cases": [
+    {
+      "id": "encodings-unicode-literal",
+      "name": "Unicode credential in plain text",
+      "purpose": "Non-ASCII characters are part of the exact value.",
+      "scope": "supported",
+      "secrets": [
+        "caf\u00e9/42"
+      ],
+      "msg": "sent caf\u00e9/42",
+      "expected": "sent ***",
+      "forbidden": [
+        "caf\u00e9/42"
+      ]
+    },
+    {
+      "id": "encodings-url-quoting",
+      "name": "Percent-encoded URL component",
+      "purpose": "A client emits a credential in its percent-encoded spelling.",
+      "scope": "supported",
+      "secrets": [
+        "caf\u00e9/42"
+      ],
+      "msg": "sent caf%C3%A9%2F42",
+      "expected": "sent ***",
+      "forbidden": [
+        "caf%C3%A9%2F42"
+      ]
+    },
+    {
+      "id": "encodings-form-quoting",
+      "name": "Form-encoded space and plus sign",
+      "purpose": "A form represents a space and a literal plus sign differently.",
+      "scope": "supported",
+      "secrets": [
+        "some value+42"
+      ],
+      "msg": "sent some+value%2B42",
+      "expected": "sent ***",
+      "forbidden": [
+        "some+value%2B42"
+      ]
+    },
+    {
+      "id": "encodings-json-escaping",
+      "name": "ASCII-escaped JSON string",
+      "purpose": "An ASCII-only JSON encoder escapes a non-ASCII character.",
+      "scope": "supported",
+      "secrets": [
+        "caf\u00e9/42"
+      ],
+      "msg": "sent caf\\u00e9/42",
+      "expected": "sent ***",
+      "forbidden": [
+        "caf\\u00e9/42"
+      ]
+    },
+    {
+      "id": "encodings-binary-base64",
+      "name": "Standard Base64 of binary bytes",
+      "purpose": "The log contains the standard Base64 alphabet and padding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "hex": "fbff0064656d6f"
+        }
+      ],
+      "msg": "key=+/8AZGVtbw==",
+      "expected": "key=***",
+      "forbidden": [
+        "+/8AZGVtbw=="
+      ]
+    },
+    {
+      "id": "encodings-binary-url-safe-base64",
+      "name": "URL-safe Base64 of binary bytes",
+      "purpose": "URL-safe Base64 changes characters in the same encoded credential.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "hex": "fbff0064656d6f"
+        }
+      ],
+      "msg": "key=-_8AZGVtbw==",
+      "expected": "key=***",
+      "forbidden": [
+        "-_8AZGVtbw=="
+      ]
+    },
+    {
+      "id": "encodings-binary-hex",
+      "name": "Uppercase hexadecimal bytes",
+      "purpose": "Uppercase hex is a common text representation of binary material.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "hex": "fbff0064656d6f"
+        }
+      ],
+      "msg": "key=FBFF0064656D6F",
+      "expected": "key=***",
+      "forbidden": [
+        "FBFF0064656D6F"
+      ]
+    },
+    {
+      "id": "encodings-binary-repr",
+      "name": "Python bytes representation",
+      "purpose": "A debug string uses Python byte escapes.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "hex": "00ff42"
+        }
+      ],
+      "msg": "wire=b'\\x00\\xffB'",
+      "expected": "wire=***",
+      "forbidden": [
+        "\\x00\\xffB"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+# Hushbench
+
+Hushbench compares what Python logging adapters actually emit for the same synthetic event. Use it to inspect a redaction failure, test an adapter change or contribute a regression case. The runner, corpus and report generator live in this workspace package.
+
+[Detailed results by scenario](RESULTS.md) · [Download reports for five Python versions](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml) · [Design principles](../docs/design-principles.md)
+
+![Hushbench report showing adapter scores and the case explorer](report-preview.png)
+
+## Run a comparison
+
+From the repository root, with uv installed:
+
+```sh
+uv sync --locked --all-packages
+uv run --no-sync hushbench --output hushbench-report
+```
+
+Open `hushbench-report/results.html` locally. Search by case name or ID, select a category and expand a case to compare the original log, expected output and actual text from each adapter. The HTML works offline. The same directory contains a Markdown summary and machine-readable JSON with per-case results, package versions and timings.
+
+```sh
+uv run --no-sync hushbench --list
+uv run --no-sync hushbench --category encodings --adapter hushfang --adapter stdlib
+uv run --no-sync hushbench --corpus path/to/fixtures --output hushbench-report
+```
+
+CI runs on CPython 3.11 through 3.15. Download the **hushbench-python-matrix** artifact and open `index.html` to browse all five runs. Each interpreter also has its own artifact. The Python 3.11 report marks logmask 0.1.5 unavailable because that package requires Python 3.12 or later.
+
+## Reading the results
+
+| Metric | What it measures |
+| --- | --- |
+| Exact output | The entire formatted record matches its expected text, including public context. |
+| Visible canary | At least one forbidden synthetic value or identifying fragment remains in the output. The denominator is the number of sensitive cases. |
+| Public controls intact | An already-safe event or a public lookalike survives byte for byte. |
+| Errors and drops | Setup and render errors, empty output and the formatter's omission diagnostic count as failed cases. No observed leak on a dropped event says little about the adapter. |
+| Formatting time | Median microseconds for constructing and formatting one record over warmed batches at 1, 32 and 128 registered credentials. Registration, I/O and transport are excluded. |
+
+The standard formatter is the baseline. Hushfang receives typed secrets and a named extra-field policy. Logmask runs its public masker on formatted text. Loggingredactor receives escaped literal patterns and a sensitive-field rule before formatting. Each adapter gets a fresh record and the same declared values. These configurations and the small, project-maintained corpus affect the comparison. [Adapter implementations](hushbench/adapters.py)
+
+## Grow the corpus
+
+The [versioned JSON fixtures](hushbench/corpus) cover log rendering, credential composition, encodings, public controls and known boundaries. Each case has a stable ID, an event, its expected complete output and forbidden text that must disappear. For example, save this as a JSON file and pass it to `--corpus`:
+
+```json
+{
+  "schema_version": 1,
+  "category": "logging",
+  "cases": [{
+    "id": "logging-retry-token",
+    "name": "Token in a retry message",
+    "purpose": "Preserve the retry count while masking an interpolated credential.",
+    "scope": "supported",
+    "secrets": ["canary-retry-84"],
+    "msg": "retry=2 auth=%s",
+    "args": ["canary-retry-84"],
+    "expected": "retry=2 auth=***",
+    "forbidden": ["canary-retry-84"]
+  }]
+}
+```
+
+Use the permanent ID format `<category>-<behavior>`, lowercase with hyphens. The title uses sentence case and describes what the event contains. Write a one-sentence `purpose` explaining what would break if this fixture failed. JSON results use the ID as the key so a clearer title will not break historical comparisons.
+
+Add one distinct mechanism per case. When broad matching could destroy useful data, include a public control with the same event shape. The mapping-argument and chained-exception pairs show both sides. A regression from a real incident should be recreated with fresh synthetic values and only the minimum fields needed to reproduce the behavior.
+
+Use synthetic values throughout. Reports intentionally retain the unmasked input and each adapter's actual output. A public control has an empty `forbidden` list. The loader checks that each forbidden value occurs in the original event and is absent from the expected output. It also rejects duplicate names and IDs. Use `{"hex":"deadc0de"}` for binary secrets. Fixtures can include format arguments, a named extra field, exception text, an explicit exception cause and stack information.
+
+Use `supported` for the Hushfang contract and `exploratory` for an intended outcome outside it. Both count toward every adapter's totals. A supported Hushfang mismatch fails the run. An exploratory failure stays visible for comparison. To add an adapter, implement the builder in [adapters.py](hushbench/adapters.py), pin its dependency in [pyproject.toml](pyproject.toml) and refresh the workspace lock.
+
+[Library and example](../README.md) · [Corpus loader and schema](hushbench/scenarios.py)
