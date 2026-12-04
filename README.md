@@ -1,17 +1,26 @@
 # Hushfang
 
+[![PyPI version](https://img.shields.io/pypi/v/hushfang.svg)](https://pypi.org/project/hushfang/)
+
 Hushfang masks Pydantic secrets in formatted Python logs, including values revealed to a client or SDK. A log handler applies the registry to the formatted message, including exception chains, stack text and interpolated arguments. The library depends only on Pydantic.
 
-[Design principles for logging secrets](https://github.com/yupasik/hushfang/blob/main/docs/design-principles.md) · [Hushbench](https://github.com/yupasik/hushfang/tree/main/benchmark) · [Detailed test report](https://github.com/yupasik/hushfang/blob/main/benchmark/RESULTS.md)
+[Design principles for logging secrets](https://github.com/yupasik/hushfang/blob/main/docs/design-principles.md) · [Hushbench](https://github.com/yupasik/hushfang/tree/main/benchmark)
 
-## Run the example
+## Installation
 
-From a checkout with uv and Python 3.11 or later:
+Hushfang requires Python 3.11 or later. To add it to a uv project, run
 
 ```sh
-uv sync --locked
-uv run --no-sync python demo.py
+uv add hushfang
 ```
+
+To install it with pip in your active environment, run
+
+```sh
+python -m pip install hushfang
+```
+
+## Run the example
 
 ```python
 import logging
@@ -36,6 +45,15 @@ logger.addHandler(handler)
 
 logger.warning("Retrying with credential %s", settings.api_key.get_secret_value())
 # Retrying with credential ***
+```
+
+See how each adapter handles exposed credentials and public values in the [detailed Hushbench report](https://github.com/yupasik/hushfang/blob/main/benchmark/RESULTS.md).
+
+You can also run the demo from a repository checkout.
+
+```sh
+uv sync --locked
+uv run --no-sync python demo.py
 ```
 
 Each registry belongs to its application or worker. Register secrets before clients can log them. Register replacements before rotating credentials. Old values remain available for delayed log messages until the registry is cleared or released. The registry holds sensitive values and reversible representations in memory.
