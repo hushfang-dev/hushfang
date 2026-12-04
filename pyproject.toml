@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pydantic-secret-logging"
+version = "0.1.0"
+description = "Redact registered Pydantic secret values in formatted Python logs"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.14,<3"]
+
+[project.optional-dependencies]
+evaluation = ["pydantic==2.14.4", "logmask==0.1.5", "loggingredactor==0.0.7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
