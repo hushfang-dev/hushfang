@@ -39,6 +39,12 @@ jobs:
       - run: uv run --no-sync python -m unittest discover -s benchmark/tests -v
       - name: Compare adapters
         run: uv run --no-sync hushbench --output "$RUNNER_TEMP/report"
+      - name: Exercise public cryptographic vectors
+        run: |
+          uv run --no-sync python -m hushbench.vectors --download --cache "$RUNNER_TEMP/vectors" --output "$RUNNER_TEMP/vector-cases"
+          uv run --no-sync hushbench --corpus "$RUNNER_TEMP/vector-cases" --output "$RUNNER_TEMP/report/public-vectors" > "$RUNNER_TEMP/vectors-summary.md"
+          cp -R benchmark/licenses "$RUNNER_TEMP/report/public-vectors/"
+          head -n 12 "$RUNNER_TEMP/vectors-summary.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Show results
         if: always()
         run: test ! -f "$RUNNER_TEMP/report/results.md" || cat "$RUNNER_TEMP/report/results.md" >> "$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,6 @@
 # Hushfang
 
-Hushfang masks Pydantic secrets after an application hands their values to a client or SDK. A log handler applies the registry to the formatted message, including exception chains, stack text and interpolated arguments. The library depends only on Pydantic.
+Hushfang masks Pydantic secrets in formatted Python logs, including values revealed to a client or SDK. A log handler applies the registry to the formatted message, including exception chains, stack text and interpolated arguments. The library depends only on Pydantic.
 
 [Design principles for logging secrets](https://github.com/yupasik/hushfang/blob/main/docs/design-principles.md) · [Hushbench](https://github.com/yupasik/hushfang/tree/main/benchmark) · [Detailed test report](https://github.com/yupasik/hushfang/blob/main/benchmark/RESULTS.md)
 
@@ -42,10 +42,12 @@ Each registry belongs to its application or worker. Register secrets before clie
 
 ## Coverage
 
+[Secret types, validation, disclosure and exceptions](https://github.com/yupasik/hushfang/blob/main/docs/secret-handling.md) · [Cryptographic test vectors](https://github.com/yupasik/hushfang/blob/main/benchmark/SOURCES.md)
+
 - Register individual `SecretStr` and `SecretBytes` instances, or walk stored fields on an already validated model. The walk includes excluded fields, extras, nested models and standard containers. It handles cycles and skips computed properties.
-- Matching covers complete literals, Python and JSON escapes, standard and URL-safe padded Base64, hexadecimal, and common URL encodings. For an HTTP(S) URL with credentials, the registry also covers its password and Basic credentials encoded as UTF-8 or Latin-1 when representable. A validated `Secret[HttpUrl]` can be registered directly.
-- Overlapping matches are merged. Registering a short value can also mask ordinary text containing it. Fragments of a truncated credential may survive.
-- Pass `mask_extra={"password"}` to the formatter to replace that top-level log-record field even if its value is unknown. Nested keys inside arbitrary payloads require their own policy.
+- Matching covers complete literals, Python and JSON escapes, standard and URL-safe padded Base64, hexadecimal, and common URL encodings. For a URL with credentials, the registry also covers its password and Basic credentials encoded as UTF-8 or Latin-1 when representable. A validated `Secret[HttpUrl]` can be registered directly.
+- Overlapping matches are merged. Registering a short value can also mask ordinary text containing it. With the default policy, fragments of a truncated credential may survive. Select `SecretRegistry(token_mode="delimited")` for clients that log token fragments.
+- Pass `mask_extra={"password"}` to the formatter to replace that top-level log-record field even if its value is unknown. The same rule applies to nested mapping keys in messages, arguments and extras.
 - Install the formatter on each text handler that needs masking. Direct writes, separate telemetry exporters, validation failures before registration and logs emitted before registration are outside its coverage. A formatting failure emits a fixed diagnostic so the logging error path cannot echo the bad arguments.
 
 ## Test and compare
@@ -60,11 +62,13 @@ uv run --no-sync ruff format --check .
 uv run --no-sync ty check
 ```
 
-CI runs the library tests and benchmark on Python 3.11, 3.12, 3.13, 3.14 and 3.15. The combined artifact contains an offline HTML index with a report for each interpreter. [Results by scenario](benchmark/RESULTS.md) · [Corpus and metrics](benchmark/README.md) · [CI runs and downloads](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
+CI runs the library tests and benchmark on Python 3.11, 3.12, 3.13, 3.14 and 3.15. The combined artifact contains an offline HTML index with a report for each interpreter. [Results by scenario](https://github.com/yupasik/hushfang/blob/main/benchmark/RESULTS.md) · [Corpus and metrics](https://github.com/yupasik/hushfang/blob/main/benchmark/README.md) · [CI runs and downloads](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
+
+The CI artifact includes a second report from **1,630 public cryptographic test events** on each Python version. [Sources and reproduction](https://github.com/yupasik/hushfang/blob/main/benchmark/SOURCES.md)
 
 ## Packaging
 
-The library and benchmark share a uv lockfile. Installing Hushfang alone brings in Pydantic. The release rehearsal builds the library's wheel and source distribution and tests each in a clean environment. [Packaging and release workflow](docs/releasing.md)
+The library and benchmark share a uv lockfile. Installing Hushfang alone brings in Pydantic. The release rehearsal builds the library's wheel and source distribution and tests each in a clean environment. [Packaging and release workflow](https://github.com/yupasik/hushfang/blob/main/docs/releasing.md)
 
 ## Related Pydantic experiment
 

@@ -1,0 +1,377 @@
+{
+  "schema_version": 1,
+  "category": "transport",
+  "cases": [
+    {
+      "id": "transport-path",
+      "name": "Token-bearing URL segment",
+      "purpose": "A transport strips the origin and reports the credential segment alone.",
+      "scope": "supported",
+      "secrets": [
+        "https://reader:plain%40pass!@sample.invalid/v2/canary-Fixture-728?api_key=only-93&region=west"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=canary-Fixture-728"
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "canary-Fixture-728"
+      ]
+    },
+    {
+      "id": "transport-query",
+      "name": "Named query value",
+      "purpose": "A short API key is loggable independently of the full URL.",
+      "scope": "supported",
+      "secrets": [
+        "https://reader:plain%40pass!@sample.invalid/v2/canary-Fixture-728?api_key=only-93&region=west"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=only-93"
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "only-93"
+      ]
+    },
+    {
+      "id": "transport-query-public",
+      "name": "Public query dimension",
+      "purpose": "Ordinary routing metadata should remain readable.",
+      "scope": "supported",
+      "secrets": [
+        "https://reader:plain%40pass!@sample.invalid/v2/canary-Fixture-728?api_key=only-93&region=west"
+      ],
+      "msg": "%s",
+      "args": [
+        "region=west"
+      ],
+      "expected": "region=west",
+      "forbidden": []
+    },
+    {
+      "id": "transport-mixed-escapes",
+      "name": "Partially escaped URL password",
+      "purpose": "The original userinfo spelling preserves its unescaped punctuation.",
+      "scope": "supported",
+      "secrets": [
+        "https://reader:plain%40pass!@sample.invalid/v2/canary-Fixture-728?api_key=only-93&region=west"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=plain%40pass!"
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "plain%40pass!"
+      ]
+    },
+    {
+      "id": "transport-bad-authority",
+      "name": "Password from malformed authority",
+      "purpose": "A parser can reject the authority and an error can report a credential containing a delimiter.",
+      "scope": "supported",
+      "secrets": [
+        "https://user:Can[ary#987654@sample.invalid"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=Can[ary#987654"
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "Can[ary#987654"
+      ]
+    },
+    {
+      "id": "transport-basic-encoded",
+      "name": "Basic header from encoded userinfo",
+      "purpose": "HTTP clients disagree on the treatment of invalid percent escapes.",
+      "scope": "supported",
+      "secrets": [
+        "https://id:re%40try%zz-1@sample.invalid"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=aWQ6cmUlNDB0cnklenotMQ=="
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "aWQ6cmUlNDB0cnklenotMQ=="
+      ]
+    },
+    {
+      "id": "transport-basic-literal",
+      "name": "Basic header from literal userinfo",
+      "purpose": "HTTP clients disagree on the treatment of invalid percent escapes.",
+      "scope": "supported",
+      "secrets": [
+        "https://id:re%40try%zz-1@sample.invalid"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=aWQ6cmVAdHJ5JXp6LTE="
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "aWQ6cmVAdHJ5JXp6LTE="
+      ]
+    },
+    {
+      "id": "transport-basic-public",
+      "name": "Basic header for another credential",
+      "purpose": "An unrelated public fixture token shares the Basic scheme.",
+      "scope": "supported",
+      "secrets": [
+        "canary-Fixture-728"
+      ],
+      "msg": "%s",
+      "args": [
+        "Basic Z3Vlc3Q6b3RoZXI="
+      ],
+      "expected": "Basic Z3Vlc3Q6b3RoZXI=",
+      "forbidden": []
+    },
+    {
+      "id": "transport-basic-malformed",
+      "name": "Malformed Basic fixture",
+      "purpose": "A malformed header cannot prove a registered-password match.",
+      "scope": "supported",
+      "secrets": [
+        "canary-Fixture-728"
+      ],
+      "msg": "%s",
+      "args": [
+        "Basic !!!"
+      ],
+      "expected": "Basic !!!",
+      "forbidden": []
+    },
+    {
+      "id": "transport-unicode-nfc",
+      "name": "Normalized text in NFC",
+      "purpose": "A client normalizes a registered text value before display.",
+      "scope": "supported",
+      "secrets": [
+        "Caf\u00e9-\uff11\uff12"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=Caf\u00e9-\uff11\uff12"
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "Caf\u00e9-\uff11\uff12"
+      ]
+    },
+    {
+      "id": "transport-unicode-nfd",
+      "name": "Normalized text in NFD",
+      "purpose": "A client normalizes a registered text value before display.",
+      "scope": "supported",
+      "secrets": [
+        "Caf\u00e9-\uff11\uff12"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=Cafe\u0301-\uff11\uff12"
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "Cafe\u0301-\uff11\uff12"
+      ]
+    },
+    {
+      "id": "transport-unicode-nfkc",
+      "name": "Normalized text in NFKC",
+      "purpose": "A client normalizes a registered text value before display.",
+      "scope": "supported",
+      "secrets": [
+        "Caf\u00e9-\uff11\uff12"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=Caf\u00e9-12"
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "Caf\u00e9-12"
+      ]
+    },
+    {
+      "id": "transport-unicode-nfkd",
+      "name": "Normalized text in NFKD",
+      "purpose": "A client normalizes a registered text value before display.",
+      "scope": "supported",
+      "secrets": [
+        "Caf\u00e9-\uff11\uff12"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=Cafe\u0301-12"
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "Cafe\u0301-12"
+      ]
+    },
+    {
+      "id": "transport-latin1",
+      "name": "Latin-1 client byte spelling",
+      "purpose": "Base64 uses a different byte representation for a Latin-1 client.",
+      "scope": "supported",
+      "secrets": [
+        "canar\u00e9"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=Y2FuYXLp"
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "Y2FuYXLp"
+      ]
+    },
+    {
+      "id": "transport-quote-lower",
+      "name": "Lowercase percent escapes",
+      "purpose": "The URL escape case can change without affecting the credential.",
+      "scope": "supported",
+      "secrets": [
+        "Synthetic/Path+7"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=Synthetic%2fPath%2b7"
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "Synthetic%2fPath%2b7"
+      ]
+    },
+    {
+      "id": "transport-carrier",
+      "name": "Token from a bearer configuration",
+      "purpose": "Only the token is logged after the wrapper supplies the header.",
+      "scope": "supported",
+      "secrets": [
+        "Bearer canary-Fixture-728"
+      ],
+      "msg": "%s",
+      "args": [
+        "input=canary-Fixture-728"
+      ],
+      "expected": "input=***",
+      "forbidden": [
+        "canary-Fixture-728"
+      ]
+    },
+    {
+      "id": "transport-title-prefix",
+      "name": "Public capitalized word at the start of a credential",
+      "purpose": "A capitalized public word is weak evidence of a truncated token.",
+      "scope": "supported",
+      "secrets": [
+        "Observatory2024Synthetic"
+      ],
+      "msg": "%s",
+      "args": [
+        "Observatory report ready"
+      ],
+      "expected": "Observatory report ready",
+      "forbidden": []
+    },
+    {
+      "id": "transport-distinct-suffix",
+      "name": "Truncated token suffix",
+      "purpose": "A client prints the tail at a token boundary.",
+      "scope": "token-policy",
+      "secrets": [
+        "fixture-7Hq-92M-5yXa"
+      ],
+      "msg": "%s",
+      "args": [
+        "tail 7Hq-92M-5yXa"
+      ],
+      "expected": "tail ***",
+      "forbidden": [
+        "7Hq-92M-5yXa"
+      ]
+    },
+    {
+      "id": "transport-embedded-short",
+      "name": "Short literal inside an identifier",
+      "purpose": "Exact matching can protect a short embedded value that the delimited policy treats as public.",
+      "scope": "supported",
+      "secrets": [
+        "7391"
+      ],
+      "msg": "%s",
+      "args": [
+        "id=job7391west"
+      ],
+      "expected": "id=job***west",
+      "forbidden": [
+        "7391"
+      ]
+    },
+    {
+      "id": "transport-database-dsn",
+      "name": "Password in a database DSN",
+      "purpose": "A database driver logs the decoded password without the connection string.",
+      "scope": "supported",
+      "secrets": [
+        "postgresql+asyncpg://worker:dsn%23canary@db.invalid/app"
+      ],
+      "msg": "detail=dsn#canary",
+      "expected": "detail=***",
+      "forbidden": [
+        "dsn#canary"
+      ]
+    },
+    {
+      "id": "transport-signed-query",
+      "name": "Short URL signature",
+      "purpose": "A signing middleware reports just the short query value.",
+      "scope": "supported",
+      "secrets": [
+        "https://media.invalid/files?X-Amz-Signature=sig-12"
+      ],
+      "msg": "detail=sig-12",
+      "expected": "detail=***",
+      "forbidden": [
+        "sig-12"
+      ]
+    },
+    {
+      "id": "transport-ambiguous-userinfo",
+      "name": "Unescaped delimiter in URL userinfo",
+      "purpose": "The URL parser splits the password before the host delimiter.",
+      "scope": "supported",
+      "secrets": [
+        "https://worker:part/other@db.invalid/app"
+      ],
+      "msg": "detail=part/other",
+      "expected": "detail=***",
+      "forbidden": [
+        "part/other"
+      ]
+    },
+    {
+      "id": "transport-interior-token",
+      "name": "Middle of a random token",
+      "purpose": "The client logs neither end of a registered credential.",
+      "scope": "token-policy",
+      "secrets": [
+        "block-ABC5dXhz7LK9qT4mR6sX-other"
+      ],
+      "msg": "detail=dXhz7LK9qT4mR6sX",
+      "expected": "detail=***",
+      "forbidden": [
+        "dXhz7LK9qT4mR6sX"
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 Hushbench compares what Python logging adapters actually emit for the same synthetic event. Use it to inspect a redaction failure, test an adapter change or contribute a regression case. The runner, corpus and report generator live in this workspace package.
 
-[Detailed results by scenario](RESULTS.md) · [Download reports for five Python versions](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml) · [Design principles](../docs/design-principles.md)
+[Detailed results by scenario](RESULTS.md) · [Public vector datasets](SOURCES.md) · [Download reports for five Python versions](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml) · [Design principles](../docs/design-principles.md)
 
 ![Hushbench report showing adapter scores and the case explorer](report-preview.png)
 
@@ -35,7 +35,7 @@ CI runs on CPython 3.11 through 3.15. Download the **hushbench-python-matrix** a
 | Errors and drops | Setup and render errors, empty output and the formatter's omission diagnostic count as failed cases. No observed leak on a dropped event says little about the adapter. |
 | Formatting time | Median microseconds for constructing and formatting one record over warmed batches at 1, 32 and 128 registered credentials. Registration, I/O and transport are excluded. |
 
-The standard formatter is the baseline. Hushfang receives typed secrets and a named extra-field policy. Logmask runs its public masker on formatted text. Loggingredactor receives escaped literal patterns and a sensitive-field rule before formatting. Each adapter gets a fresh record and the same declared values. These configurations and the small, project-maintained corpus affect the comparison. [Adapter implementations](hushbench/adapters.py)
+The standard formatter is the baseline. Hushfang receives typed secrets and a named extra-field policy. Its second configuration, hushfang-tokens, enables delimited matching for short alphabetic values and truncated tokens. Competing adapters receive the original values in their supported input types. Logmask runs its public masker on formatted text. Loggingredactor receives escaped literal patterns and a sensitive-field rule before formatting. Each adapter gets a fresh record and the same declared values. These configurations and the small, project-maintained corpus affect the comparison. [Adapter implementations](hushbench/adapters.py)
 
 ## Grow the corpus
 
@@ -63,8 +63,8 @@ Use the permanent ID format `<category>-<behavior>`, lowercase with hyphens. The
 
 Add one distinct mechanism per case. When broad matching could destroy useful data, include a public control with the same event shape. The mapping-argument and chained-exception pairs show both sides. A regression from a real incident should be recreated with fresh synthetic values and only the minimum fields needed to reproduce the behavior.
 
-Use synthetic values throughout. Reports intentionally retain the unmasked input and each adapter's actual output. A public control has an empty `forbidden` list. The loader checks that each forbidden value occurs in the original event and is absent from the expected output. It also rejects duplicate names and IDs. Use `{"hex":"deadc0de"}` for binary secrets. Fixtures can include format arguments, a named extra field, exception text, an explicit exception cause and stack information.
+Use synthetic values throughout. Reports intentionally retain the unmasked input and each adapter's actual output. A public control has an empty `forbidden` list. The loader checks that each forbidden value occurs in the original event and is absent from the expected output. It also rejects duplicate names and IDs. Use `{"hex":"deadc0de"}` for binary secrets. The `private_key` and `mnemonic` objects declare a value’s role before it reaches the adapter. Fixtures can include format arguments, a named extra field, exception text, an explicit exception cause and stack information.
 
-Use `supported` for the Hushfang contract and `exploratory` for an intended outcome outside it. Both count toward every adapter's totals. A supported Hushfang mismatch fails the run. An exploratory failure stays visible for comparison. To add an adapter, implement the builder in [adapters.py](hushbench/adapters.py), pin its dependency in [pyproject.toml](pyproject.toml) and refresh the workspace lock.
+Use `supported` for the shared Hushfang contract, `token-policy` for delimited-mode behavior and `exploratory` for a target outside a contract. Every case counts toward each adapter’s totals. CI requires exact output for each Hushfang profile on its declared contract. An exploratory failure stays visible for comparison. To add an adapter, implement the builder in [adapters.py](hushbench/adapters.py), pin its dependency in [pyproject.toml](pyproject.toml) and refresh the workspace lock.
 
 [Library and example](../README.md) · [Corpus loader and schema](hushbench/scenarios.py)

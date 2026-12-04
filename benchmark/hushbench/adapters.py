@@ -7,32 +7,50 @@ from collections.abc import Callable, Sequence
 from loggingredactor import RedactingFilter
 from pydantic import SecretBytes, SecretStr
 
-from hushfang import RedactingFormatter, SecretRegistry
+from hushfang import RedactingFormatter, SecretKey, SecretMnemonic, SecretRegistry
+
+Input = str | bytes | SecretKey | SecretMnemonic
 
 Render = Callable[[logging.LogRecord], str]
 
 
-def plain(values: Sequence[str | bytes], fmt: str) -> Render:
+def plain(values: Sequence[Input], fmt: str) -> Render:
     return logging.Formatter(fmt).format
 
 
-def registry(values: Sequence[str | bytes], fmt: str) -> Render:
+def _raw(value: Input) -> str | bytes:
+    return value.get_secret_value() if isinstance(value, (SecretKey, SecretMnemonic)) else value
+
+
+def _wrap(value: Input):
+    if isinstance(value, bytes):
+        return SecretBytes(value)
+    return SecretStr(value) if isinstance(value, str) else value
+
+
+def registry(values: Sequence[Input], fmt: str) -> Render:
     secrets = SecretRegistry()
-    secrets.register(*(SecretBytes(v) if isinstance(v, bytes) else SecretStr(v) for v in values))
+    secrets.register(*map(_wrap, values))
     return RedactingFormatter(secrets, fmt, mask_extra={"password"}).format
 
 
-def logmask(values: Sequence[str | bytes], fmt: str) -> Render:
+def tokens(values: Sequence[Input], fmt: str) -> Render:
+    secrets = SecretRegistry(token_mode="delimited")
+    secrets.register(*map(_wrap, values))
+    return RedactingFormatter(secrets, fmt, mask_extra={"password"}).format
+
+
+def logmask(values: Sequence[Input], fmt: str) -> Render:
     from logmask import SecretsMasker
 
-    masker = SecretsMasker({"values": list(values)})
+    masker = SecretsMasker({"values": list(map(_raw, values))})
     formatter = logging.Formatter(fmt)
     return lambda record: masker.mask(formatter.format(record))
 
 
-def loggingredactor(values: Sequence[str | bytes], fmt: str) -> Render:
+def loggingredactor(values: Sequence[Input], fmt: str) -> Render:
     # Literal policy for the regex filter. Configure the named-field policy it also supports.
-    literals = {repr(v) if isinstance(v, bytes) else v for v in values if v}
+    literals = {repr(v) if isinstance(v, bytes) else v for v in map(_raw, values) if v}
     patterns = []
     if literals:
         alternatives = sorted(literals, key=len, reverse=True)
@@ -53,6 +71,7 @@ def loggingredactor(values: Sequence[str | bytes], fmt: str) -> Render:
 ADAPTERS = {
     "stdlib": plain,
     "hushfang": registry,
+    "hushfang-tokens": tokens,
     "logmask": logmask,
     "loggingredactor": loggingredactor,
 }

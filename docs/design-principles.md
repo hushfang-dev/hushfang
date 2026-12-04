@@ -22,7 +22,7 @@ A registry has a cost. It holds sensitive material in memory. Its owner should d
 
 Trace a failed request to its destinations. A text handler can clean a formatted traceback while an error reporter sends the original exception and its attributes independently. Check what each destination receives, including structured fields and chained exceptions. Before forwarding, a collector can still remove familiar sensitive fields or token patterns. At ingestion, shape what may be stored and how long it is kept. At read time, restrict access and apply the same redaction policy to searches, downloads and exports. A mask in a dashboard does nothing for an earlier copy already written to disk.
 
-Hushfang works at two points in this path. The application registers known Pydantic secrets, and a configured Python logging handler uses that registry to redact its formatted output. The application owns the calls that reveal a value. Exporters, storage and readers each need their own controls.
+Hushfang works at two points in this path. The application registers known Pydantic secrets, and a configured Python logging handler uses that registry to redact its formatted output. The application can use the revealing context manager to sanitize an exception leaving the client call. Exporters, storage and readers each need their own controls.
 
 ## Preserve the evidence an operator needs
 

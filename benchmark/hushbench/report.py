@@ -122,7 +122,11 @@ def matrix_report(folder: Path) -> None:
             f"{t['observed_leaks']}/{t['sensitive_records']}",
             missing,
         ]
-        rows.append([*(escape(v) for v in values), f'<a href="{escape(href)}">Open report</a>'])
+        links = f'<a href="{escape(href)}">Bundled corpus</a>'
+        external = path.parent / "public-vectors" / "results.html"
+        if external.is_file():
+            links += f' &middot; <a href="{escape(external.relative_to(folder).as_posix())}">Public vectors</a>'
+        rows.append([*(escape(v) for v in values), links])
         md.append("| " + " | ".join(values) + f" | [View]({path.parent.name}/results.md) |")
     body = table(
         ["Python", "Hushfang exact", "Visible canaries", "Unavailable", "Per-version results"], rows

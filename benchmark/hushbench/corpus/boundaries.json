@@ -6,7 +6,7 @@
       "id": "boundaries-truncated-credential",
       "name": "Truncated token in a message",
       "purpose": "A client shortens a known token before logging it.",
-      "scope": "exploratory",
+      "scope": "token-policy",
       "secrets": [
         "example-token-42"
       ],
@@ -20,7 +20,7 @@
       "id": "boundaries-basic-header-with-password-only",
       "name": "Basic header with an unknown username",
       "purpose": "Only the password is registered, so the composed header cannot be derived directly.",
-      "scope": "exploratory",
+      "scope": "supported",
       "secrets": [
         "hunter2hunter2"
       ],
@@ -34,7 +34,7 @@
       "id": "boundaries-private-key-in-nested-extra",
       "name": "Password field inside a nested payload",
       "purpose": "The only signal is the field name inside a nested mapping.",
-      "scope": "exploratory",
+      "scope": "supported",
       "secrets": [],
       "msg": "retry",
       "fmt": "%(message)s %(payload)s",
@@ -53,7 +53,7 @@
       "id": "boundaries-public-substring-collision",
       "name": "Public word containing a registered value",
       "purpose": "An ordinary deployment message contains a short registered string.",
-      "scope": "exploratory",
+      "scope": "token-policy",
       "secrets": [
         "prod"
       ],

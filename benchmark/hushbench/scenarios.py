@@ -10,11 +10,14 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    InstanceOf,
     SecretStr,
     ValidationError,
     field_validator,
     model_validator,
 )
+
+from hushfang import SecretKey, SecretMnemonic, SecretSeed
 
 
 class Case(BaseModel):
@@ -22,8 +25,8 @@ class Case(BaseModel):
     id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     name: str = Field(min_length=1)
     purpose: str = Field(min_length=1)
-    scope: Literal["supported", "exploratory"]
-    secrets: list[str | bytes]
+    scope: Literal["supported", "token-policy", "exploratory"]
+    secrets: list[str | bytes | InstanceOf[SecretKey] | InstanceOf[SecretMnemonic]]
     msg: str
     expected: str
     forbidden: list[str]
@@ -44,6 +47,18 @@ class Case(BaseModel):
         for v in values:
             if isinstance(v, dict) and v.keys() == {"hex"} and isinstance(v["hex"], str):
                 v = bytes.fromhex(v["hex"])
+            elif (
+                isinstance(v, dict)
+                and v.keys() == {"private_key"}
+                and isinstance(v["private_key"], str)
+            ):
+                v = SecretKey(v["private_key"])
+            elif (
+                isinstance(v, dict) and v.keys() == {"mnemonic"} and isinstance(v["mnemonic"], str)
+            ):
+                v = SecretMnemonic(v["mnemonic"])
+            elif isinstance(v, dict) and v.keys() == {"seed"} and isinstance(v["seed"], str):
+                v = SecretSeed(v["seed"])
             result.append(v)
         return result
 

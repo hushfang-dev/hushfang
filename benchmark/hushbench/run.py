@@ -105,7 +105,11 @@ def evaluate(iterations, repeats, corpus=None, adapters=None):
         "platform": platform.platform(),
         "schema_version": 1,
         "versions": {
-            pkg: version(pkg) for pkg in dict.fromkeys(["pydantic", *results]) if pkg != "stdlib"
+            pkg: version(pkg)
+            for pkg in dict.fromkeys(
+                ["pydantic", *("hushfang" if a == "hushfang-tokens" else a for a in results)]
+            )
+            if pkg != "stdlib"
         },
         "unavailable": unavailable,
         "corpus": [

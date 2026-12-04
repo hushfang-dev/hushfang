@@ -1,0 +1,1482 @@
+{
+  "schema_version": 1,
+  "category": "wallet",
+  "cases": [
+    {
+      "id": "wallet-wif-80-uncompressed",
+      "name": "WIF serialization 80-uncompressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "5K3i8S7yKk74NxwVj4nAQUqEJaLZxnfPKb5J26DxKiSqLFBoSFy"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "5K3i8S7yKk74NxwVj4nAQUqEJaLZxnfPKb5J26DxKiSqLFBoSFy"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-80-uncompressed",
+      "name": "WIF scalar recovery 80-uncompressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "5K3i8S7yKk74NxwVj4nAQUqEJaLZxnfPKb5J26DxKiSqLFBoSFy"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-wif-80-compressed",
+      "name": "WIF serialization 80-compressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "L2exXosmbjFjuwuXnfgLWdqsia9NVEYRX3Px7p4BBbw2KjnL6GMu"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "L2exXosmbjFjuwuXnfgLWdqsia9NVEYRX3Px7p4BBbw2KjnL6GMu"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-80-compressed",
+      "name": "WIF scalar recovery 80-compressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "L2exXosmbjFjuwuXnfgLWdqsia9NVEYRX3Px7p4BBbw2KjnL6GMu"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-wif-ef-uncompressed",
+      "name": "WIF serialization ef-uncompressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "92pLiAwWuyBCM2SnMQg5H5PBxEhH7xCafXwF6iaTfTBt7LEfFQr"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "92pLiAwWuyBCM2SnMQg5H5PBxEhH7xCafXwF6iaTfTBt7LEfFQr"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-ef-uncompressed",
+      "name": "WIF scalar recovery ef-uncompressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "92pLiAwWuyBCM2SnMQg5H5PBxEhH7xCafXwF6iaTfTBt7LEfFQr"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-wif-ef-compressed",
+      "name": "WIF serialization ef-compressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "cT1wzisd2nx15PNoB5VTsxLwLoSn9ge7b5YREEWggib2aUukKDME"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "cT1wzisd2nx15PNoB5VTsxLwLoSn9ge7b5YREEWggib2aUukKDME"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-ef-compressed",
+      "name": "WIF scalar recovery ef-compressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "cT1wzisd2nx15PNoB5VTsxLwLoSn9ge7b5YREEWggib2aUukKDME"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-wif-b0-uncompressed",
+      "name": "WIF serialization b0-uncompressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "6vMSbZfWEAZvrLqMEta8BscQG3u3Ab7R6GUTjHEz3AmT28MKpC4"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "6vMSbZfWEAZvrLqMEta8BscQG3u3Ab7R6GUTjHEz3AmT28MKpC4"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-b0-uncompressed",
+      "name": "WIF scalar recovery b0-uncompressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "6vMSbZfWEAZvrLqMEta8BscQG3u3Ab7R6GUTjHEz3AmT28MKpC4"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-wif-b0-compressed",
+      "name": "WIF serialization b0-compressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "T8VDyZAx17ELgnYQLJdCizPFfRngZKZKLFJCycgika7BqdMHB4Zz"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "T8VDyZAx17ELgnYQLJdCizPFfRngZKZKLFJCycgika7BqdMHB4Zz"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-b0-compressed",
+      "name": "WIF scalar recovery b0-compressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "T8VDyZAx17ELgnYQLJdCizPFfRngZKZKLFJCycgika7BqdMHB4Zz"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-wif-9e-uncompressed",
+      "name": "WIF serialization 9e-uncompressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "6KN3RPavtWPrRaNevTQ926pTmzp7TuwevmCXLarr9NeU8vn1RCC"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "6KN3RPavtWPrRaNevTQ926pTmzp7TuwevmCXLarr9NeU8vn1RCC"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-9e-uncompressed",
+      "name": "WIF scalar recovery 9e-uncompressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "6KN3RPavtWPrRaNevTQ926pTmzp7TuwevmCXLarr9NeU8vn1RCC"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-wif-9e-compressed",
+      "name": "WIF serialization 9e-compressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "QU3sgegkrLjs9UJaNwX8PrgVBcAwXngEQJ5ruST1uxYNmfnnDpP1"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "QU3sgegkrLjs9UJaNwX8PrgVBcAwXngEQJ5ruST1uxYNmfnnDpP1"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-9e-compressed",
+      "name": "WIF scalar recovery 9e-compressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "QU3sgegkrLjs9UJaNwX8PrgVBcAwXngEQJ5ruST1uxYNmfnnDpP1"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-wif-cc-uncompressed",
+      "name": "WIF serialization cc-uncompressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "7rnHY4EQ65WGdK76d7x6trQ5uF99NJhw8ATUZUW5sWxJqVzEvmt"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "7rnHY4EQ65WGdK76d7x6trQ5uF99NJhw8ATUZUW5sWxJqVzEvmt"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-cc-uncompressed",
+      "name": "WIF scalar recovery cc-uncompressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "7rnHY4EQ65WGdK76d7x6trQ5uF99NJhw8ATUZUW5sWxJqVzEvmt"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-wif-cc-compressed",
+      "name": "WIF serialization cc-compressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "XGisz5G8uQtByGuupRgD1s2tdbQww39ftcjreLPNVyD7ityTwGDK"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "XGisz5G8uQtByGuupRgD1s2tdbQww39ftcjreLPNVyD7ityTwGDK"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-cc-compressed",
+      "name": "WIF scalar recovery cc-compressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "XGisz5G8uQtByGuupRgD1s2tdbQww39ftcjreLPNVyD7ityTwGDK"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-wif-f1-uncompressed",
+      "name": "WIF serialization f1-uncompressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "96hq4dqacpXecfcCAZv5BiajnTviRMtLEp5Tb1xFemCf6aKphjV"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "96hq4dqacpXecfcCAZv5BiajnTviRMtLEp5Tb1xFemCf6aKphjV"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-f1-uncompressed",
+      "name": "WIF scalar recovery f1-uncompressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "96hq4dqacpXecfcCAZv5BiajnTviRMtLEp5Tb1xFemCf6aKphjV"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-wif-f1-compressed",
+      "name": "WIF serialization f1-compressed",
+      "purpose": "A registered scalar is printed in a checksummed wallet format.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "ckBD93bRP6nH2RQLHEHFUJXuqfr5pXBZuxngM9Csfg6T99F3F2JQ"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "ckBD93bRP6nH2RQLHEHFUJXuqfr5pXBZuxngM9Csfg6T99F3F2JQ"
+      ]
+    },
+    {
+      "id": "wallet-wif-reverse-f1-compressed",
+      "name": "WIF scalar recovery f1-compressed",
+      "purpose": "The client prints a prefixed scalar after importing its wallet encoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "ckBD93bRP6nH2RQLHEHFUJXuqfr5pXBZuxngM9Csfg6T99F3F2JQ"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "0xa22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-main-extended-scalar",
+      "name": "Scalar inside main extended private key",
+      "purpose": "The chain code and node metadata are independent from the private scalar.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "xprv9s21ZrQH143K2USezdfJR1CevKAvGbmG5nS1RaHcyMHLJwGSMenrCr2BB5XeRbtJYbykqw97KkyiFiJj9gmo1nfrNrksszwYFgZGmeGNQFo"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-main-extended-truncation",
+      "name": "Truncated main extended private key",
+      "purpose": "A diagnostic logs the first forty characters.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "xprv9s21ZrQH143K2USezdfJR1CevKAvGbmG5nS1RaHcyMHLJwGSMenrCr2BB5XeRbtJYbykqw97KkyiFiJj9gmo1nfrNrksszwYFgZGmeGNQFo"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "xprv9s21ZrQH143K2USezdfJR1CevKAvGbmG5nS1"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "xprv9s21ZrQH143K2USezdfJR1CevKAvGbmG5nS1"
+      ]
+    },
+    {
+      "id": "wallet-main-extended-public",
+      "name": "Public counterpart of main extended private key",
+      "purpose": "The related public node remains observable.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "xprv9s21ZrQH143K2USezdfJR1CevKAvGbmG5nS1RaHcyMHLJwGSMenrCr2BB5XeRbtJYbykqw97KkyiFiJj9gmo1nfrNrksszwYFgZGmeGNQFo"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "xpub661MyMwAqRbcExX86fCJn99PUM1Qg4V7T1McDxhEXgpKBjbauC76keLf2KqqhhTNKRGfRMNnqjvzBQmBfNJpYC5RMwVyYkkkZBYRRS6kzxi"
+      ],
+      "expected": "event=xpub661MyMwAqRbcExX86fCJn99PUM1Qg4V7T1McDxhEXgpKBjbauC76keLf2KqqhhTNKRGfRMNnqjvzBQmBfNJpYC5RMwVyYkkkZBYRRS6kzxi",
+      "forbidden": []
+    },
+    {
+      "id": "wallet-test-extended-scalar",
+      "name": "Scalar inside test extended private key",
+      "purpose": "The chain code and node metadata are independent from the private scalar.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "tprv8ZgxMBicQKsPdHgBfCWoaepeESb8W7oGRLM8Hzi5TKmp6Y1XM28bibPd6FhJRyGcv3WXr2ksV7ZWiZrUGu7jpqwSuVyBYMfbAnJhDMNcrk7"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+      ]
+    },
+    {
+      "id": "wallet-test-extended-truncation",
+      "name": "Truncated test extended private key",
+      "purpose": "A diagnostic logs the first forty characters.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "tprv8ZgxMBicQKsPdHgBfCWoaepeESb8W7oGRLM8Hzi5TKmp6Y1XM28bibPd6FhJRyGcv3WXr2ksV7ZWiZrUGu7jpqwSuVyBYMfbAnJhDMNcrk7"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "tprv8ZgxMBicQKsPdHgBfCWoaepeESb8W7oGRLM8"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "tprv8ZgxMBicQKsPdHgBfCWoaepeESb8W7oGRLM8"
+      ]
+    },
+    {
+      "id": "wallet-test-extended-public",
+      "name": "Public counterpart of test extended private key",
+      "purpose": "The related public node remains observable.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "tprv8ZgxMBicQKsPdHgBfCWoaepeESb8W7oGRLM8Hzi5TKmp6Y1XM28bibPd6FhJRyGcv3WXr2ksV7ZWiZrUGu7jpqwSuVyBYMfbAnJhDMNcrk7"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "tpubD6NzVbkrYhZ4WkhyYrBPz4UkoU74fSzAzdwuaWkNsbaCw2GHyQxBu61VGMvdECQc7Koa2vtfNqm2sbFo4EA4RdXiRYFHEHQz998qBUX3wj8"
+      ],
+      "expected": "event=tpubD6NzVbkrYhZ4WkhyYrBPz4UkoU74fSzAzdwuaWkNsbaCw2GHyQxBu61VGMvdECQc7Koa2vtfNqm2sbFo4EA4RdXiRYFHEHQz998qBUX3wj8",
+      "forbidden": []
+    },
+    {
+      "id": "wallet-invalid-scalar",
+      "name": "Invalid extended key literal",
+      "purpose": "An invalid scalar cannot authorize releasing the input text.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "xprv9s21ZrQH143K2USezdfJR1CevKAvGbmG5nS1RaHcyMHLJwGSMenrCr2BB4JDsrDRJKSgiyatdteSwHDd4iG9G8sYn5kN65mLAqy5bxcMmVS"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "xprv9s21ZrQH143K2USezdfJR1CevKAvGbmG5nS1RaHcyMHLJwGSMenrCr2BB4JDsrDRJKSgiyatdteSwHDd4iG9G8sYn5kN65mLAqy5bxcMmVS"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "xprv9s21ZrQH143K2USezdfJR1CevKAvGbmG5nS1RaHcyMHLJwGSMenrCr2BB4JDsrDRJKSgiyatdteSwHDd4iG9G8sYn5kN65mLAqy5bxcMmVS"
+      ]
+    },
+    {
+      "id": "wallet-zero-public",
+      "name": "Public zero counter beside invalid extended key",
+      "purpose": "Invalid key material must not invent a private scalar of zero.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "xprv9s21ZrQH143K2USezdfJR1CevKAvGbmG5nS1RaHcyMHLJwGSMenrCr2BB4JDsrDRJKSgiyatdteSwHDd4iG9G8sYn5kN65mLAqy5bxcMmVS"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "fee=100000000"
+      ],
+      "expected": "event=fee=100000000",
+      "forbidden": []
+    },
+    {
+      "id": "wallet-base58",
+      "name": "Private key in base58 form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "Bv4iD7h7Joix6JYsFr6Wo71dDNgBYXdpLqdyvs8hFGYh"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "Bv4iD7h7Joix6JYsFr6Wo71dDNgBYXdpLqdyvs8hFGYh"
+      ]
+    },
+    {
+      "id": "wallet-base32",
+      "name": "Private key in base32 form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "UIWNR7L6HYF3LCMUSQENCEOFL7EY2P6BCZHVJJ5MVDOU4FKVJFNA===="
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "UIWNR7L6HYF3LCMUSQENCEOFL7EY2P6BCZHVJJ5MVDOU4FKVJFNA===="
+      ]
+    },
+    {
+      "id": "wallet-base64-unpadded",
+      "name": "Private key in base64-unpadded form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "oizY/X4+C7WJlJQI0RHFX8mNP8EWT1SnrKjdThVVSVo"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "oizY/X4+C7WJlJQI0RHFX8mNP8EWT1SnrKjdThVVSVo"
+      ]
+    },
+    {
+      "id": "wallet-base64url-unpadded",
+      "name": "Private key in base64url-unpadded form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "oizY_X4-C7WJlJQI0RHFX8mNP8EWT1SnrKjdThVVSVo"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "oizY_X4-C7WJlJQI0RHFX8mNP8EWT1SnrKjdThVVSVo"
+      ]
+    },
+    {
+      "id": "wallet-decimal",
+      "name": "Private key in decimal form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "73353920352711690264594179365928058201735044860678469626669589766191027931482"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "73353920352711690264594179365928058201735044860678469626669589766191027931482"
+      ]
+    },
+    {
+      "id": "wallet-hex-spaced",
+      "name": "Private key in hex-spaced form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "a2 2c d8 fd 7e 3e 0b b5 89 94 94 08 d1 11 c5 5f c9 8d 3f c1 16 4f 54 a7 ac a8 dd 4e 15 55 49 5a"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "a2 2c d8 fd 7e 3e 0b b5 89 94 94 08 d1 11 c5 5f c9 8d 3f c1 16 4f 54 a7 ac a8 dd 4e 15 55 49 5a"
+      ]
+    },
+    {
+      "id": "wallet-hex-colons",
+      "name": "Private key in hex-colons form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "A2:2C:D8:FD:7E:3E:0B:B5:89:94:94:08:D1:11:C5:5F:C9:8D:3F:C1:16:4F:54:A7:AC:A8:DD:4E:15:55:49:5A"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "A2:2C:D8:FD:7E:3E:0B:B5:89:94:94:08:D1:11:C5:5F:C9:8D:3F:C1:16:4F:54:A7:AC:A8:DD:4E:15:55:49:5A"
+      ]
+    },
+    {
+      "id": "wallet-python-byte-escape",
+      "name": "Private key in python-byte-escape form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "\\xa2,\\xd8\\xfd~>\\x0b\\xb5\\x89\\x94\\x94\\x08\\xd1\\x11\\xc5_\\xc9\\x8d?\\xc1\\x16OT\\xa7\\xac\\xa8\\xddN\\x15UIZ"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "\\xa2,\\xd8\\xfd~>\\x0b\\xb5\\x89\\x94\\x94\\x08\\xd1\\x11\\xc5_\\xc9\\x8d?\\xc1\\x16OT\\xa7\\xac\\xa8\\xddN\\x15UIZ"
+      ]
+    },
+    {
+      "id": "wallet-json-array",
+      "name": "Private key in json-array form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "[162, 44, 216, 253, 126, 62, 11, 181, 137, 148, 148, 8, 209, 17, 197, 95, 201, 141, 63, 193, 22, 79, 84, 167, 172, 168, 221, 78, 21, 85, 73, 90]"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "[162, 44, 216, 253, 126, 62, 11, 181, 137, 148, 148, 8, 209, 17, 197, 95, 201, 141, 63, 193, 22, 79, 84, 167, 172, 168, 221, 78, 21, 85, 73, 90]"
+      ]
+    },
+    {
+      "id": "wallet-compact-array",
+      "name": "Private key in compact-array form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "[162,44,216,253,126,62,11,181,137,148,148,8,209,17,197,95,201,141,63,193,22,79,84,167,172,168,221,78,21,85,73,90]"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "[162,44,216,253,126,62,11,181,137,148,148,8,209,17,197,95,201,141,63,193,22,79,84,167,172,168,221,78,21,85,73,90]"
+      ]
+    },
+    {
+      "id": "wallet-middle-hex",
+      "name": "Private key in middle-hex form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "e0bb589949408d111c55fc98d3"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "e0bb589949408d111c55fc98d3"
+      ]
+    },
+    {
+      "id": "wallet-middle-base58",
+      "name": "Private key in middle-base58 form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "ix6JYsFr6Wo71dDNgBYXdp"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "ix6JYsFr6Wo71dDNgBYXdp"
+      ]
+    },
+    {
+      "id": "wallet-suffix-base64",
+      "name": "Private key in suffix-base64 form",
+      "purpose": "An independent encoding of the registered bytes appears in the event.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "FX8mNP8EWT1SnrKjdThV"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "FX8mNP8EWT1SnrKjdThV"
+      ]
+    },
+    {
+      "id": "wallet-ed25519-base58",
+      "name": "Ed25519 seed from a base58 keypair",
+      "purpose": "The SDK exposes only the private seed half.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "4y1PDEYZmvBvM3YLgjmpcPy5x5SNpTmsfaw5dmuu4a4aYfzTEACxtzpAd1LiMGAoFffJJfExjHGY1gHBKFxh21nT"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "c65955a76ed8205548e088b262f4486d158d4b230c85f5910a12c681d84b6828"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "c65955a76ed8205548e088b262f4486d158d4b230c85f5910a12c681d84b6828"
+      ]
+    },
+    {
+      "id": "wallet-ed25519-public-base58",
+      "name": "Ed25519 public half of a base58 keypair",
+      "purpose": "The public bytes of this same keypair are diagnostic context.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "4y1PDEYZmvBvM3YLgjmpcPy5x5SNpTmsfaw5dmuu4a4aYfzTEACxtzpAd1LiMGAoFffJJfExjHGY1gHBKFxh21nT"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "ac7409df27c11afef88718874f290ccaf460a2c8b6412669a6b6881dfe85ded4"
+      ],
+      "expected": "event=ac7409df27c11afef88718874f290ccaf460a2c8b6412669a6b6881dfe85ded4",
+      "forbidden": []
+    },
+    {
+      "id": "wallet-ed25519-json",
+      "name": "Ed25519 seed from a json keypair",
+      "purpose": "The SDK exposes only the private seed half.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "[198, 89, 85, 167, 110, 216, 32, 85, 72, 224, 136, 178, 98, 244, 72, 109, 21, 141, 75, 35, 12, 133, 245, 145, 10, 18, 198, 129, 216, 75, 104, 40, 172, 116, 9, 223, 39, 193, 26, 254, 248, 135, 24, 135, 79, 41, 12, 202, 244, 96, 162, 200, 182, 65, 38, 105, 166, 182, 136, 29, 254, 133, 222, 212]"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "c65955a76ed8205548e088b262f4486d158d4b230c85f5910a12c681d84b6828"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "c65955a76ed8205548e088b262f4486d158d4b230c85f5910a12c681d84b6828"
+      ]
+    },
+    {
+      "id": "wallet-ed25519-public-json",
+      "name": "Ed25519 public half of a json keypair",
+      "purpose": "The public bytes of this same keypair are diagnostic context.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "[198, 89, 85, 167, 110, 216, 32, 85, 72, 224, 136, 178, 98, 244, 72, 109, 21, 141, 75, 35, 12, 133, 245, 145, 10, 18, 198, 129, 216, 75, 104, 40, 172, 116, 9, 223, 39, 193, 26, 254, 248, 135, 24, 135, 79, 41, 12, 202, 244, 96, 162, 200, 182, 65, 38, 105, 166, 182, 136, 29, 254, 133, 222, 212]"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "ac7409df27c11afef88718874f290ccaf460a2c8b6412669a6b6881dfe85ded4"
+      ],
+      "expected": "event=ac7409df27c11afef88718874f290ccaf460a2c8b6412669a6b6881dfe85ded4",
+      "forbidden": []
+    },
+    {
+      "id": "wallet-ed25519-hex",
+      "name": "Ed25519 seed from a hex keypair",
+      "purpose": "The SDK exposes only the private seed half.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "c65955a76ed8205548e088b262f4486d158d4b230c85f5910a12c681d84b6828ac7409df27c11afef88718874f290ccaf460a2c8b6412669a6b6881dfe85ded4"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "c65955a76ed8205548e088b262f4486d158d4b230c85f5910a12c681d84b6828"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "c65955a76ed8205548e088b262f4486d158d4b230c85f5910a12c681d84b6828"
+      ]
+    },
+    {
+      "id": "wallet-ed25519-public-hex",
+      "name": "Ed25519 public half of a hex keypair",
+      "purpose": "The public bytes of this same keypair are diagnostic context.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "private_key": "c65955a76ed8205548e088b262f4486d158d4b230c85f5910a12c681d84b6828ac7409df27c11afef88718874f290ccaf460a2c8b6412669a6b6881dfe85ded4"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "ac7409df27c11afef88718874f290ccaf460a2c8b6412669a6b6881dfe85ded4"
+      ],
+      "expected": "event=ac7409df27c11afef88718874f290ccaf460a2c8b6412669a6b6881dfe85ded4",
+      "forbidden": []
+    },
+    {
+      "id": "wallet-mnemonic-separators",
+      "name": "Consecutive words separated by punctuation",
+      "purpose": "Log formatting changes the separators between consecutive words.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "nurse throw reflect brain effort suggest evil indoor spatial digital drama much"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "reflect / brain / effort / suggest"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "reflect",
+        "brain"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-numbering",
+      "name": "Numbered mnemonic words",
+      "purpose": "Log formatting changes the separators between consecutive words.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "nurse throw reflect brain effort suggest evil indoor spatial digital drama much"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "throw Word 2: reflect Word 3: brain"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "reflect",
+        "brain"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-two",
+      "name": "Two ordinary words from a recovery phrase",
+      "purpose": "Two common words are insufficient evidence of a leaked phrase.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "nurse throw reflect brain effort suggest evil indoor spatial digital drama much"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "effort suggest"
+      ],
+      "expected": "event=effort suggest",
+      "forbidden": []
+    },
+    {
+      "id": "wallet-mnemonic-french-nfc",
+      "name": "french word sequence in nfc form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "veinard facile hublot mauve directif ortie de\u0301tourer noble contact saumon e\u0301pide\u0301mie essayer"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "directif ortie d\u00e9tourer"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "directif ortie d\u00e9tourer"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-french-json",
+      "name": "french word sequence in json form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "veinard facile hublot mauve directif ortie de\u0301tourer noble contact saumon e\u0301pide\u0301mie essayer"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "directif ortie de\\u0301tourer"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "directif ortie de\\u0301tourer"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-french-url",
+      "name": "french word sequence in url form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "veinard facile hublot mauve directif ortie de\u0301tourer noble contact saumon e\u0301pide\u0301mie essayer"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "directif%20ortie%20de%CC%81tourer"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "directif%20ortie%20de%CC%81tourer"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-french-accents",
+      "name": "french words with accents removed",
+      "purpose": "An input method may omit combining marks.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "veinard facile hublot mauve directif ortie de\u0301tourer noble contact saumon e\u0301pide\u0301mie essayer"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "directif ortie detourer"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "directif ortie detourer"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-japanese-nfc",
+      "name": "japanese word sequence in nfc form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "\u3066\u3093\u304f\u3099\u3000\u3061\u3057\u304d\u3000\u306d\u304f\u305f\u3044\u3000\u3053\u3093\u308c\u3044\u3000\u304a\u3082\u3046\u3000\u3044\u3057\u3099\u3087\u3046\u3000\u3059\u3078\u3099\u3066\u3000\u305d\u3093\u3055\u3099\u3044\u3000\u3064\u306d\u3064\u3099\u306d\u3000\u3046\u3075\u3099\u3053\u3099\u3048\u3000\u3066\u3044\u304a\u3093\u3000\u305d\u3046\u304b\u3099\u3093\u304d\u3087\u3046"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "\u3066\u3093\u3050 \u3061\u3057\u304d \u306d\u304f\u305f\u3044"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "\u3066\u3093\u3050 \u3061\u3057\u304d \u306d\u304f\u305f\u3044"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-japanese-json",
+      "name": "japanese word sequence in json form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "\u3066\u3093\u304f\u3099\u3000\u3061\u3057\u304d\u3000\u306d\u304f\u305f\u3044\u3000\u3053\u3093\u308c\u3044\u3000\u304a\u3082\u3046\u3000\u3044\u3057\u3099\u3087\u3046\u3000\u3059\u3078\u3099\u3066\u3000\u305d\u3093\u3055\u3099\u3044\u3000\u3064\u306d\u3064\u3099\u306d\u3000\u3046\u3075\u3099\u3053\u3099\u3048\u3000\u3066\u3044\u304a\u3093\u3000\u305d\u3046\u304b\u3099\u3093\u304d\u3087\u3046"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "\\u3066\\u3093\\u304f\\u3099 \\u3061\\u3057\\u304d \\u306d\\u304f\\u305f\\u3044"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "\\u3066\\u3093\\u304f\\u3099 \\u3061\\u3057\\u304d \\u306d\\u304f\\u305f\\u3044"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-japanese-url",
+      "name": "japanese word sequence in url form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "\u3066\u3093\u304f\u3099\u3000\u3061\u3057\u304d\u3000\u306d\u304f\u305f\u3044\u3000\u3053\u3093\u308c\u3044\u3000\u304a\u3082\u3046\u3000\u3044\u3057\u3099\u3087\u3046\u3000\u3059\u3078\u3099\u3066\u3000\u305d\u3093\u3055\u3099\u3044\u3000\u3064\u306d\u3064\u3099\u306d\u3000\u3046\u3075\u3099\u3053\u3099\u3048\u3000\u3066\u3044\u304a\u3093\u3000\u305d\u3046\u304b\u3099\u3093\u304d\u3087\u3046"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "%E3%81%A6%E3%82%93%E3%81%8F%E3%82%99%20%E3%81%A1%E3%81%97%E3%81%8D%20%E3%81%AD%E3%81%8F%E3%81%9F%E3%81%84"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "%E3%81%A6%E3%82%93%E3%81%8F%E3%82%99%20%E3%81%A1%E3%81%97%E3%81%8D%20%E3%81%AD%E3%81%8F%E3%81%9F%E3%81%84"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-chinese-simplified-nfc",
+      "name": "chinese-simplified word sequence in nfc form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "\u8c10 \u5bf8 \u8eab \u94a0 \u66fc \u7269 \u4e4f \u8d4f \u663e \u77f3 \u8e0f \u74f7"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "\u8c10 \u5bf8 \u8eab"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "\u8c10 \u5bf8 \u8eab"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-chinese-simplified-json",
+      "name": "chinese-simplified word sequence in json form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "\u8c10 \u5bf8 \u8eab \u94a0 \u66fc \u7269 \u4e4f \u8d4f \u663e \u77f3 \u8e0f \u74f7"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "\\u8c10 \\u5bf8 \\u8eab"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "\\u8c10 \\u5bf8 \\u8eab"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-chinese-simplified-url",
+      "name": "chinese-simplified word sequence in url form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "\u8c10 \u5bf8 \u8eab \u94a0 \u66fc \u7269 \u4e4f \u8d4f \u663e \u77f3 \u8e0f \u74f7"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "%E8%B0%90%20%E5%AF%B8%20%E8%BA%AB"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "%E8%B0%90%20%E5%AF%B8%20%E8%BA%AB"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-unspaced-han",
+      "name": "Chinese recovery words without spaces",
+      "purpose": "The word list uses single Han characters.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "\u8c10 \u5bf8 \u8eab \u94a0 \u66fc \u7269 \u4e4f \u8d4f \u663e \u77f3 \u8e0f \u74f7"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "\u8c10\u5bf8\u8eab"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "\u8c10\u5bf8\u8eab"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-korean-nfc",
+      "name": "korean word sequence in nfc form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "\u1109\u1175\u1100\u1173\u11b7\u110e\u1175 \u1107\u1161\u11b8\u1100\u1173\u1105\u1173\u11ba \u110c\u1161\u11b7\u1109\u116e\u1112\u1161\u11b7 \u110e\u1165\u11ab\u110e\u1165\u11ab\u1112\u1175 \u1101\u1169\u11be\u110b\u1175\u11c1 \u1112\u1161\u11bc\u1100\u116e \u1107\u116e\u11ab\u1102\u1169 \u1100\u1169\u11bc\u110c\u1161\u11bc \u110b\u116c\u110e\u116e\u11af \u1100\u1167\u11bc\u1112\u1165\u11b7 \u1109\u1161\u11bc\u1109\u1161\u11bc \u110b\u116e\u11af\u110b\u1173\u11b7"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "\uc2dc\uae08\uce58 \ubc25\uadf8\ub987 \uc7a0\uc218\ud568"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "\uc2dc\uae08\uce58 \ubc25\uadf8\ub987 \uc7a0\uc218\ud568"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-korean-json",
+      "name": "korean word sequence in json form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "\u1109\u1175\u1100\u1173\u11b7\u110e\u1175 \u1107\u1161\u11b8\u1100\u1173\u1105\u1173\u11ba \u110c\u1161\u11b7\u1109\u116e\u1112\u1161\u11b7 \u110e\u1165\u11ab\u110e\u1165\u11ab\u1112\u1175 \u1101\u1169\u11be\u110b\u1175\u11c1 \u1112\u1161\u11bc\u1100\u116e \u1107\u116e\u11ab\u1102\u1169 \u1100\u1169\u11bc\u110c\u1161\u11bc \u110b\u116c\u110e\u116e\u11af \u1100\u1167\u11bc\u1112\u1165\u11b7 \u1109\u1161\u11bc\u1109\u1161\u11bc \u110b\u116e\u11af\u110b\u1173\u11b7"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "\\u1109\\u1175\\u1100\\u1173\\u11b7\\u110e\\u1175 \\u1107\\u1161\\u11b8\\u1100\\u1173\\u1105\\u1173\\u11ba \\u110c\\u1161\\u11b7\\u1109\\u116e\\u1112\\u1161\\u11b7"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "\\u1109\\u1175\\u1100\\u1173\\u11b7\\u110e\\u1175 \\u1107\\u1161\\u11b8\\u1100\\u1173\\u1105\\u1173\\u11ba \\u110c\\u1161\\u11b7\\u1109\\u116e\\u1112\\u1161\\u11b7"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-korean-url",
+      "name": "korean word sequence in url form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "\u1109\u1175\u1100\u1173\u11b7\u110e\u1175 \u1107\u1161\u11b8\u1100\u1173\u1105\u1173\u11ba \u110c\u1161\u11b7\u1109\u116e\u1112\u1161\u11b7 \u110e\u1165\u11ab\u110e\u1165\u11ab\u1112\u1175 \u1101\u1169\u11be\u110b\u1175\u11c1 \u1112\u1161\u11bc\u1100\u116e \u1107\u116e\u11ab\u1102\u1169 \u1100\u1169\u11bc\u110c\u1161\u11bc \u110b\u116c\u110e\u116e\u11af \u1100\u1167\u11bc\u1112\u1165\u11b7 \u1109\u1161\u11bc\u1109\u1161\u11bc \u110b\u116e\u11af\u110b\u1173\u11b7"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "%E1%84%89%E1%85%B5%E1%84%80%E1%85%B3%E1%86%B7%E1%84%8E%E1%85%B5%20%E1%84%87%E1%85%A1%E1%86%B8%E1%84%80%E1%85%B3%E1%84%85%E1%85%B3%E1%86%BA%20%E1%84%8C%E1%85%A1%E1%86%B7%E1%84%89%E1%85%AE%E1%84%92%E1%85%A1%E1%86%B7"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "%E1%84%89%E1%85%B5%E1%84%80%E1%85%B3%E1%86%B7%E1%84%8E%E1%85%B5%20%E1%84%87%E1%85%A1%E1%86%B8%E1%84%80%E1%85%B3%E1%84%85%E1%85%B3%E1%86%BA%20%E1%84%8C%E1%85%A1%E1%86%B7%E1%84%89%E1%85%AE%E1%84%92%E1%85%A1%E1%86%B7"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-spanish-nfc",
+      "name": "spanish word sequence in nfc form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "pata pista cumplir cro\u0301nica sancio\u0301n jardi\u0301n brinco nuez gen toldo grillo asado"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "pista cumplir cr\u00f3nica"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "pista cumplir cr\u00f3nica"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-spanish-json",
+      "name": "spanish word sequence in json form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "pata pista cumplir cro\u0301nica sancio\u0301n jardi\u0301n brinco nuez gen toldo grillo asado"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "pista cumplir cro\\u0301nica"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "pista cumplir cro\\u0301nica"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-spanish-url",
+      "name": "spanish word sequence in url form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "pata pista cumplir cro\u0301nica sancio\u0301n jardi\u0301n brinco nuez gen toldo grillo asado"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "pista%20cumplir%20cro%CC%81nica"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "pista%20cumplir%20cro%CC%81nica"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-spanish-accents",
+      "name": "spanish words with accents removed",
+      "purpose": "An input method may omit combining marks.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "pata pista cumplir cro\u0301nica sancio\u0301n jardi\u0301n brinco nuez gen toldo grillo asado"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "pista cumplir cronica"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "pista cumplir cronica"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-turkish-nfc",
+      "name": "turkish word sequence in nfc form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "ofansif tatava bizzat palto dervi\u015f \u00e7uval otogar yans\u0131ma \u00fcstel obez bilin\u00e7 alk\u0131\u015f"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "bizzat palto dervi\u015f"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "bizzat palto dervi\u015f"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-turkish-json",
+      "name": "turkish word sequence in json form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "ofansif tatava bizzat palto dervi\u015f \u00e7uval otogar yans\u0131ma \u00fcstel obez bilin\u00e7 alk\u0131\u015f"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "bizzat palto dervi\\u015f"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "bizzat palto dervi\\u015f"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-turkish-url",
+      "name": "turkish word sequence in url form",
+      "purpose": "The original output spans must survive Unicode normalization or escape decoding.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "ofansif tatava bizzat palto dervi\u015f \u00e7uval otogar yans\u0131ma \u00fcstel obez bilin\u00e7 alk\u0131\u015f"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "bizzat%20palto%20dervi%C5%9F"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "bizzat%20palto%20dervi%C5%9F"
+      ]
+    },
+    {
+      "id": "wallet-mnemonic-turkish-accents",
+      "name": "turkish words with accents removed",
+      "purpose": "An input method may omit combining marks.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "ofansif tatava bizzat palto dervi\u015f \u00e7uval otogar yans\u0131ma \u00fcstel obez bilin\u00e7 alk\u0131\u015f"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "bizzat palto dervis"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "bizzat palto dervis"
+      ]
+    },
+    {
+      "id": "wallet-seed-tail",
+      "name": "Trailing half of a BIP-39 seed",
+      "purpose": "Unlike a keypair, the second half of a seed is also private.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "seed": "6655a45010545c1e5406197c4693339391c1e9d40f28556e1df6dbc6c33f394d32823407d4353557cdd87d223a749f68a728439b7280f13a81bfbf31e4e9b46e"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "32823407d4353557cdd87d223a749f68a728439b7280f13a81bfbf31e4e9b46e"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "32823407d4353557cdd87d223a749f68a728439b7280f13a81bfbf31e4e9b46e"
+      ]
+    },
+    {
+      "id": "wallet-derived-master",
+      "name": "Separately registered mnemonic and derived key",
+      "purpose": "At the wallet boundary, register outputs alongside the phrase.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "nurse throw reflect brain effort suggest evil indoor spatial digital drama much"
+        },
+        {
+          "seed": "6655a45010545c1e5406197c4693339391c1e9d40f28556e1df6dbc6c33f394d32823407d4353557cdd87d223a749f68a728439b7280f13a81bfbf31e4e9b46e"
+        },
+        {
+          "private_key": "xprv9s21ZrQH143K2KfDaaWzhFNnn2Bpe61DpbmoAperXJA7LautdixegS8pxVcVjEhQ88hSVQ6pEK3EnBdvpRLyGCNcCSF6gQtfiPF3ddTKLjP"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "034ee863bac0c89417b2fb70efee5241f2c3ad25b9b431dfd2d07cac9e9a2e7c"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "034ee863bac0c89417b2fb70efee5241f2c3ad25b9b431dfd2d07cac9e9a2e7c"
+      ]
+    }
+  ]
+}
