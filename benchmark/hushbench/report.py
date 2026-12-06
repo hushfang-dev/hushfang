@@ -134,6 +134,17 @@ def latency_html(run) -> str:
     )
 
 
+def breadcrumbs(parents: list[tuple[str, str]], current: str) -> str:
+    items = "".join(
+        f'<li><a href="{escape(url, quote=True)}">{escape(label)}</a></li>'
+        for label, url in parents
+    )
+    return (
+        f'<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>{items}'
+        f'<li><span aria-current="page">{escape(current)}</span></li></ol></nav>'
+    )
+
+
 def site_header(root: str, icon: str, section: str) -> str:
     assets = files(__name__.rpartition(".")[0])
     return (
@@ -172,6 +183,7 @@ def page(
     *,
     site_root: str = "https://hushfang.dev/",
     font_stylesheet: str | None = None,
+    is_report_index: bool = False,
 ) -> str:
     assets = files(__name__.rpartition(".")[0])
     css = assets.joinpath("theme.css").read_text(encoding="utf-8")
@@ -189,12 +201,19 @@ def page(
         if nav
         else ""
     )
-    art = b64encode(assets.joinpath("report-paper.jpg").read_bytes()).decode("ascii")
+    parents = [("Hushfang", site_root)]
+    bench_url = site_root + "hushbench/"
+    if not is_report_index:
+        parents.append(("Hushbench", bench_url))
+    trail = breadcrumbs(parents, "Hushbench" if is_report_index else title)
+    theme = assets.joinpath("theme.js").read_text(encoding="utf-8")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="{mark_url}#head"><title>{escape(title)} | Hushbench</title>{report_fonts(font_stylesheet)}<style>{css}</style></head><body>
+<link rel="icon" type="image/svg+xml" href="{mark_url}#head"><title>{escape(title)} | Hushbench</title><script>{theme}</script>{report_fonts(font_stylesheet)}<style>{css}</style></head><body>
 {header}
-<main id="main" class="wrap"><div class="mast"><div><a class="bench-brand" href="{escape(site_root, quote=True)}hushbench/" aria-label="Hushbench reports"><img src="{mark_url}" width="1265" height="374" alt="Hushbench"></a><h1>{escape(title)}</h1><p class="sub">{escape(subtitle)}</p></div><img class="art" src="data:image/jpeg;base64,{art}" alt=""></div>{sections}{body}</main>
+<main id="main" class="wrap">{trail}<div class="mast">
+<h1>{escape(title)}</h1><p class="sub">{escape(subtitle)}</p>
+<a class="bench-brand" href="{escape(bench_url, quote=True)}" aria-label="Hushbench reports"><img src="{mark_url}" width="1265" height="374" alt="Hushbench"></a></div>{sections}{body}</main>
 <footer class="wrap">Hushbench &nbsp; / &nbsp; Synthetic log redaction tests</footer><script>{js}</script></body></html>"""
 
 
@@ -275,6 +294,7 @@ def html_report(
     title: str | None = None,
     site_root: str = "https://hushfang.dev/",
     font_stylesheet: str | None = None,
+    is_report_index: bool = False,
 ) -> str:
     results = report["results"]
     corpus = report.get("corpus")
@@ -363,6 +383,7 @@ def html_report(
         '<a href="#quality">Quality</a><a href="#latency">Latency</a><a href="#cases">Cases</a>',
         site_root=site_root,
         font_stylesheet=font_stylesheet,
+        is_report_index=is_report_index,
     )
 
 

@@ -18,6 +18,6 @@ Open http://127.0.0.1:8000. The same output can be served from the domain root o
 
 ## Hushbench navigation and identity
 
-The shared header keeps the Hushfang home link and the same destinations on guides and reports. The Hushbench wordmark in the report masthead links to the benchmark index. The snake swallows a credential, and seven peaks along its back form a chart. The favicon uses the head from the same artwork. Report section links sit below the title. Standalone HTML embeds both marks and links back to the public site.
+The shared header keeps the Hushfang home link and the same destinations on guides and reports. The Hushbench snake on the right of the report title links to the benchmark index. Breadcrumbs link to parent pages and documentation sections. The header theme button follows the system preference until a reader chooses a theme for this browser. The snake swallows a credential, and seven peaks along its back form a chart. The favicon uses the head from the same artwork. Report section links sit below the title. Standalone HTML embeds both marks and links back to the public site.
 
 The website and reports use IBM Plex Sans for text and navigation, IBM Plex Mono for code and measurements, and Georgia for display headings. The site serves the Latin WOFF2 files locally. Downloadable HTML reports embed the same fonts and their license for offline use. The regular and semibold faces come from Fontsource packages `@fontsource/ibm-plex-sans` 5.3.1 and `@fontsource/ibm-plex-mono` 5.3.2. [IBM Plex license](../benchmark/hushbench/fonts/OFL.txt)

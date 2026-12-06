@@ -106,7 +106,7 @@ with ThreadingHTTPServer(
             ["Getting started", "Advanced usage", "In your project", "About Hushfang"]
         )
         project = guide_nav.locator(".guide-group").filter(has_text="In your project")
-        expect(project.get_by_role("link")).to_have_text(
+        expect(project.locator("li a")).to_have_text(
             ["Reveal boundaries with ast-grep", "Pull request quality gate"]
         )
         project.get_by_role("link", name="Pull request quality gate").click()
@@ -149,6 +149,32 @@ with ThreadingHTTPServer(
         expect(page.get_by_role("heading", level=1)).to_have_text(
             "Logging without a runtime registry"
         )
+        trail = page.get_by_role("navigation", name="Breadcrumb")
+        trail.get_by_role("link", name="Getting started").click()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Getting started")
+        trail.get_by_role("link", name="Documentation").click()
+        expect(page).to_have_url(origin + "/docs/")
+        trail.get_by_role("link", name="Hushfang").click()
+        expect(page).to_have_url(origin + "/")
+
+        toggle = page.get_by_role("button", name="Dark theme")
+        expect(toggle).to_have_attribute("aria-pressed", "true")
+        toggle.press("Enter")
+        expect(toggle).to_have_attribute("aria-pressed", "false")
+        page.goto(origin + "/hushbench/http/")
+        expect(page.locator("body")).to_have_css("background-color", "rgb(250, 248, 242)")
+        trail.get_by_role("link", name="Hushbench").click()
+        expect(page).to_have_url(origin + "/hushbench/")
+        page.emulate_media(color_scheme="light")
+        toggle.click()
+        page.reload()
+        expect(page.locator("body")).to_have_css("background-color", "rgb(25, 23, 21)")
+        for width in (320, 390, 1440):
+            page.set_viewport_size({"width": width, "height": 844})
+            title = page.locator(".mast h1").bounding_box()
+            snake = page.get_by_role("link", name="Hushbench reports").bounding_box()
+            assert title["x"] + title["width"] <= snake["x"]
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errors, errors
         browser.close()
     server.shutdown()
