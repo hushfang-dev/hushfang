@@ -62,7 +62,7 @@ logger.remove()  # the default stderr handler is not redacted
 logger.add(RedactingSink(registry, sys.stderr), serialize=True)
 ```
 
-The wrapper accepts a text stream or a callable that takes a string. loguru treats it as a stream without a terminal, so colors stay off unless you pass `colorize=True`. With colors on, an escape code inserted inside a value can prevent a match. For a file, open it and pass the stream. loguru's rotation and retention options apply only to its own file sink, which this wrapper replaces.
+The wrapper accepts a text stream or a callable that takes a string. If writing or flushing the destination raises, the wrapper prints a fixed `Hushfang: log sink delivery failed` line to stderr instead of letting loguru print the original record. loguru treats it as a stream without a terminal, so colors stay off unless you pass `colorize=True`. With colors on, an escape code inserted inside a value can prevent a match. For a file, open it and pass the stream. loguru's rotation and retention options apply only to its own file sink, which this wrapper replaces.
 
 Run `task demo:loggers` to send one failed retry through all three stacks and check that no credential marker reaches any destination. [Example](../examples/logging_libraries.py)
 
