@@ -6,8 +6,8 @@ hushbench 0.2.1, pydantic 2.14.4, hushfang 0.2.1, logmask 0.1.5, loggingredactor
 | Adapter | Exact / all | Category-balanced exact | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | stdlib | 19/87 | 21.5% | 68/68 | 19/19 | 0 | 0 |
-| hushfang | 81/87 | 85.4% | 6/68 | 19/19 | 0 | 0 |
-| hushfang-tokens | 81/87 | 85.4% | 6/68 | 19/19 | 0 | 0 |
+| hushfang | 82/87 | 86.5% | 5/68 | 19/19 | 0 | 0 |
+| hushfang-tokens | 82/87 | 86.5% | 5/68 | 19/19 | 0 | 0 |
 | logmask | 48/87 | 50.8% | 26/68 | 16/19 | 8 | 0 |
 | loggingredactor | 40/87 | 44.6% | 45/68 | 18/19 | 0 | 0 |
 
@@ -121,7 +121,7 @@ The Hushfang maintainer writes this corpus. The `supported` scope is Hushfang's 
 | Authorization header in a header mapping | supported | leaked | exact | exact | leaked | exact |
 | Authorization header in a list of pairs | exploratory | leaked | leaked | leaked | leaked | leaked |
 | Unregistered API key in serialized JSON | supported | leaked | exact | exact | leaked | leaked |
-| Lowercase authorization key | exploratory | leaked | leaked | leaked | leaked | leaked |
+| Lowercase authorization key | supported | leaked | exact | exact | leaked | leaked |
 | Password inside a list of nested records | supported | leaked | exact | exact | leaked | exact |
 | Registered value under an ordinary key | supported | leaked | exact | exact | exact | exact |
 | Public fields whose names resemble secrets | supported | exact | exact | exact | exact | exact |
@@ -168,10 +168,10 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 4.51 | 4.33 | 4.84 |
-| hushfang | 29.05 | 28.11 | 32.48 |
-| hushfang-tokens | 19.43 | 24.65 | 24.03 |
-| logmask | 5.46 | 34.42 | 204.29 |
-| loggingredactor | 14.21 | 15.39 | 20.14 |
+| stdlib | 3.27 | 3.08 | 4.67 |
+| hushfang | 37.28 | 42.26 | 31.62 |
+| hushfang-tokens | 21.61 | 30.28 | 35.4 |
+| logmask | 5.85 | 37.12 | 197.81 |
+| loggingredactor | 16.1 | 12.43 | 16.28 |
 
 The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.

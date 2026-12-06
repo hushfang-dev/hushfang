@@ -50,13 +50,13 @@ class MaskFields:
 
     Use it before the renderer for fields whose values were never registered, such as a
     password in a request payload. Nested mappings, lists and tuples are copied, never mutated.
-    Key matching is exact and case-sensitive, as in ``RedactingFormatter(mask_extra=...)``.
+    Keys match regardless of case, as in ``RedactingFormatter(mask_extra=...)``.
     """
 
     def __init__(self, fields: Collection[str], *, mask: str = "***") -> None:
         if isinstance(fields, str):
             raise TypeError("Pass a collection of field names")
-        self._fields = frozenset(fields)
+        self._fields = frozenset(field.casefold() for field in fields)
         self._mask = mask
 
     def __call__(
@@ -65,7 +65,7 @@ class MaskFields:
         if not isinstance(event_dict, Mapping):
             raise TypeError("MaskFields must run before the renderer")
         for key, value in list(event_dict.items()):
-            if key in self._fields:
+            if isinstance(key, str) and key.casefold() in self._fields:
                 event_dict[key] = self._mask
             else:
                 event_dict[key] = _mask_fields(value, self._fields, self._mask)

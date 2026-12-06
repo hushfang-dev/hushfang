@@ -4,7 +4,9 @@ Hushbench compares what Python logging adapters actually emit for the same synth
 
 [Detailed results by scenario](RESULTS.md) · [Public vector datasets](SOURCES.md) · [Download reports for five Python versions](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml) · [Design principles](../docs/design-principles.md)
 
-![Hushbench report showing adapter scores and the case explorer](report-preview.png)
+![Hushbench runtime comparison on desktop](report-preview.png)
+
+[View the mobile layout](report-preview-mobile.png)
 
 ## Who wrote this corpus
 
@@ -13,7 +15,7 @@ The Hushfang maintainer writes and curates these fixtures, and the `supported` s
 - Domain suites run separately. The 78 wallet fixtures, which only a typed key or recovery phrase can match, live in [supplemental-wallet](supplemental-wallet) and run with `task bench:wallet`. The 16 library fixtures in [supplemental-libraries](supplemental-libraries) run with `task bench:libraries`. Their messages were captured from the real clients in `tests/compat`, and the expected output was reviewed case by case after the fixes those tests motivated, so Hushfang matches all of them by construction. Read that suite as a regression record for those fixes, not as a comparison.
 - Reports show a category-balanced exact rate next to the raw count. Each category contributes equally, whatever its size.
 - The default corpus keeps exploratory cases that Hushfang fails by design, such as credentials an SDK read from its own configuration, and public controls that penalize over-masking. A test fails if one category exceeds 30% of the corpus or exploratory cases drop below five.
-- Every adapter that supports field names receives the same rule: `password`, `api_key` and `Authorization`, matched exactly.
+- Hushfang and loggingredactor receive the same field names: `password`, `api_key` and `Authorization`. Hushfang ignores case and loggingredactor compares exactly. The Airflow filter keeps its default sensitive-field list, and logmask has no field rule.
 
 ## Run a comparison
 

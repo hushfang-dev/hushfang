@@ -43,7 +43,7 @@ structlog.configure(
 )
 ```
 
-`RedactingProcessor` accepts `str` or `bytes` and raises `TypeError` for an event dictionary, so a misplaced processor fails on the first call instead of masking only part of an event. `MaskFields` runs before the renderer and replaces the values of exactly named keys at any depth without mutating the caller's objects.
+`RedactingProcessor` accepts `str` or `bytes` and raises `TypeError` for an event dictionary, so a misplaced processor fails on the first call instead of masking only part of an event. `MaskFields` runs before the renderer and replaces the values of named keys, in any letter case, at any depth without mutating the caller's objects.
 
 For stdlib records routed through structlog, put the same processor at the end of `ProcessorFormatter(processors=[..., renderer, RedactingProcessor(registry)])`.
 
@@ -63,6 +63,8 @@ logger.add(RedactingSink(registry, sys.stderr), serialize=True)
 ```
 
 The wrapper accepts a text stream or a callable that takes a string. loguru treats it as a stream without a terminal, so colors stay off unless you pass `colorize=True`. With colors on, an escape code inserted inside a value can prevent a match. For a file, open it and pass the stream. loguru's rotation and retention options apply only to its own file sink, which this wrapper replaces.
+
+Run `task demo:loggers` to send one failed retry through all three stacks and check that no credential marker reaches any destination. [Example](../examples/logging_libraries.py)
 
 ## What these integrations do not cover
 

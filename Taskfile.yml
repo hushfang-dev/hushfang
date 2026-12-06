@@ -101,6 +101,11 @@ tasks:
     cmds:
       - uv run --with-editable . --script examples/httpx_failure.py
 
+  demo:loggers:
+    desc: Send one failed retry through python-json-logger, structlog and loguru
+    cmds:
+      - uv run --with-editable . --script examples/logging_libraries.py
+
   demo:sign:
     desc: Generate a P-256 key and inspect a sanitized signing failure
     cmds:
