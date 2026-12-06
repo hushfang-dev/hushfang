@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "category": "unregistered",
+  "cases": [
+    {
+      "id": "unregistered-environment-credential",
+      "name": "Credential an SDK read from the environment",
+      "purpose": "The SDK loaded the value itself, so the application never saw or registered it.",
+      "scope": "exploratory",
+      "secrets": [],
+      "msg": "loaded credentials from environment AWS_SECRET_ACCESS_KEY=env-only-secret-3307 region=eu-west-1",
+      "expected": "loaded credentials from environment AWS_SECRET_ACCESS_KEY=*** region=eu-west-1",
+      "forbidden": [
+        "env-only-secret-3307"
+      ]
+    },
+    {
+      "id": "unregistered-bearer-header-text",
+      "name": "Bearer header in a plain-text request dump",
+      "purpose": "A debug dump prints headers as text. The scheme name is the only signal.",
+      "scope": "exploratory",
+      "secrets": [],
+      "msg": "GET /v1/me -> 401 Authorization: Bearer env-only-bearer-9921; X-Request-ID: r-41",
+      "expected": "GET /v1/me -> 401 Authorization: Bearer ***; X-Request-ID: r-41",
+      "forbidden": [
+        "env-only-bearer-9921"
+      ]
+    },
+    {
+      "id": "unregistered-database-url",
+      "name": "Database URL from a connection pool",
+      "purpose": "A driver logs the connection URL it built from its own configuration.",
+      "scope": "exploratory",
+      "secrets": [],
+      "msg": "could not connect to postgresql://app:env-only-pass-6418@db:5432/app (attempt 3)",
+      "expected": "could not connect to postgresql://app:***@db:5432/app (attempt 3)",
+      "forbidden": [
+        "env-only-pass-6418"
+      ]
+    }
+  ]
+}

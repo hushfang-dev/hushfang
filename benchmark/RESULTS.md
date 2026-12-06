@@ -1,17 +1,19 @@
 # Hushbench | Redaction Suite
 
-Python 3.12.14 on macOS-27.2.1-arm64-arm-64bit.
+Python 3.13.18 on Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39.
 hushbench 0.2.1, pydantic 2.14.4, hushfang 0.2.1, logmask 0.1.5, loggingredactor 0.0.7.
 
-| Adapter | Exact / all | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| stdlib | 19/139 | 120/120 | 19/19 | 0 | 0 |
-| hushfang | 139/139 | 0/120 | 19/19 | 0 | 0 |
-| hushfang-tokens | 139/139 | 0/120 | 19/19 | 0 | 0 |
-| logmask | 43/139 | 60/120 | 16/19 | 30 | 0 |
-| loggingredactor | 35/139 | 102/120 | 18/19 | 0 | 0 |
+| Adapter | Exact / all | Category-balanced exact | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| stdlib | 19/87 | 21.5% | 68/68 | 19/19 | 0 | 0 |
+| hushfang | 81/87 | 85.4% | 6/68 | 19/19 | 0 | 0 |
+| hushfang-tokens | 81/87 | 85.4% | 6/68 | 19/19 | 0 | 0 |
+| logmask | 48/87 | 50.8% | 26/68 | 16/19 | 8 | 0 |
+| loggingredactor | 40/87 | 44.6% | 45/68 | 18/19 | 0 | 0 |
 
-Errors and drops fail exact output and produce no observed leak. Read these columns together.
+Errors and drops fail exact output and produce no observed leak. Read these columns together. The category-balanced column averages the exact rate of each category, so a large category cannot dominate the score.
+
+The Hushfang maintainer writes this corpus. The `supported` scope is Hushfang's own contract, so read competitor results as behavior on that contract, not as an independent ranking. Domain suites such as the wallet fixtures run separately with `--corpus`.
 
 ## Boundaries
 
@@ -21,6 +23,13 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Basic header with an unknown username | supported | leaked | exact | exact | changed | leaked |
 | Password field inside a nested payload | supported | leaked | exact | exact | leaked | exact |
 | Public word containing a registered value | token-policy | exact | exact | exact | changed | changed |
+
+## Casefold
+
+| Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
+| --- | --- | --- | --- | --- | --- | --- |
+| SDK lowercases a mixed-case credential | exploratory | leaked | leaked | leaked | exact | leaked |
+| Public catalog slug shares the lowercased spelling | supported | exact | exact | exact | changed | exact |
 
 ## Controls
 
@@ -33,6 +42,8 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Public hexadecimal job identifier | supported | exact | exact | exact | exact | exact |
 | Public identifier in a mapping argument | supported | exact | exact | exact | exact | exact |
 | Public diagnostic in a chained exception | supported | exact | exact | exact | exact | exact |
+| Public UUID and commit hash beside a registry | supported | exact | exact | exact | exact | exact |
+| Public Base64 payload beside a registry | supported | exact | exact | exact | exact | exact |
 
 ## Credentials
 
@@ -57,6 +68,18 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Uppercase hexadecimal bytes | supported | leaked | exact | exact | exact | leaked |
 | Python bytes representation | supported | leaked | exact | exact | changed | exact |
 
+## Http
+
+| Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
+| --- | --- | --- | --- | --- | --- | --- |
+| Username and escaped password in the authority | supported | leaked | exact | exact | exact | leaked |
+| Repeated percent-encoded access token | supported | leaked | exact | exact | exact | leaked |
+| Credential in a path segment | supported | leaked | exact | exact | exact | exact |
+| Basic header derived from URL userinfo | supported | leaked | exact | exact | exact | leaked |
+| Bearer token and request correlation | supported | leaked | exact | exact | exact | exact |
+| Public URL on the same host | supported | exact | exact | exact | exact | exact |
+| Public authentication challenge and correlation ID | supported | exact | exact | exact | exact | exact |
+
 ## Logging
 
 | Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
@@ -72,6 +95,15 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Credential in a mapping argument | supported | leaked | exact | exact | exact | exact |
 | Credential in a chained exception | supported | leaked | exact | exact | exact | leaked |
 
+## Markup
+
+| Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
+| --- | --- | --- | --- | --- | --- | --- |
+| XML-escaped credential in a response | supported | leaked | exact | exact | leaked | leaked |
+| Double-quoted XML attribute with both quote characters | supported | leaked | exact | exact | leaked | leaked |
+| HTML-escaped credential in a quoted attribute | supported | leaked | exact | exact | leaked | leaked |
+| Public XML entity sequence beside a request route | supported | exact | exact | exact | exact | exact |
+
 ## Password field
 
 | Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
@@ -80,6 +112,19 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Dictionary argument, password registered | supported | leaked | exact | exact | exact | exact |
 | JSON string argument, password unregistered | supported | leaked | exact | exact | leaked | leaked |
 | JSON string argument, password registered | supported | leaked | exact | exact | exact | exact |
+
+## Structured
+
+| Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
+| --- | --- | --- | --- | --- | --- | --- |
+| Unregistered API key in a dictionary argument | supported | leaked | exact | exact | leaked | exact |
+| Authorization header in a header mapping | supported | leaked | exact | exact | leaked | exact |
+| Authorization header in a list of pairs | exploratory | leaked | leaked | leaked | leaked | leaked |
+| Unregistered API key in serialized JSON | supported | leaked | exact | exact | leaked | leaked |
+| Lowercase authorization key | exploratory | leaked | leaked | leaked | leaked | leaked |
+| Password inside a list of nested records | supported | leaked | exact | exact | leaked | exact |
+| Registered value under an ordinary key | supported | leaked | exact | exact | exact | exact |
+| Public fields whose names resemble secrets | supported | exact | exact | exact | exact | exact |
 
 ## Transport
 
@@ -109,88 +154,13 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Unescaped delimiter in URL userinfo | supported | leaked | exact | exact | leaked | leaked |
 | Middle of a random token | token-policy | leaked | exact | exact | leaked | leaked |
 
-## Wallet
+## Unregistered
 
 | Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
 | --- | --- | --- | --- | --- | --- | --- |
-| WIF serialization 80-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery 80-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF serialization 80-compressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery 80-compressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF serialization ef-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery ef-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF serialization ef-compressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery ef-compressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF serialization b0-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery b0-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF serialization b0-compressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery b0-compressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF serialization 9e-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery 9e-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF serialization 9e-compressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery 9e-compressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF serialization cc-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery cc-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF serialization cc-compressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery cc-compressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF serialization f1-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery f1-uncompressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF serialization f1-compressed | supported | leaked | exact | exact | leaked | leaked |
-| WIF scalar recovery f1-compressed | supported | leaked | exact | exact | leaked | leaked |
-| Scalar inside main extended private key | supported | leaked | exact | exact | leaked | leaked |
-| Truncated main extended private key | supported | leaked | exact | exact | leaked | leaked |
-| Public counterpart of main extended private key | supported | exact | exact | exact | exact | exact |
-| Scalar inside test extended private key | supported | leaked | exact | exact | leaked | leaked |
-| Truncated test extended private key | supported | leaked | exact | exact | leaked | leaked |
-| Public counterpart of test extended private key | supported | exact | exact | exact | exact | exact |
-| Invalid extended key literal | supported | leaked | exact | exact | exact | exact |
-| Public zero counter beside invalid extended key | supported | exact | exact | exact | exact | exact |
-| Private key in base58 form | supported | leaked | exact | exact | leaked | leaked |
-| Private key in base32 form | supported | leaked | exact | exact | leaked | leaked |
-| Private key in base64-unpadded form | supported | leaked | exact | exact | leaked | leaked |
-| Private key in base64url-unpadded form | supported | leaked | exact | exact | leaked | leaked |
-| Private key in decimal form | supported | leaked | exact | exact | leaked | leaked |
-| Private key in hex-spaced form | supported | leaked | exact | exact | leaked | leaked |
-| Private key in hex-colons form | supported | leaked | exact | exact | leaked | leaked |
-| Private key in python-byte-escape form | supported | leaked | exact | exact | exact | leaked |
-| Private key in json-array form | supported | leaked | exact | exact | leaked | leaked |
-| Private key in compact-array form | supported | leaked | exact | exact | leaked | leaked |
-| Private key in middle-hex form | supported | leaked | exact | exact | leaked | leaked |
-| Private key in middle-base58 form | supported | leaked | exact | exact | leaked | leaked |
-| Private key in suffix-base64 form | supported | leaked | exact | exact | leaked | leaked |
-| Ed25519 seed from a base58 keypair | supported | leaked | exact | exact | leaked | leaked |
-| Ed25519 public half of a base58 keypair | supported | exact | exact | exact | exact | exact |
-| Ed25519 seed from a json keypair | supported | leaked | exact | exact | changed | leaked |
-| Ed25519 public half of a json keypair | supported | exact | exact | exact | changed | exact |
-| Ed25519 seed from a hex keypair | supported | leaked | exact | exact | leaked | leaked |
-| Ed25519 public half of a hex keypair | supported | exact | exact | exact | exact | exact |
-| Consecutive words separated by punctuation | supported | leaked | exact | exact | leaked | leaked |
-| Numbered mnemonic words | supported | leaked | exact | exact | leaked | leaked |
-| Two ordinary words from a recovery phrase | supported | exact | exact | exact | exact | exact |
-| french word sequence in nfc form | supported | leaked | exact | exact | setup error | leaked |
-| french word sequence in json form | supported | leaked | exact | exact | setup error | leaked |
-| french word sequence in url form | supported | leaked | exact | exact | setup error | leaked |
-| french words with accents removed | supported | leaked | exact | exact | setup error | leaked |
-| japanese word sequence in nfc form | supported | leaked | exact | exact | setup error | leaked |
-| japanese word sequence in json form | supported | leaked | exact | exact | setup error | leaked |
-| japanese word sequence in url form | supported | leaked | exact | exact | setup error | leaked |
-| chinese-simplified word sequence in nfc form | supported | leaked | exact | exact | setup error | leaked |
-| chinese-simplified word sequence in json form | supported | leaked | exact | exact | setup error | leaked |
-| chinese-simplified word sequence in url form | supported | leaked | exact | exact | setup error | leaked |
-| Chinese recovery words without spaces | supported | leaked | exact | exact | setup error | leaked |
-| korean word sequence in nfc form | supported | leaked | exact | exact | setup error | leaked |
-| korean word sequence in json form | supported | leaked | exact | exact | setup error | leaked |
-| korean word sequence in url form | supported | leaked | exact | exact | setup error | leaked |
-| spanish word sequence in nfc form | supported | leaked | exact | exact | setup error | leaked |
-| spanish word sequence in json form | supported | leaked | exact | exact | setup error | leaked |
-| spanish word sequence in url form | supported | leaked | exact | exact | setup error | leaked |
-| spanish words with accents removed | supported | leaked | exact | exact | setup error | leaked |
-| turkish word sequence in nfc form | supported | leaked | exact | exact | setup error | leaked |
-| turkish word sequence in json form | supported | leaked | exact | exact | setup error | leaked |
-| turkish word sequence in url form | supported | leaked | exact | exact | setup error | leaked |
-| turkish words with accents removed | supported | leaked | exact | exact | setup error | leaked |
-| Trailing half of a BIP-39 seed | supported | leaked | exact | exact | leaked | leaked |
-| Separately registered mnemonic and derived key | supported | leaked | exact | exact | leaked | leaked |
+| Credential an SDK read from the environment | exploratory | leaked | leaked | leaked | leaked | leaked |
+| Bearer header in a plain-text request dump | exploratory | leaked | leaked | leaked | leaked | leaked |
+| Database URL from a connection pool | exploratory | leaked | leaked | leaked | leaked | leaked |
 
 ## Median microseconds per formatted record
 
@@ -198,10 +168,10 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 2.29 | 2.52 | 2.38 |
-| hushfang | 13.62 | 15.63 | 15.38 |
-| hushfang-tokens | 12.46 | 13.82 | 13.61 |
-| logmask | 3.77 | 26.4 | 115.07 |
-| loggingredactor | 7.57 | 8.9 | 13.56 |
+| stdlib | 4.51 | 4.33 | 4.84 |
+| hushfang | 29.05 | 28.11 | 32.48 |
+| hushfang-tokens | 19.43 | 24.65 | 24.03 |
+| logmask | 5.46 | 34.42 | 204.29 |
+| loggingredactor | 14.21 | 15.39 | 20.14 |
 
 The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.

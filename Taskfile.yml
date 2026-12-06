@@ -45,6 +45,12 @@ tasks:
     cmds:
       - '{{.UV_RUN}} hushbench --corpus benchmark/supplemental-precision --output "{{.REPORT_DIR}}/precision"'
 
+  bench:wallet:
+    desc: Run the opt-in wallet suite (typed keys, seeds and recovery phrases)
+    cmds:
+      - '{{.UV_RUN}} hushbench --corpus benchmark/supplemental-wallet --output "{{.REPORT_DIR}}/wallet"'
+      - echo "Report written to {{.REPORT_DIR}}/wallet/results.html"
+
   bench:password:
     desc: Compare field-name and value-based masking on one password
     cmds:

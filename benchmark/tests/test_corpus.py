@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 from hushbench.report import html_report, matrix_report
@@ -38,6 +39,36 @@ class CorpusTests(unittest.TestCase):
             path.write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError, "Forbidden markers"):
                 load_corpus(path)
+
+    def test_default_corpus_is_balanced(self):
+        corpus = load_corpus()
+        mix = Counter(case.category for case in corpus)
+        # Domain suites, such as the wallet fixtures, run separately with --corpus.
+        self.assertNotIn("wallet", mix)
+        self.assertGreaterEqual(len(mix), 8)
+        category, count = mix.most_common(1)[0]
+        self.assertLessEqual(count / len(corpus), 0.3, f"{category} dominates the corpus")
+        controls = sum(not case.forbidden for case in corpus)
+        self.assertGreaterEqual(controls / len(corpus), 0.15)
+        outside = [case for case in corpus if case.scope == "exploratory"]
+        self.assertGreaterEqual(len(outside), 5, "keep cases that Hushfang does not claim to pass")
+
+    def test_wallet_suite_still_loads(self):
+        suite = Path(__file__).resolve().parents[1] / "supplemental-wallet"
+        self.assertEqual({case.category for case in load_corpus(suite)}, {"wallet"})
+
+    def test_balanced_score_weights_categories_equally(self):
+        corpus = load_corpus()
+        report = evaluate(1, 1, corpus, ["stdlib"])
+        totals = report["results"]["stdlib"]["totals"]
+        exact = {case.category: [] for case in corpus}
+        for case in corpus:
+            exact[case.category].append(
+                report["results"]["stdlib"]["cases"][case.id]["status"] == "exact"
+            )
+        expected = 100 * sum(sum(v) / len(v) for v in exact.values()) / len(exact)
+        self.assertAlmostEqual(totals["balanced_exact_percent"], expected, places=1)
+        self.assertEqual(totals["categories"], len(exact))
 
     def test_password_matrix_preserves_the_event(self):
         cases = {c.id: c for c in load_corpus() if c.category == "password-field"}

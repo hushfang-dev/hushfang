@@ -1,2 +1,4 @@
 # Reviewed synthetic HTTP query in the original public benchmark commit.
 25f44401bfcccf00268af8ba4ea17e8f81dac49e:benchmark/supplemental-http/http.json:generic-api-key:29
+# The same reviewed query after the HTTP fixtures joined the default corpus.
+benchmark/hushbench/corpus/http.json:generic-api-key:29

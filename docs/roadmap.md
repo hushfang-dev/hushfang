@@ -4,9 +4,9 @@ This proposal orders work by measurable benefit. The current release covers type
 
 ## What the evidence says
 
-The 0.2.1 default matches all 139 full-corpus events, including three credential fragments and the public substring collision. Delimited mode matches 139 of 139, including the unregistered password in serialized JSON that remained visible in the 0.2.0 release. [Case-by-case results](../benchmark/RESULTS.md)
+The default corpus now has 87 events in 12 categories. The 78 wallet fixtures moved to an opt-in suite because they made up 56% of the earlier 139-event corpus and only a typed key or recovery phrase can match them. Both 0.2.1 policies match 81 of 87 events and all 19 public controls. The six misses are exploratory: three credentials an SDK read without registering them, a lowercase or list-shaped `Authorization` header, and a credential the client lowercased. [Case-by-case results](../benchmark/RESULTS.md) · [Why the corpus changed](../benchmark/README.md#who-wrote-this-corpus)
 
-Of the 139 cases, 78 exercise wallet data and four compare a dictionary with its JSON string. The separate public suite contributes 1,630 events from four pinned sources. Hundreds of vectors can validate one transformation. A new output path provides different evidence. The current latency study measures the default formatter on a clean record and a matching record up to one million registered values. [Dataset inventory](../benchmark/SOURCES.md) · [Latency study](../benchmark/LATENCY.md) · [Runtime registry precedents](runtime-registry.md)
+Four default cases compare a dictionary with its JSON string, and eight exercise structured payloads. The separate public suite contributes 1,630 events from four pinned sources. Hundreds of vectors can validate one transformation. A new output path provides different evidence. The current latency study measures the default formatter on a clean record and a matching record up to one million registered values. [Dataset inventory](../benchmark/SOURCES.md) · [Latency study](../benchmark/LATENCY.md) · [Runtime registry precedents](runtime-registry.md)
 
 ## 1. Make large registries affordable
 
