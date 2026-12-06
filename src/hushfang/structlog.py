@@ -46,17 +46,18 @@ class RedactingProcessor:
 
 
 class MaskFields:
-    """Replace the values of named keys in an event dictionary with ``***``.
+    """Replace the values of named keys in an event dictionary with a mask.
 
     Use it before the renderer for fields whose values were never registered, such as a
     password in a request payload. Nested mappings, lists and tuples are copied, never mutated.
     Key matching is exact and case-sensitive, as in ``RedactingFormatter(mask_extra=...)``.
     """
 
-    def __init__(self, fields: Collection[str]) -> None:
+    def __init__(self, fields: Collection[str], *, mask: str = "***") -> None:
         if isinstance(fields, str):
             raise TypeError("Pass a collection of field names")
         self._fields = frozenset(fields)
+        self._mask = mask
 
     def __call__(
         self, logger: object, method_name: str, event_dict: MutableMapping[str, Any]
@@ -65,7 +66,7 @@ class MaskFields:
             raise TypeError("MaskFields must run before the renderer")
         for key, value in list(event_dict.items()):
             if key in self._fields:
-                event_dict[key] = "***"
+                event_dict[key] = self._mask
             else:
-                event_dict[key] = _mask_fields(value, self._fields)
+                event_dict[key] = _mask_fields(value, self._fields, self._mask)
         return event_dict
