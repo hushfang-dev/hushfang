@@ -35,7 +35,7 @@ tasks:
       - '{{.UV_RUN}} python -m unittest discover -s benchmark/tests'
 
   test:libraries:
-    desc: Run the library compatibility tests against pinned HTTP, database, cloud, broker and signing clients
+    desc: Run the library compatibility tests against pinned clients, error trackers and log shippers
     cmds:
       - '{{.UV_RUN}} --with-requirements tests/compat/requirements.txt python -m unittest discover -s tests -v'
 
