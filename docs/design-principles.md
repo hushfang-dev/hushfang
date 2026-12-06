@@ -2,9 +2,9 @@
 
 A system can prevent every disclosure through its logs by dropping every event. An operator then loses the evidence needed to explain a failure. A practical design has to account for three things together: what escapes, what remains useful to a reader and how much traffic the system can handle. Broader matching can hide useful identifiers and cost more CPU on every record.
 
-![Secret lifecycle from creation and deliberate disclosure to masking, transport, storage and access, with an independent error-reporting path.](secret-lifecycle.png)
+![Secret lifecycle from creation and deliberate disclosure to masking, transport, storage and access, with an independent error-reporting path.](secret-lifecycle.svg)
 
-[Editable diagram source](secret-lifecycle.json)
+[Static diagram](secret-lifecycle.png) · [Workflow model](secret-lifecycle.json)
 
 The code that loads a credential knows exactly which value is sensitive. A client sees a string. A log collector might see only a fragment of an error message. Every step away from the source loses information that a downstream filter would have to guess.
 
@@ -29,6 +29,8 @@ A support engineer investigating a rejected request wants to find the other atte
 Generate a request ID independent of the credential and carry it through the operation. Using the credential itself as a correlation ID would copy it into every related record. For a rejected queue message, its ID, kind and byte count often suffice. For an upstream connection, a configured service name is usually enough. A full URL can carry a token in the path even when it has no password or query string.
 
 Field names help while a payload is still structured. If an SDK passes a dictionary with a `password` key as a logging argument, a Hushfang formatter configured with `mask_extra={"password"}` can mask that field even for a value the registry has never seen. If the SDK has already converted the dictionary to a string, the formatter sees text. A registered value can still be recognized there. A string of 64 hexadecimal characters alone gives little basis for deciding whether it is a public digest or a private key.
+
+[See all four combinations in Hushbench](../benchmark/RESULTS.md#password-field).
 
 On the final failure, record the traceback where the application decides to give up. Logging the same exception at each intermediate layer creates more copies of anything the exception contains. If the error reporter captures frame locals, a discarded request body or raw credential can reappear in its attachment. Configure that capture separately and inspect the actual report alongside the text log.
 

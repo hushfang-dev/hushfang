@@ -1,5 +1,7 @@
 # Hushfang
 
+![Hushfang, value-based redaction for Python logs](https://raw.githubusercontent.com/yupasik/hushfang/main/docs/brand/readme.svg)
+
 [![PyPI version](https://img.shields.io/pypi/v/hushfang.svg)](https://pypi.org/project/hushfang/)
 
 Hushfang masks Pydantic secrets in formatted Python logs, including values revealed to a client or SDK. Tell Hushfang which values are private when you load them. Its logging formatter can then recognize them in client messages and tracebacks. The library depends only on Pydantic.
@@ -22,7 +24,7 @@ python -m pip install hushfang
 
 ## Why a secret registry?
 
-![Settings register the SecretStr with SecretRegistry before the SDK receives a plain string. RedactingFormatter uses that same registry to mask the SDK's retry diagnostic before the handler writes it.](https://raw.githubusercontent.com/yupasik/hushfang/main/docs/registry-flow.png)
+![Settings register the SecretStr with SecretRegistry before the SDK receives a plain string. RedactingFormatter uses that same registry to mask the SDK's retry diagnostic before the handler writes it.](https://raw.githubusercontent.com/yupasik/hushfang/main/docs/registry-flow.svg)
 
 The idea grew out of validating application settings. When a service reads a field declared as `SecretStr`, it knows exactly which value is private. Printing the wrapper shows a mask. An SDK making an authenticated request, however, needs the actual value. Once it calls a retry logger with an ordinary string, the field name and the Pydantic type are gone.
 
@@ -77,6 +79,8 @@ sdk_retry("r-17", 2, settings.api_key.get_secret_value())
 
 See how each adapter handles exposed credentials and public values in the [detailed Hushbench report](https://github.com/yupasik/hushfang/blob/main/benchmark/RESULTS.md).
 
+For two more runnable cases, see [loading credentials from TOML and signing with a generated key](https://github.com/yupasik/hushfang/blob/main/examples/README.md).
+
 You can also run the demo from a repository checkout.
 
 ```sh
@@ -101,6 +105,8 @@ The registry can recognize only what its matching rules cover. For example, an u
 - Install the formatter on each text handler that needs masking. Direct writes, separate telemetry exporters, validation failures before registration and logs emitted before registration are outside its coverage. A formatting failure emits a fixed diagnostic so the logging error path cannot echo the bad arguments.
 
 ## Test and compare
+
+With [Task](https://taskfile.dev/) and uv installed, run `task` to list commands, `task bench` for the full comparison or `task bench:password` for the four password cases. Open `hushbench-report/results.html` after the full run.
 
 Hushbench is the benchmark workspace member. It compares Hushfang, Python's standard formatter, logmask and loggingredactor on the same synthetic records. Reports show exact output, exposed canaries, altered public controls, dropped records and formatting cost. Expand a case in the HTML report to see the original event alongside each adapter's output.
 

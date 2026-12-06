@@ -1,0 +1,3 @@
+# Synthetic credentials for the offline retry example.
+username = "demo"
+password = "canary-password-84"

@@ -1,19 +1,23 @@
 """Standalone, offline HTML reports. All fixture-derived text is HTML-escaped."""
 
 import json
+from base64 import b64encode
 from html import escape
 from importlib.resources import files
 from pathlib import Path
 
 
 def page(title: str, subtitle: str, body: str, nav: str = "") -> str:
-    css = files(__name__.rpartition(".")[0]).joinpath("report.css").read_text(encoding="utf-8")
-    js = files(__name__.rpartition(".")[0]).joinpath("report.js").read_text(encoding="utf-8")
+    assets = files(__name__.rpartition(".")[0])
+    css = assets.joinpath("report.css").read_text(encoding="utf-8")
+    js = assets.joinpath("report.js").read_text(encoding="utf-8")
+    icon = b64encode(assets.joinpath("hushfang-icon.png").read_bytes()).decode("ascii")
+    art = b64encode(assets.joinpath("report-paper.jpg").read_bytes()).decode("ascii")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>{escape(title)} | Hushbench</title><style>{css}</style></head><body>
-<header><div class="wrap bar"><b class="brand">Hushbench<span>.</span></b><nav>{nav}</nav></div></header>
-<main class="wrap"><h1>{escape(title)}</h1><p class="sub">{escape(subtitle)}</p>{body}</main>
+<link rel="icon" href="data:image/png;base64,{icon}"><title>{escape(title)} | Hushbench</title><style>{css}</style></head><body>
+<header><div class="wrap bar"><b class="brand"><img src="data:image/png;base64,{icon}" alt="">Hushbench</b><nav>{nav}</nav></div></header>
+<main class="wrap"><div class="mast"><div><h1>{escape(title)}</h1><p class="sub">{escape(subtitle)}</p></div><img class="art" src="data:image/jpeg;base64,{art}" alt=""></div>{body}</main>
 <footer class="wrap">Hushbench &nbsp; / &nbsp; Synthetic log redaction tests</footer><script>{js}</script></body></html>"""
 
 
@@ -26,6 +30,27 @@ def table(headers: list[str], rows: list[list[str]]) -> str:
 def badge(status: str) -> str:
     color = {"exact": "ok", "leaked": "bad", "changed": "warn"}.get(status, "neutral")
     return f'<span class="badge {color}">{escape(status)}</span>'
+
+
+def password_comparison(results) -> str:
+    cases = results.get("hushfang", {}).get("cases", {})
+    rows = []
+    for kind, title in (("dict", "Dictionary argument"), ("json", "JSON string")):
+        row = [title]
+        for registration in ("unregistered", "registered"):
+            case_id = f"password-field-{kind}-{registration}"
+            if case_id not in cases:
+                return ""
+            status = cases[case_id]["status"]
+            row.append(f'<a href="#case-{case_id}">{badge(status)}</a>')
+        rows.append(row)
+    matrix = table(["SDK input", "Field rule only", "Field rule + Registry"], rows)
+    return (
+        '<section id="password-field" class="comparison"><div><h2>One password, four cases</h2>'
+        "<p>Hushfang receives the same retry as a dictionary or a JSON string. "
+        "Select a result to inspect the exact log output.</p></div>"
+        f"{matrix}</section>"
+    )
 
 
 def html_report(report) -> str:
@@ -54,7 +79,7 @@ def html_report(report) -> str:
         )
         mismatch = any(r["status"] != "exact" for r in outcomes.values())
         catalog.append(
-            f'<details data-category="{escape(case["category"])}" data-search="{escape((name + " " + case["id"]).lower())}" data-mismatch="{int(mismatch)}">'
+            f'<details id="case-{escape(case["id"])}" data-category="{escape(case["category"])}" data-search="{escape((name + " " + case["id"]).lower())}" data-mismatch="{int(mismatch)}">'
             f'<summary><span><b>{escape(name)}</b><small>{escape(case["category"])} / {escape(case["scope"])}</small></span><span class="labels">{labels}</span></summary>'
             f'<div class="detail"><p><code>{escape(case["id"])}</code> &middot; {escape(case["purpose"])}</p><div class="pair"><div><h4>Unmasked input</h4><pre>{escape(case["input"])}</pre></div>'
             f'<div><h4>Expected output</h4><pre>{escape(case["expected"])}</pre></div></div><div class="pair actual">{actual}</div></div></details>'
@@ -79,7 +104,7 @@ def html_report(report) -> str:
     versions = " &nbsp; / &nbsp; ".join(
         f"{escape(k)} {escape(v)}" for k, v in report["versions"].items()
     )
-    body = f"""<section id="quality"><h2>Output quality</h2><div class="cards">{"".join(cards)}</div>{unavailable}</section>
+    body = f"""{password_comparison(results)}<section id="quality"><h2>Output quality</h2><div class="cards">{"".join(cards)}</div>{unavailable}</section>
 <section id="cases"><div class="heading"><h2>Case explorer</h2><output id="count" aria-live="polite">{len(catalog)} cases</output></div>
 <div class="filters"><label>Find a case<input type="search" id="query" placeholder="Case name or ID"></label><label>Category<select id="category"><option value="">All categories</option>{options}</select></label><label class="check"><input type="checkbox" id="mismatch"> Differences only</label></div>
 {"".join(catalog)}<p id="empty" hidden>No matching cases.</p></section>

@@ -19,3 +19,21 @@ if (query) {
   category.addEventListener('change', filterCases);
   mismatch.addEventListener('change', filterCases);
 }
+
+function openLinkedCase() {
+  const item = document.getElementById(location.hash.slice(1));
+  if (!(item instanceof HTMLDetailsElement)) return;
+  if (item.hidden) {
+    query.value = '';
+    document.querySelector('#category').value = '';
+    document.querySelector('#mismatch').checked = false;
+    query.dispatchEvent(new Event('input'));
+  }
+  item.open = true;
+  item.scrollIntoView({block: 'start'});
+}
+window.addEventListener('hashchange', openLinkedCase);
+window.addEventListener('DOMContentLoaded', openLinkedCase);
+document.querySelectorAll('.comparison a').forEach(link => link.addEventListener('click', () => {
+  if (link.hash === location.hash) openLinkedCase();
+}));

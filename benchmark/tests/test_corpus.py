@@ -39,6 +39,23 @@ class CorpusTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Forbidden markers"):
                 load_corpus(path)
 
+    def test_password_matrix_preserves_the_event(self):
+        cases = {c.id: c for c in load_corpus() if c.category == "password-field"}
+        payload = {"request_id": "r-17", "attempt": 2, "password": "canary-password-84"}
+        masked = {**payload, "password": "***"}
+        self.assertEqual(len(cases), 4)
+        for kind, arg, expected in (
+            ("dict", payload, str(masked)),
+            ("json", json.dumps(payload), json.dumps(masked)),
+        ):
+            for mode, secrets in (("unregistered", []), ("registered", [payload["password"]])):
+                case = cases[f"password-field-{kind}-{mode}"]
+                self.assertEqual(case.args, [arg])
+                self.assertEqual(case.msg, "retry %s")
+                self.assertEqual(case.expected, "retry " + expected)
+                self.assertEqual(case.forbidden, [payload["password"]])
+                self.assertEqual(case.secrets, secrets)
+
     def test_matrix_links_and_assets(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

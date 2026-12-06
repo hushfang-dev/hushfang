@@ -7,6 +7,8 @@ import sys
 import time
 from html import escape
 from importlib.metadata import version
+from itertools import groupby
+from operator import itemgetter
 
 from .adapters import ADAPTERS
 from .scenarios import Case, load_corpus
@@ -150,15 +152,23 @@ def markdown(report):
         [
             "",
             "Errors and drops fail exact output and produce no observed leak. Read these columns together.",
-            "",
-            "| Case | Scope | " + " | ".join(report["results"]) + " |",
-            "| --- | --- |" + " --- |" * len(report["results"]),
         ]
     )
-    for c in report["corpus"]:
-        row = [r["cases"][c["id"]]["status"] for r in report["results"].values()]
-        name = escape(c["name"]).replace("|", "&#124;").replace("\n", " ")
-        lines.append(f"| {name} | {c['scope']} | " + " | ".join(row) + " |")
+    by_category = itemgetter("category")
+    for category, cases in groupby(sorted(report["corpus"], key=by_category), key=by_category):
+        lines.extend(
+            [
+                "",
+                f"## {category.replace('-', ' ').capitalize()}",
+                "",
+                "| Case | Scope | " + " | ".join(report["results"]) + " |",
+                "| --- | --- |" + " --- |" * len(report["results"]),
+            ]
+        )
+        for c in cases:
+            row = [r["cases"][c["id"]]["status"] for r in report["results"].values()]
+            name = escape(c["name"]).replace("|", "&#124;").replace("\n", " ")
+            lines.append(f"| {name} | {c['scope']} | " + " | ".join(row) + " |")
     lines.extend(
         [
             "",

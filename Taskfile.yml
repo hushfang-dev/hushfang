@@ -1,0 +1,65 @@
+version: '3'
+
+vars:
+  UV_RUN: uv run --locked --all-packages
+  REPORT_DIR: hushbench-report
+  PYTHONS: ['3.11', '3.12', '3.13', '3.14', '3.15']
+
+tasks:
+  default:
+    desc: List the available commands
+    cmds:
+      - task --list
+
+  setup:
+    desc: Install the locked workspace and developer tools
+    cmds:
+      - uv sync --locked --all-packages
+
+  check:
+    desc: Check lint, formatting and types
+    cmds:
+      - '{{.UV_RUN}} ruff check .'
+      - '{{.UV_RUN}} ruff format --check .'
+      - '{{.UV_RUN}} ty check'
+
+  test:
+    desc: Run library and benchmark tests
+    cmds:
+      - '{{.UV_RUN}} python -m unittest discover -s tests'
+      - '{{.UV_RUN}} python -m unittest discover -s benchmark/tests'
+
+  bench:
+    desc: Compare adapters and write the HTML, Markdown and JSON reports
+    cmds:
+      - '{{.UV_RUN}} hushbench --output "{{.REPORT_DIR}}" {{.CLI_ARGS}}'
+      - echo "Report written to {{.REPORT_DIR}}/results.html"
+
+  bench:password:
+    desc: Compare field-name and value-based masking on one password
+    cmds:
+      - '{{.UV_RUN}} hushbench --category password-field --output "{{.REPORT_DIR}}/password-field"'
+      - echo "Report written to {{.REPORT_DIR}}/password-field/results.html"
+
+  bench:matrix:
+    desc: Compare adapters on CPython 3.11 through 3.15 and build the index
+    cmds:
+      - for: {var: PYTHONS}
+        cmd: 'UV_PROJECT_ENVIRONMENT=".venv-matrix/{{.ITEM}}" {{.UV_RUN}} --python {{.ITEM}} hushbench --output "{{.REPORT_DIR}}/matrix/python-{{.ITEM}}"'
+      - '{{.UV_RUN}} hushbench --matrix "{{.REPORT_DIR}}/matrix"'
+      - echo "Report written to {{.REPORT_DIR}}/matrix/index.html"
+
+  demo:retry:
+    desc: Replay the offline TOML and HTTP retry example
+    cmds:
+      - uv run --script examples/config_retry.py
+
+  demo:sign:
+    desc: Generate a P-256 key and inspect a sanitized signing failure
+    cmds:
+      - uv run --script examples/signing_failure.py
+
+  build:
+    desc: Build the Hushfang wheel and source distribution
+    cmds:
+      - uv build --package hushfang

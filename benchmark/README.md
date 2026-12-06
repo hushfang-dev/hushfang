@@ -8,7 +8,18 @@ Hushbench compares what Python logging adapters actually emit for the same synth
 
 ## Run a comparison
 
-From the repository root, with uv installed:
+From the repository root with Task and uv installed, run:
+
+```sh
+task bench
+task bench:password
+task bench REPORT_DIR=hushbench-report/encodings -- --category encodings --adapter hushfang
+task bench:matrix
+```
+
+The full report opens from `hushbench-report/results.html`. The password comparison has its own `password-field/results.html` under that directory. The five-version run creates isolated uv environments and writes `hushbench-report/matrix/index.html`. Run `task` for all commands, including `check`, `test` and `build`.
+
+With uv alone:
 
 ```sh
 uv sync --locked --all-packages
@@ -36,6 +47,14 @@ CI runs on CPython 3.11 through 3.15. Download the **hushbench-python-matrix** a
 | Formatting time | Median microseconds for constructing and formatting one record over warmed batches at 1, 32 and 128 registered credentials. Registration, I/O and transport are excluded. |
 
 The standard formatter is the baseline. Hushfang receives typed secrets and a named extra-field policy. Its second configuration, hushfang-tokens, enables delimited matching for short alphabetic values and truncated tokens. Competing adapters receive the original values in their supported input types. Logmask runs its public masker on formatted text. Loggingredactor receives escaped literal patterns and a sensitive-field rule before formatting. Each adapter gets a fresh record and the same declared values. These configurations and the small, project-maintained corpus affect the comparison. [Adapter implementations](hushbench/adapters.py)
+
+## When a dictionary becomes text
+
+Run the four [password field cases](RESULTS.md#password-field) with the same retry payload. The named-field rule masks the dictionary in either configuration. After JSON serialization the unregistered password remains visible. Registering it lets the formatter mask the value and preserve the request ID and attempt number.
+
+```sh
+task bench:password
+```
 
 ## Grow the corpus
 

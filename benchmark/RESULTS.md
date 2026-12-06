@@ -5,13 +5,15 @@ pydantic 2.14.4, hushfang 0.1.0, logmask 0.1.5, loggingredactor 0.0.7.
 
 | Adapter | Exact / all | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| stdlib | 19/135 | 116/116 | 19/19 | 0 | 0 |
-| hushfang | 131/135 | 3/116 | 18/19 | 0 | 0 |
-| hushfang-tokens | 135/135 | 0/116 | 19/19 | 0 | 0 |
-| logmask | 41/135 | 58/116 | 16/19 | 30 | 0 |
-| loggingredactor | 32/135 | 101/116 | 18/19 | 0 | 0 |
+| stdlib | 19/139 | 120/120 | 19/19 | 0 | 0 |
+| hushfang | 134/139 | 4/120 | 18/19 | 0 | 0 |
+| hushfang-tokens | 138/139 | 1/120 | 19/19 | 0 | 0 |
+| logmask | 43/139 | 60/120 | 16/19 | 30 | 0 |
+| loggingredactor | 35/139 | 102/120 | 18/19 | 0 | 0 |
 
 Errors and drops fail exact output and produce no observed leak. Read these columns together.
+
+## Boundaries
 
 | Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -19,6 +21,11 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Basic header with an unknown username | supported | leaked | exact | exact | changed | leaked |
 | Password field inside a nested payload | supported | leaked | exact | exact | leaked | exact |
 | Public word containing a registered value | token-policy | exact | changed | exact | changed | changed |
+
+## Controls
+
+| Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
+| --- | --- | --- | --- | --- | --- | --- |
 | Wrapped secret formatted directly | supported | exact | exact | exact | exact | exact |
 | Public retry metadata | supported | exact | exact | exact | exact | exact |
 | Public token with transposed digits | supported | exact | exact | exact | exact | exact |
@@ -26,11 +33,21 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Public hexadecimal job identifier | supported | exact | exact | exact | exact | exact |
 | Public identifier in a mapping argument | supported | exact | exact | exact | exact | exact |
 | Public diagnostic in a chained exception | supported | exact | exact | exact | exact | exact |
+
+## Credentials
+
+| Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
+| --- | --- | --- | --- | --- | --- | --- |
 | Partially overlapping credentials | supported | leaked | exact | exact | exact | leaked |
 | Complete four-digit PIN | supported | leaked | exact | exact | exact | exact |
 | Password extracted from a registered URL | supported | leaked | exact | exact | exact | leaked |
 | Latin-1 Basic header derived from a URL | supported | leaked | exact | exact | leaked | leaked |
 | Credentials with no separator | supported | leaked | exact | exact | exact | changed |
+
+## Encodings
+
+| Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
+| --- | --- | --- | --- | --- | --- | --- |
 | Unicode credential in plain text | supported | leaked | exact | exact | setup error | exact |
 | Percent-encoded URL component | supported | leaked | exact | exact | setup error | leaked |
 | Form-encoded space and plus sign | supported | leaked | exact | exact | exact | leaked |
@@ -39,6 +56,11 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | URL-safe Base64 of binary bytes | supported | leaked | exact | exact | exact | leaked |
 | Uppercase hexadecimal bytes | supported | leaked | exact | exact | exact | leaked |
 | Python bytes representation | supported | leaked | exact | exact | changed | exact |
+
+## Logging
+
+| Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
+| --- | --- | --- | --- | --- | --- | --- |
 | Credential embedded in message text | supported | leaked | exact | exact | exact | exact |
 | Credential in positional format arguments | supported | leaked | exact | exact | exact | exact |
 | Repeated value in one event | supported | leaked | exact | exact | exact | exact |
@@ -49,6 +71,20 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Credential spanning a line break | supported | leaked | exact | exact | exact | exact |
 | Credential in a mapping argument | supported | leaked | exact | exact | exact | exact |
 | Credential in a chained exception | supported | leaked | exact | exact | exact | leaked |
+
+## Password field
+
+| Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
+| --- | --- | --- | --- | --- | --- | --- |
+| Dictionary argument, password unregistered | supported | leaked | exact | exact | leaked | exact |
+| Dictionary argument, password registered | supported | leaked | exact | exact | exact | exact |
+| JSON string argument, password unregistered | exploratory | leaked | leaked | leaked | leaked | leaked |
+| JSON string argument, password registered | supported | leaked | exact | exact | exact | exact |
+
+## Transport
+
+| Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
+| --- | --- | --- | --- | --- | --- | --- |
 | Token-bearing URL segment | supported | leaked | exact | exact | exact | leaked |
 | Named query value | supported | leaked | exact | exact | leaked | leaked |
 | Public query dimension | supported | exact | exact | exact | changed | exact |
@@ -72,6 +108,11 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Short URL signature | supported | leaked | exact | exact | leaked | leaked |
 | Unescaped delimiter in URL userinfo | supported | leaked | exact | exact | leaked | leaked |
 | Middle of a random token | token-policy | leaked | leaked | exact | leaked | leaked |
+
+## Wallet
+
+| Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
+| --- | --- | --- | --- | --- | --- | --- |
 | WIF serialization 80-uncompressed | supported | leaked | exact | exact | leaked | leaked |
 | WIF scalar recovery 80-uncompressed | supported | leaked | exact | exact | leaked | leaked |
 | WIF serialization 80-compressed | supported | leaked | exact | exact | leaked | leaked |
@@ -157,8 +198,8 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 2.2 | 2.19 | 2.21 |
-| hushfang | 8.8 | 18.55 | 52.12 |
-| hushfang-tokens | 9.84 | 19.39 | 51.71 |
-| logmask | 3.63 | 26.04 | 119.21 |
-| loggingredactor | 6.95 | 7.74 | 12.12 |
+| stdlib | 2.32 | 2.25 | 2.3 |
+| hushfang | 9.33 | 20.33 | 56.49 |
+| hushfang-tokens | 10.77 | 20.55 | 57.8 |
+| logmask | 4.31 | 28.65 | 128.15 |
+| loggingredactor | 7.07 | 9.48 | 14.78 |
