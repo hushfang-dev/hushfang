@@ -1,5 +1,8 @@
 /* The website and standalone reports share the same print palette. */
 :root {
+  --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --serif: Georgia, "Times New Roman", serif;
   color-scheme: light dark;
   --ink: #211e1b;
   --muted: #5d5851;

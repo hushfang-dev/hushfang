@@ -31,6 +31,11 @@ with ThreadingHTTPServer(
         main_nav = page.get_by_role("navigation", name="Main")
 
         def nav_links():
+            families = page.evaluate("""async () => {
+                const fonts = await document.fonts.ready;
+                return [...fonts].filter(font => font.status === 'loaded').map(font => font.family);
+            }""")
+            assert {name.strip('"') for name in families} == {"IBM Plex Sans", "IBM Plex Mono"}
             return main_nav.locator("a").evaluate_all(
                 "links => links.map(a => [a.textContent, a.href, a.offsetWidth, a.offsetHeight, getComputedStyle(a).color])"
             )

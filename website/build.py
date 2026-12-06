@@ -82,7 +82,7 @@ def page_html(page, title, content):
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <title>{escape(title)} · Hushfang</title><link rel="icon" href="{local("assets/snake.png")}">
-<link rel="stylesheet" href="{local("assets/theme.css")}"><link rel="stylesheet" href="{local("assets/style.css")}"><link rel="stylesheet" href="{local("assets/snippets.css")}">
+<link rel="stylesheet" href="{local("assets/fonts/plex.css")}"><link rel="stylesheet" href="{local("assets/theme.css")}"><link rel="stylesheet" href="{local("assets/style.css")}"><link rel="stylesheet" href="{local("assets/snippets.css")}">
 <link rel="stylesheet" href="{local("assets/navigation.css")}">
 <script defer src="{local("assets/tabs.js")}"></script><script defer src="{local("assets/snippets.js")}"></script></head><body>
 {site_header(local(""), local("assets/snake.png"), page.partition("/")[0])}
@@ -233,6 +233,8 @@ def main():
     ]:
         shutil.copyfile(ROOT / source, assets / name)
 
+    shutil.copytree(ROOT / "benchmark/hushbench/fonts", assets / "fonts", dirs_exist_ok=True)
+
     measured = {}
     for subdir, page, title in [
         ("", "hushbench/", "Runtime comparison"),
@@ -241,7 +243,12 @@ def main():
     ]:
         folder = args.reports / subdir
         measured[subdir] = json.loads((folder / "results.json").read_text())
-        report = html_report(measured[subdir], title=title, site_root=site_link(page, ""))
+        report = html_report(
+            measured[subdir],
+            title=title,
+            site_root=site_link(page, ""),
+            font_stylesheet=site_link(page, "assets/fonts/plex.css"),
+        )
         metadata = (
             '<div class="run-links">'
             + anchor("results.json", "Raw JSON")

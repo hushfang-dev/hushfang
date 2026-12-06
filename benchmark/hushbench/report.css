@@ -1,13 +1,12 @@
 :root {
-  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font: 16px/1.5 "Helvetica Neue", Arial, sans-serif;
+  font: 16px/1.5 var(--sans);
 }
 
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--paper); }
 .wrap { width: min(1180px, calc(100% - 64px)); margin: auto; }
 h1, h2, h3, h4, p, figure, dl, dd { margin: 0; }
-h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+h1, h2 { font-family: var(--serif); font-weight: 400; }
 h2 { margin-bottom: 16px; font-size: clamp(31px, 3.3vw, 45px); line-height: 1.1; letter-spacing: -.052em; }
 h3 { font-size: 17px; }
 h4 { font-size: 14px; }
@@ -63,7 +62,8 @@ tbody td, tbody th { border-bottom: 1px solid var(--line); }
 tbody th { font-weight: 650; }
 .ledger { min-width: 670px; }
 .ledger th:first-child { padding-left: 12px; }
-.ledger td { line-height: 1.1; }
+.ledger td, #timing td, .methods td { font-family: var(--mono); }
+.ledger td { line-height: 1.1; white-space: nowrap; }
 .ledger th[scope="row"] { font: 600 14px/1.2 var(--mono); }
 .ledger small, .table-note { color: var(--muted); font-size: 13px; }
 .ledger td:nth-last-child(-n+2), .ledger th:nth-last-child(-n+2) { text-align: right; }
@@ -102,7 +102,7 @@ tbody th { font-weight: 650; }
 .plot-scroll { max-width: 100%; overflow-x: auto; }
 .latency-figure svg { display: block; width: 100%; min-width: 450px; margin-top: 10px; }
 .latency-figure svg text { fill: var(--muted); font: 13px var(--mono); }
-.latency-figure svg .axis-title { fill: var(--ink); font: 14px "Helvetica Neue", Arial, sans-serif; }
+.latency-figure svg .axis-title { fill: var(--ink); font: 14px var(--sans); }
 .gridline { fill: none; stroke: var(--line); stroke-width: 1; }
 .series-miss { stroke: var(--ink); fill: var(--paper); }
 .series-hit { stroke: var(--red); fill: var(--red); }
@@ -110,7 +110,7 @@ tbody th { font-weight: 650; }
 .series-hit polyline { stroke-dasharray: 6 4; }
 .series-miss circle { stroke-width: 2; }
 .sample { border-left: 1px solid var(--line); padding-left: 24px; }
-.sample h3 { margin-bottom: 15px; font-family: Georgia, serif; font-size: 22px; font-weight: 400; line-height: 1.1; }
+.sample h3 { margin-bottom: 15px; font-family: var(--serif); font-size: 22px; font-weight: 400; line-height: 1.1; }
 .sample dl { display: grid; grid-template-columns: 1fr auto; gap: 0 7px; }
 .sample dt, .sample dd { border-top: 1px solid var(--line); padding: 9px 0; font-size: 13px; }
 .sample dd { text-align: right; font: 600 13px/1.5 var(--mono); }

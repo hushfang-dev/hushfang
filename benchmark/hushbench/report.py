@@ -149,8 +149,29 @@ def site_header(root: str, icon: str, section: str) -> str:
     )
 
 
+def report_fonts(stylesheet: str | None) -> str:
+    if stylesheet is not None:
+        return f'<link rel="stylesheet" href="{escape(stylesheet, quote=True)}">'
+
+    # A downloaded report must render from a single HTML file, including the font license.
+    fonts = files(__name__.rpartition(".")[0]).joinpath("fonts")
+    css = fonts.joinpath("plex.css").read_text(encoding="utf-8")
+    for font in fonts.iterdir():
+        if font.name.endswith(".woff2"):
+            data = b64encode(font.read_bytes()).decode("ascii")
+            css = css.replace(f'url("{font.name}")', f'url("data:font/woff2;base64,{data}")')
+    license_text = fonts.joinpath("OFL.txt").read_text(encoding="utf-8")
+    return f"<style>/*{license_text}*/\n{css}</style>"
+
+
 def page(
-    title: str, subtitle: str, body: str, nav: str = "", *, site_root: str = "https://hushfang.dev/"
+    title: str,
+    subtitle: str,
+    body: str,
+    nav: str = "",
+    *,
+    site_root: str = "https://hushfang.dev/",
+    font_stylesheet: str | None = None,
 ) -> str:
     assets = files(__name__.rpartition(".")[0])
     css = assets.joinpath("theme.css").read_text(encoding="utf-8")
@@ -171,7 +192,7 @@ def page(
     art = b64encode(assets.joinpath("report-paper.jpg").read_bytes()).decode("ascii")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="{mark_url}#head"><title>{escape(title)} | Hushbench</title><style>{css}</style></head><body>
+<link rel="icon" type="image/svg+xml" href="{mark_url}#head"><title>{escape(title)} | Hushbench</title>{report_fonts(font_stylesheet)}<style>{css}</style></head><body>
 {header}
 <main id="main" class="wrap"><div class="mast"><div><a class="bench-brand" href="{escape(site_root, quote=True)}hushbench/" aria-label="Hushbench reports"><img src="{mark_url}" width="1265" height="374" alt="Hushbench"></a><h1>{escape(title)}</h1><p class="sub">{escape(subtitle)}</p></div><img class="art" src="data:image/jpeg;base64,{art}" alt=""></div>{sections}{body}</main>
 <footer class="wrap">Hushbench &nbsp; / &nbsp; Synthetic log redaction tests</footer><script>{js}</script></body></html>"""
@@ -244,7 +265,11 @@ def quality_table(report) -> str:
 
 
 def html_report(
-    report, *, title: str | None = None, site_root: str = "https://hushfang.dev/"
+    report,
+    *,
+    title: str | None = None,
+    site_root: str = "https://hushfang.dev/",
+    font_stylesheet: str | None = None,
 ) -> str:
     results = report["results"]
     corpus = report.get("corpus")
@@ -332,6 +357,7 @@ def html_report(
         body,
         '<a href="#quality">Quality</a><a href="#latency">Latency</a><a href="#cases">Cases</a>',
         site_root=site_root,
+        font_stylesheet=font_stylesheet,
     )
 
 

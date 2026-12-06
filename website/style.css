@@ -1,7 +1,4 @@
 :root {
-  --sans: "Helvetica Neue", Arial, sans-serif;
-  --serif: Georgia, "Times New Roman", serif;
-  --mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
   color: var(--ink);
   background: var(--paper);
   font: 16px/1.55 var(--sans);
