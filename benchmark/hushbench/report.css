@@ -20,9 +20,8 @@ a:hover { color: var(--red); }
 
 .bench-brand {
   display: block;
-  width: clamp(216px, 21vw, 260px);
+  grid-area: mark; justify-self: end; width: min(32vw, 350px);
   max-width: 100%;
-  margin-bottom: 18px;
 }
 .bench-brand img { display: block; width: 100%; height: auto; }
 .report-nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 22px; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -31,9 +30,9 @@ a:hover { color: var(--red); }
 main { padding: 22px 0 12px; }
 .mast {
   display: grid;
-  grid-template-columns: 1.58fr 1fr;
+  grid-template: "title mark" auto "meta mark" auto / minmax(0, 1fr) auto;
   align-items: center;
-  gap: 18px;
+  gap: 14px 24px;
   border-bottom: 4px solid var(--ink);
   position: relative;
   padding-bottom: 18px;
@@ -45,9 +44,8 @@ main { padding: 22px 0 12px; }
   width: 76px; height: 4px;
   background: var(--red);
 }
-.mast h1 { font-size: clamp(50px, 5.8vw, 83px); line-height: .99; letter-spacing: -.071em; }
-.mast .sub { margin: 16px 0 0; color: var(--muted); font: 12px/1.5 var(--mono); }
-.mast .art { width: 100%; height: clamp(108px, 11.5vw, 153px); object-fit: cover; }
+.mast h1 { grid-area: title; font-size: clamp(50px, 5.8vw, 83px); line-height: .99; letter-spacing: -.071em; }
+.mast .sub { grid-area: meta; margin: 0; color: var(--muted); font: 12px/1.5 var(--mono); }
 footer { padding: 18px 0 30px; border-top: 1px solid var(--line); font-size: 13px; }
 
 .scroll { max-width: 100%; overflow-x: auto; }
@@ -162,9 +160,9 @@ code { font-family: var(--mono); }
 @media (max-width: 600px) {
   .wrap { width: calc(100% - 28px); }
   main { padding-top: 18px; }
-  .mast { grid-template-columns: 1fr; gap: 10px; padding-bottom: 10px; }
-  .mast .art { height: 76px; }
-  .mast .sub { margin-top: 8px; }
+  .mast { grid-template: "title mark" auto "meta meta" auto / minmax(0, 1fr) auto; gap: 12px 8px; padding-bottom: 14px; }
+  .mast h1 { font-size: clamp(34px, 10.6vw, 52px); }
+  .bench-brand { width: clamp(72px, 23vw, 125px); }
   .ledger { min-width: 570px; }
   .ledger th[scope="row"] { font-size: 12px; }
   .ledger th:first-child { position: sticky; left: 0; background: var(--paper); }
