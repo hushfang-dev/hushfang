@@ -2,7 +2,7 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/hushfang.svg)](https://pypi.org/project/hushfang/)
 
-Hushfang masks Pydantic secrets in formatted Python logs, including values revealed to a client or SDK. A log handler applies the registry to the formatted message, including exception chains, stack text and interpolated arguments. The library depends only on Pydantic.
+Hushfang masks Pydantic secrets in formatted Python logs, including values revealed to a client or SDK. Tell Hushfang which values are private when you load them. Its logging formatter can then recognize them in client messages and tracebacks. The library depends only on Pydantic.
 
 [Design principles for logging secrets](https://github.com/yupasik/hushfang/blob/main/docs/design-principles.md) · [Hushbench](https://github.com/yupasik/hushfang/tree/main/benchmark)
 
@@ -20,12 +20,30 @@ To install it with pip in your active environment, run
 python -m pip install hushfang
 ```
 
+## Why a secret registry?
+
+The idea grew out of validating application settings. When a service reads a field declared as `SecretStr`, it knows exactly which value is private. Printing the wrapper shows a mask. An SDK making an authenticated request, however, needs the actual value. Once it calls a retry logger with an ordinary string, the field name and the Pydantic type are gone.
+
+Suppose the token is `cedar/47+mint`. A client URL-encodes it and logs a rejection. Here is the same retry before and after redaction.
+
+```text
+SDK diagnostic:   request=r-17 attempt=2 rejected cedar%2F47%2Bmint
+Protected output: request=r-17 attempt=2 rejected ***
+```
+
+An operator can recognize `r-17` as a request ID, but what makes the last string private? Only the settings loader saw it arrive as an API key. A **`SecretRegistry`** is the in-memory collection of known secret values and the forms they can take. The settings loader adds to it, and the log handler consults it.
+
+1. **Register at the source.** Pass one wrapped value to `registry.register(secret)`, or pass validated settings to `registry.register_model(settings)`. Registration prepares matching data in process memory. For a text token this includes its literal value and common encodings. A `SecretMnemonic` can also match a run of recovery words. The declared type tells Hushfang which forms to look for.
+2. **Match at the handler.** Give the same registry to `RedactingFormatter`. After Python interpolates the arguments and formats any traceback, the formatter replaces matching spans in the resulting text with `***`. The client gets the credential it needs, and the operator keeps the request ID and retry count.
+
 ## Run the example
 
 ```python
 import logging
+from urllib.parse import quote
 
 from pydantic import BaseModel, SecretStr
+
 from hushfang import RedactingFormatter, SecretRegistry
 
 
@@ -33,18 +51,24 @@ class Settings(BaseModel):
     api_key: SecretStr
 
 
-settings = Settings(api_key="example-token-42")
+settings = Settings(api_key="cedar/47+mint")
 registry = SecretRegistry()
 registry.register_model(settings)
 
 handler = logging.StreamHandler()
 handler.setFormatter(RedactingFormatter(registry, "%(message)s"))
-logger = logging.getLogger("client")
+logger = logging.getLogger("example.sdk")
 logger.propagate = False
 logger.addHandler(handler)
 
-logger.warning("Retrying with credential %s", settings.api_key.get_secret_value())
-# Retrying with credential ***
+
+def sdk_retry(request_id: str, attempt: int, token: str) -> None:
+    # Simulate a client that includes the URL-encoded value in a retry message.
+    logger.warning("request=%s attempt=%d rejected %s", request_id, attempt, quote(token, safe=""))
+
+
+sdk_retry("r-17", 2, settings.api_key.get_secret_value())
+# request=r-17 attempt=2 rejected ***
 ```
 
 See how each adapter handles exposed credentials and public values in the [detailed Hushbench report](https://github.com/yupasik/hushfang/blob/main/benchmark/RESULTS.md).
@@ -56,7 +80,11 @@ uv sync --locked
 uv run --no-sync python demo.py
 ```
 
-Each registry belongs to its application or worker. Register secrets before clients can log them. Register replacements before rotating credentials. Old values remain available for delayed log messages until the registry is cleared or released. The registry holds sensitive values and reversible representations in memory.
+### Who owns the registry?
+
+Create a registry for the application or worker and share that instance with its text handlers. Register a replacement credential before the first request that uses it. Keep the old value registered while queued records can still mention it. Calling `clear()` removes **all** registrations from that instance. Treat the registry as sensitive for its entire lifetime because it holds values and reversible encodings.
+
+The registry can recognize only what its matching rules cover. For example, an unregistered token can pass through, while registering the short value `prod` in the default mode also masks those letters in `production`. A separate error reporter that sends an exception directly needs its own redaction step. [Design principles and the secret lifecycle](https://github.com/yupasik/hushfang/blob/main/docs/design-principles.md)
 
 ## Coverage
 

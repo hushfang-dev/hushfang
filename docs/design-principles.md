@@ -14,7 +14,7 @@ Give credentials a secret type when they are created or first read. At this poin
 
 ## Carry what the application knows to the log handler
 
-An application can register a credential before handing it to a client. A formatter can then recognize that value even in a message like `retry failed for %s`, which carries no field name. Register the representations the client actually emits. A URL-quoted password and a Basic authorization header are different strings. A header built from a username and password requires knowledge of both.
+An application can register a credential before handing it to a client. A formatter can then recognize that value even in a message like `retry failed for %s`, which carries no field name. Hushfang prepares common encodings at registration. When a client emits a Basic authorization header, the matcher can decode the header and check its password against the registry, even if the application registered only the password. The same relationship between registration and output is visible in the [runnable SDK retry example](../README.md#run-the-example).
 
 A registry has a cost. It holds sensitive material in memory. Its owner should decide which requests share it, how rotations overlap with queued records and when to discard old values. A four-digit PIN can occur inside an ordinary job ID. Matching shorter fragments broadens that ambiguity.
 
