@@ -199,7 +199,7 @@ An unsuccessful model validation can include the original input before a secret 
 
 Install uv and Gitleaks, run `task setup`, then `task hooks`. The staged hook runs Gitleaks, Ruff, ty and Bandit. Run `uv run --locked prek run --all-files` to check the whole checkout.
 
-Every pull request runs the required **Quality gate**. It checks the Git history for secrets, scans the uv lockfile for high and critical vulnerabilities with Trivy, installs the wheel and source distribution in isolation, exercises the consumer ast-grep rule, and tests the library on Python 3.11–3.15. Chromium exercises the report navigation and filters. Hushbench compares whole log lines, including public fields, against the expected output. [CI workflow](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
+Every pull request runs the required **Quality gate**. It checks the history of the checked-out branch for secrets, scans the uv lockfile for high and critical vulnerabilities with Trivy, installs the wheel and source distribution in isolation, exercises the consumer ast-grep rule, and tests the library on Python 3.11–3.15. Chromium exercises the report navigation and filters. Hushbench compares whole log lines, including public fields, against the expected output. [CI workflow](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
 
 ## License
 

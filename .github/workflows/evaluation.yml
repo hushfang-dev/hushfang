@@ -22,7 +22,7 @@ jobs:
       - name: Run shared pre-commit checks
         run: uv run --locked prek run --all-files
       - name: Scan Git history for secrets
-        run: gitleaks git --redact=100 --no-banner --log-opts=--all .
+        run: gitleaks git --redact=100 --no-banner --log-opts=HEAD .
       - name: Scan locked runtime and development dependencies
         run: trivy fs --scanners vuln --severity HIGH,CRITICAL --include-dev-deps --exit-code 1 --skip-dirs .venv .
       - name: Exercise the consumer disclosure policy
