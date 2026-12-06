@@ -10,7 +10,17 @@ from .boundaries import (
 )
 from .registry import RedactingFormatter, SecretRegistry
 from .structure import reveal_structure
-from .types import SecretBinary, SecretKey, SecretMnemonic, SecretSeed, SecretText, SecretURL
+from .types import (
+    SecretBinary,
+    SecretCredentials,
+    SecretDSN,
+    SecretKey,
+    SecretMnemonic,
+    SecretSeed,
+    SecretText,
+    SecretToken,
+    SecretURL,
+)
 
 __all__ = [
     "RedactedError",
@@ -24,6 +34,9 @@ __all__ = [
     "SecretSeed",
     "SecretBinary",
     "SecretURL",
+    "SecretDSN",
+    "SecretToken",
+    "SecretCredentials",
     "RedactingFormatter",
     "SecretRegistry",
     "SecretKey",
