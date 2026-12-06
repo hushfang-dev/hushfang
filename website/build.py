@@ -186,7 +186,10 @@ def main():
                 f"```{example[1]}\n```\n\n[Explore Hushbench](benchmark/RUNTIMES.md) · "
                 "[Run the HTTPX example](examples/httpx_failure.py)\n\n"
                 "## How the registry works\n\n![Secret registration and redaction](docs/registry-flow.svg)\n\n"
-                "[Read the runtime registry guide](docs/runtime-registry.md)"
+                "[Read the runtime registry guide](docs/runtime-registry.md)\n\n"
+                "## Coverage\n\nInstall the formatter on each text handler that needs masking. "
+                "Register credentials before their first use. The [secret handling guide](docs/secret-handling.md) "
+                "covers model fields, explicit disclosure and exception handling."
             )
         article = render_md(source, page, text, args.revision)
         write(page, doc_html(page, "Hushfang / Guide", title, article))
