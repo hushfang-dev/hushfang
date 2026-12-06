@@ -125,3 +125,21 @@ class MaskTests(unittest.TestCase):
         # A text literal's hex escapes denote separate Unicode characters.
         public = r"{'text':'prod\xe2\x80\x94'}"
         self.assertEqual(registry.redact(public), public)
+
+    def test_json_text_logged_inside_another_container(self):
+        registry = SecretRegistry()
+        registry.register(SecretStr("prod"))
+        formatter = RedactingFormatter(registry)
+        for original, safe in (
+            ("\nprod", "\n***"),
+            (r"\nprod", r"\nprod"),
+            ("\nproduction", "\nproduction"),
+        ):
+            inner = json.dumps({"token": original})
+            expected = json.dumps({"token": safe})
+            for serialize in (lambda s: s, lambda s: json.dumps([s])):
+                payload = {"request": serialize(inner), "id": 17}
+                output = str({"request": serialize(expected), "id": 17})
+                record = logging.makeLogRecord({"msg": "%s", "args": (payload,)})
+                self.assertEqual(formatter.format(record), output)
+                self.assertEqual(registry.redact(str(payload)), output)

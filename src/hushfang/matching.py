@@ -282,6 +282,32 @@ def _bounded(text: str, start: int, end: int) -> bool:
     )
 
 
+def _nested_json_units(
+    text: str, start: int, end: int, units: list[tuple[int, int, str]]
+) -> Iterator[tuple[int, int, str]]:
+    # Another decoding layer is meaningful only inside an actual serialized document.
+    # A regular string containing a literal backslash followed by n stays literal.
+    if not units or not text[start:end].strip().startswith(("{", "[")):
+        return
+    pieces = []
+    offsets = [start]
+    cursor = start
+    for left, right, decoded in units:
+        pieces.extend((text[cursor:left], decoded))
+        offsets.extend(range(cursor + 1, left + 1))
+        offsets.append(right)
+        cursor = right
+    pieces.append(text[cursor:end])
+    offsets.extend(range(cursor + 1, end + 1))
+    inner = "".join(pieces)
+    try:
+        json.loads(inner, parse_int=str)
+    except (ValueError, RecursionError):
+        return
+    for left, right, decoded in _escaped_units(inner):
+        yield offsets[left], offsets[right], decoded
+
+
 def _escaped_units(text: str) -> Iterator[tuple[int, int, str]]:
     for match in _URL_OCTETS.finditer(text):
         yield (
@@ -293,11 +319,19 @@ def _escaped_units(text: str) -> Iterator[tuple[int, int, str]]:
         for quoted in _QUOTED.finditer(text):
             is_bytes = text[quoted.start()] == "b"
             escapes = _BYTES_ESCAPE if is_bytes else _QUOTED_ESCAPE
-            for match in escapes.finditer(text, quoted.start() + 1, quoted.end() - 1):
+            start = quoted.start() + (2 if is_bytes else 1)
+            end = quoted.end() - 1
+            units = []
+            for match in escapes.finditer(text, start, end):
                 unit = match[0]
                 if is_bytes and unit[1] == "x":
                     octets = bytes.fromhex(unit.replace("\\x", ""))
-                    decoded = octets.decode("utf-8", "surrogateescape")
+                    cursor = match.start()
+                    for char in octets.decode("utf-8", "surrogateescape"):
+                        next_cursor = cursor + 4 * len(char.encode("utf-8", "surrogateescape"))
+                        units.append((cursor, next_cursor, char))
+                        cursor = next_cursor
+                    continue
                 elif unit[1] in ("x", "U"):
                     ordinal = int(unit[2:], 16)
                     if ordinal > 0x10FFFF:
@@ -307,7 +341,9 @@ def _escaped_units(text: str) -> Iterator[tuple[int, int, str]]:
                     decoded = "'"
                 else:
                     decoded = json.loads('"' + unit + '"')
-                yield match.start(), match.end(), decoded
+                units.append((match.start(), match.end(), decoded))
+            yield from _nested_json_units(text, start, end, units)
+            yield from units
 
 
 def _word_neighbor(
@@ -328,7 +364,13 @@ def _short_word_spans(
 ) -> Iterator[tuple[int, int]]:
     if not short:
         return
-    units = sorted(_escaped_units(text)) if "%" in text or "\\" in text else []
+    units: list[tuple[int, int, str]] = []
+    if "%" in text or "\\" in text:
+        # Keep the entire serialized spelling of a composed escape. Its inner
+        # backslash spelling can occupy part of the same source range.
+        for unit in sorted(_escaped_units(text), key=lambda u: (u[0], -u[1])):
+            if not units or unit[0] >= units[-1][1]:
+                units.append(unit)
     if units:
         # Escape syntax can contain a registered letter (e.g. n in a JSON newline).
         # Exclude it before joining adjacent literal credentials.
