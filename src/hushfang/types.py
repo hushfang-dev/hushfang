@@ -207,3 +207,56 @@ class SecretURL(SecretText):
             return f"{url.scheme}://{host}" + (f":{port}" if port is not None else "")
         except ValueError:
             return "**********"
+
+
+class SecretDSN(SecretURL):
+    """A connection string as a URL or as properties (libpq, ODBC, ADO.NET, JDBC).
+
+    Credential properties such as `password`, `Pwd` or `AccountKey` are masked in every
+    spelling. Host, port, database and user properties stay visible.
+    """
+
+    __slots__ = ()
+
+
+class SecretToken(SecretText):
+    """A bearer credential: an API key with a vendor prefix, an OAuth token or a JWT.
+
+    A long token is also masked after a change of case. A JWT is recognized by its claims and
+    signature, so a header shared by every token from one issuer stays visible.
+    """
+
+    __slots__ = ()
+
+
+class SecretCredentials(SecretText):
+    """A public identifier and its secret, written as `identifier:secret`.
+
+    Use it for a user name and password, or an access key ID and secret access key. The secret
+    and the joined pair (as in HTTP Basic authentication) are masked. The identifier is not.
+    """
+
+    __slots__ = ()
+
+    def __init__(self, value: str | SecretText, *, aliases: Iterable[str] = ()) -> None:
+        raw = value.get_secret_value() if isinstance(value, _Guarded) else value
+        if isinstance(raw, str) and not raw.partition(":")[2]:
+            raise ValueError("Credentials require the form identifier:secret")
+        super().__init__(value, aliases=aliases)
+
+    @classmethod
+    def from_pair(cls, identifier: str, secret: str | SecretText) -> Self:
+        if not isinstance(identifier, str) or ":" in identifier:
+            raise ValueError("The identifier must be text without a colon")
+        raw = secret.get_secret_value() if isinstance(secret, _Guarded) else secret
+        if not isinstance(raw, str):
+            raise TypeError("Unsupported credential or alias type")
+        return cls(f"{identifier}:{raw}")
+
+    @property
+    def identifier(self) -> str:
+        """The public half. It is not masked."""
+        return self.get_secret_value().partition(":")[0]
+
+    def __str__(self) -> str:
+        return f"{self.identifier}:**********"
