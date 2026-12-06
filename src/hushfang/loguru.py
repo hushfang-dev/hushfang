@@ -3,7 +3,9 @@
 Install with ``pip install "hushfang[loguru]"`` or bring your own loguru.
 """
 
+import sys
 from collections.abc import Callable
+from contextlib import suppress
 from typing import Any, Protocol
 
 from .registry import SecretRegistry
@@ -49,12 +51,24 @@ class RedactingSink:
             text = self._registry.redact(str(message))
         except Exception:  # noqa: BLE001 - never pass the unredacted line on
             text = _OMITTED
-        self._write(text)
+        try:
+            self._write(text)
+        except Exception:  # noqa: BLE001 - see _report_delivery_failure
+            self._report_delivery_failure()
+
+    @staticmethod
+    def _report_delivery_failure() -> None:
+        # loguru would print the original, unredacted record if an exception escaped the sink.
+        with suppress(Exception):  # stderr may itself be the failed destination.
+            print("Hushfang: log sink delivery failed", file=sys.stderr)
 
     def flush(self) -> None:
-        flush = getattr(self._sink, "flush", None)
-        if callable(flush):
-            flush()
+        try:
+            flush = getattr(self._sink, "flush", None)
+            if callable(flush):
+                flush()
+        except Exception:  # noqa: BLE001 - see _report_delivery_failure
+            self._report_delivery_failure()
 
     def __repr__(self) -> str:
         return f"RedactingSink({self._sink!r})"

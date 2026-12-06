@@ -2,6 +2,8 @@ import io
 import json
 import logging
 import unittest
+from contextlib import redirect_stderr
+from unittest.mock import Mock
 
 from pydantic import SecretStr
 
@@ -139,6 +141,23 @@ class LoguruSinkTests(unittest.TestCase):
         self.assertIn("retry with *** r-17", output)
         self.assertIn("RuntimeError: upstream rejected ***", output)
         self.assertNotIn(CANARY, output)
+
+    def test_delivery_failure_does_not_dump_the_original_record(self):
+        for operation in ("write", "flush"):
+            with self.subTest(operation=operation):
+                destination = Mock(spec=["write", "flush"])
+                getattr(destination, operation).side_effect = OSError(CANARY)
+                errors = io.StringIO()
+                handler = self.logger.add(
+                    RedactingSink(registry(), destination), format="{message}"
+                )
+                try:
+                    with redirect_stderr(errors):
+                        self.logger.info("request=r-17 {}", CANARY)
+                finally:
+                    self.logger.remove(handler)
+                destination.write.assert_called_once_with("request=r-17 ***\n")
+                self.assertEqual(errors.getvalue(), "Hushfang: log sink delivery failed\n")
 
     def test_serialized_record(self):
         self.add(serialize=True)
