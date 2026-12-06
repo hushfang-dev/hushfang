@@ -24,6 +24,7 @@ DOCS = {
     "README.md": ("docs/", "Getting started"),
     "integrations/ast-grep/README.md": ("docs/reveal-policy/", "Enforce reveal boundaries"),
     "docs/field-masking.md": ("docs/fields/", "Field-only logging"),
+    "docs/integrations.md": ("docs/logging-libraries/", "Logging libraries"),
     "docs/runtime-registry.md": ("docs/registry/", "Runtime registry"),
     "docs/secret-handling.md": ("docs/secrets/", "Secret types"),
     "docs/design-principles.md": ("docs/design/", "Design principles"),

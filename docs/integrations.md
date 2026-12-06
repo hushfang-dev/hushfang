@@ -64,6 +64,8 @@ logger.add(RedactingSink(registry, sys.stderr), serialize=True)
 
 The wrapper accepts a text stream or a callable that takes a string. loguru treats it as a stream without a terminal, so colors stay off unless you pass `colorize=True`. With colors on, an escape code inserted inside a value can prevent a match. For a file, open it and pass the stream. loguru's rotation and retention options apply only to its own file sink, which this wrapper replaces.
 
+Run `task demo:loggers` to send one failed retry through all three stacks and check that no credential marker reaches any destination. [Example](../examples/logging_libraries.py)
+
 ## What these integrations do not cover
 
 The registry only knows values that were registered, in the encodings its matching rules cover. A record emitted before registration, a sink added without the wrapper and an error reporter that serializes an exception on its own all bypass it. [Coverage and limits](../README.md#coverage)

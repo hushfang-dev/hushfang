@@ -31,6 +31,8 @@ jobs:
         run: bash .github/scripts/check-distributions.sh
       - name: Verify both HTTPX error log destinations
         run: uv run --with-editable . --script examples/httpx_failure.py
+      - name: Verify python-json-logger, structlog and loguru destinations
+        run: uv run --with-editable . --script examples/logging_libraries.py
 
   runtimes:
     name: Platform masking engines

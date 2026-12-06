@@ -138,7 +138,7 @@ logger.remove()
 logger.add(RedactingSink(registry, sys.stderr), serialize=True)
 ```
 
-[Integration guide, placement rules and limits](https://github.com/yupasik/hushfang/blob/main/docs/integrations.md)
+[Integration guide, placement rules and limits](https://hushfang.dev/docs/logging-libraries/) · [Runnable example](https://github.com/yupasik/hushfang/blob/main/examples/logging_libraries.py)
 
 ### Credentials in URLs and HTTP headers
 
