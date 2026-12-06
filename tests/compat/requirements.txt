@@ -1,4 +1,4 @@
-# Libraries exercised by tests/compat. Optional: the library and its default tests never need them.
+# Libraries exercised by tests/compat, examples/libraries and the documentation examples.
 # Install with: uv run --locked --all-packages --with-requirements tests/compat/requirements.txt ...
 # python-ecdsa is left out: CVE-2024-23342 (Minerva timing attack) has no fixed release. Its tests
 # run when you install ecdsa yourself.
@@ -17,6 +17,7 @@ kafka-python==3.0.13
 minio==7.2.20
 pika==1.5.1
 psycopg[binary]==3.3.9
+pydantic-settings==2.16.4
 pyjwt==2.15.1
 pymongo==4.20.2
 pymysql==1.2.4

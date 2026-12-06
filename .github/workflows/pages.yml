@@ -31,11 +31,12 @@ jobs:
           compare --output "$RUNNER_TEMP/runtime"
           compare --corpus benchmark/hushbench/corpus/http.json --output "$RUNNER_TEMP/runtime/http"
           compare --corpus benchmark/supplemental-precision --output "$RUNNER_TEMP/runtime/precision"
-          uv run --with-editable . --script examples/httpx_failure.py > "$RUNNER_TEMP/httpx.log"
+          uv run --locked --all-packages --python 3.12 --with-requirements tests/compat/requirements.txt \
+            python website/run_examples.py --output "$RUNNER_TEMP/examples" > /dev/null
       - name: Build the documentation and reports
         run: |
           uv run --no-project --script website/build.py --reports "$RUNNER_TEMP/runtime" \
-            --httpx-log "$RUNNER_TEMP/httpx.log" --output "$RUNNER_TEMP/site" --revision "$GITHUB_SHA"
+            --examples-log "$RUNNER_TEMP/examples" --output "$RUNNER_TEMP/site" --revision "$GITHUB_SHA"
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: ${{ runner.temp }}/site

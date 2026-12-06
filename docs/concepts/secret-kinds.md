@@ -1,23 +1,26 @@
-# Secret handling in Python
+# Secret kinds
 
-Choose the secret type when the application first receives the value. Register it before a client, retry wrapper or logger can see its unwrapped representation.
+A secret kind is a Pydantic secret type that also tells Hushfang how the value can be spelled and which parts of it are public. Every kind maps to a mask profile in [`profiles.py`](../../src/hushfang/profiles.py); a subclass uses the profile of its nearest listed kind. For a summary table and examples of choosing one, see [Choose a kind](../how-to/settings.md#choose-a-kind).
 
-```python
-from hushfang import SecretKey, SecretModel, SecretRegistry, SecretURL, revealing, validate_model
+## The kinds
 
-
-class Settings(SecretModel):
-    endpoint: SecretURL
-    signing_key: SecretKey
-
-
-registry = SecretRegistry()
-settings = validate_model(Settings, config_input, registry)
-with revealing(settings.signing_key, registry=registry) as (key,):
-    client.sign(payload, key)
+```text
+SecretText            a Pydantic SecretStr
+├── SecretToken
+├── SecretURL
+│   └── SecretDSN
+├── SecretCredentials
+└── SecretMnemonic
+SecretBinary          a Pydantic SecretBytes
+SecretKey             a Pydantic Secret[str | bytes]
+└── SecretSeed
 ```
 
-Install a `RedactingFormatter` on each text handler as shown in the [quick start](../README.md#run-the-example). A guarded wrapper still contains usable sensitive material in memory. Any code able to call its explicit accessor can obtain the value.
+You can use them anywhere Pydantic accepts its own secret types: as model fields, in `pydantic-settings`, in `TypeAdapter`.
+
+## What a wrapper protects
+
+The wrappers are stricter than Pydantic's own secret types: they hide the value from more of Python's object protocol.
 
 | Boundary | Behavior |
 | --- | --- |
@@ -28,33 +31,9 @@ Install a `RedactingFormatter` on each text handler as shown in the [quick start
 | Registry lifetime | Registrations are atomic and scoped to the registry. Readers see an immutable matching snapshot. A POSIX child retains registered values and can register after a multithreaded fork. Call `clear()` or discard the registry when its scope ends. |
 | Log emission | Values are matched on the final formatted text. Named-field rules also cover nested built-in containers in messages, arguments and extra fields. The formatter works on a copy of the record. Use `redact_bytes` on a binary channel. |
 
-## Choose a kind
-
-The kind tells the registry which spellings to look for and which parts to leave readable. Each kind has a mask profile in [`profiles.py`](../src/hushfang/profiles.py). A subclass uses the profile of its nearest listed kind.
-
-| Kind | Use it for | Masked spellings | Stays visible |
-| --- | --- | --- | --- |
-| `SecretText`, `SecretBinary` | A password or any secret without structure | The value, its Unicode normalizations, JSON, `repr` and HTML escapes, UTF-8 and Latin-1 bytes in hexadecimal, Base64, Base32 and URL encoding | Everything around the value |
-| `SecretToken` | An API key with a vendor prefix, an OAuth token or a JWT | As `SecretText`, plus uppercase and lowercase spellings of a token of at least 16 characters. A JWT is matched by its claims and signature | A vendor prefix on its own and a JWT header shared by every token from one issuer |
-| `SecretURL` | A URL carrying a secret: presigned, webhook or token in the query | Userinfo password, HTTP Basic of `user:password`, token-like path segments, credential query parameters | Scheme, host and port |
-| `SecretDSN` | A connection string as a URL or as libpq, ODBC, ADO.NET or JDBC properties | As `SecretURL`, plus `password`, `Pwd`, `AccountKey`, `SharedAccessKey` and similar properties with their quoting, and `user:password` joined with the user property | Host, port, database, user, file paths |
-| `SecretCredentials` | A public identifier and its secret, such as a user name and password or an access key ID and secret key | The secret and `identifier:secret` in each encoding, including HTTP Basic | The identifier |
-| `SecretKey`, `SecretSeed`, `SecretMnemonic` | Private key material, seeds and recovery phrases | See [Matching keys and phrases](#matching-keys-and-phrases) | Public keys and addresses |
-
-```python
-from hushfang import SecretCredentials, SecretDSN, SecretRegistry, SecretToken
-
-registry = SecretRegistry()
-registry.register(
-    SecretDSN(database_dsn),
-    SecretToken(api_token),
-    SecretCredentials.from_pair(access_key_id, secret_access_key),
-)
-```
-
 ## Text representations and cost
 
-Registering text prepares literal and encoded forms, including XML text and common quoted XML/HTML attributes. A public string that only resembles a stored value should survive unchanged. The formatter selects between searching for the spellings and looking up candidate substrings by length. The fast path reuses the existing set and respects overlaps and short-word boundaries. [Markup fixtures](../benchmark/hushbench/corpus/markup.json) · [Registry latency and memory](../benchmark/LATENCY.md)
+Registering text prepares literal and encoded forms, including XML text and common quoted XML/HTML attributes. A public string that only resembles a stored value should survive unchanged. The formatter selects between searching for the spellings and looking up candidate substrings by length. The fast path reuses the existing set and respects overlaps and short-word boundaries. [Markup fixtures](../../benchmark/hushbench/corpus/markup.json) · [Registry latency and memory](../../benchmark/LATENCY.md)
 
 ## Matching keys and phrases
 
@@ -64,4 +43,4 @@ Registering text prepares literal and encoded forms, including XML text and comm
 - `SecretMnemonic` recognizes sequences of at least three registered words across case changes, combining marks, punctuation, numeric word labels, JSON escapes and URL escapes. Single words remain public. The Han segmentation rule applies to a registered phrase made of single Han characters. For a derived seed or extended private key, register the actual output as `SecretSeed` or `SecretKey` respectively. A wrapper can also carry additional exact spellings via `aliases=(... ,)`. Passphrases, paths and networks affect what a wallet derives.
 - Use `SecretRegistry(token_mode="delimited")` when the logging client emits truncated ASCII tokens as separate units. It can match a distinctive prefix or suffix of at least ten characters, and internal fragments of at least 15 characters containing a mixed-case or alphanumeric anchor. Short alphabetic strings of up to four characters require a word boundary on both sides. The 0.2.1 default (`auto`) limits generic fragments to separate text tokens from ASCII credentials containing both letters and digits. It preserves ordinary identifiers around those fragments and short alphabetic substrings within longer words. Explicit `exact` mode keeps full substring matching for ordinary secrets. The benchmark displays both configurations. Two identical strings with different sensitivity in the same field require context from the producer.
 
-[Bundled results](../benchmark/RESULTS.md) · [Public crypto vectors and provenance](../benchmark/SOURCES.md)
+[Bundled results](../../benchmark/RESULTS.md) · [Public crypto vectors and provenance](../../benchmark/SOURCES.md)

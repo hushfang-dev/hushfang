@@ -25,44 +25,233 @@ sys.path.insert(0, str(ROOT / "benchmark"))
 from hushbench.report import breadcrumbs, html_report, site_header  # noqa: E402
 
 REPO = "https://github.com/yupasik/hushfang"
-GUIDE_GROUPS = {
-    "Getting started": (
-        ("README.md", "docs/", "Install and run"),
-        ("docs/field-masking.md", "docs/fields/", "Field-only logging"),
-        ("docs/integrations.md", "docs/logging-libraries/", "Logging libraries"),
-        ("examples/httpx_failure.py", "httpx/", "An HTTPX failure"),
-    ),
-    "Advanced usage": (
-        ("docs/secret-handling.md", "docs/secrets/", "Secret types"),
-        ("docs/library-compatibility.md", "docs/libraries/", "Library compatibility"),
-        ("docs/runtime-registry.md", "docs/registry/", "Runtime registry"),
-        ("benchmark/LATENCY.md", "docs/latency/", "Registry latency"),
-    ),
-    "In your project": (
+# Sections of the documentation. A string starts a group of pages inside a section. A page whose
+# source file is missing (for example a guide on another branch) is left out.
+NAV = (
+    (
+        "Get started",
+        "docs/get-started/",
         (
-            "integrations/ast-grep/README.md",
-            "docs/reveal-policy/",
-            "Reveal boundaries with ast-grep",
+            ("docs/index.md", "docs/", "Overview"),
+            ("docs/get-started/installation.md", "docs/get-started/installation/", "Installation"),
+            ("docs/get-started/quickstart.md", "docs/get-started/quickstart/", "Quickstart"),
+            ("docs/get-started/tutorial.md", "docs/get-started/tutorial/", "Tutorial"),
         ),
-        ("docs/project-quality-gate.md", "docs/quality-gate/", "Pull request quality gate"),
     ),
-    "About Hushfang": (
-        ("docs/design-principles.md", "docs/design/", "Design principles"),
-        ("benchmark/SOURCES.md", "docs/data/", "Test data"),
-        ("docs/roadmap.md", "docs/roadmap/", "Roadmap"),
+    (
+        "How-to guides",
+        "docs/how-to/",
+        (
+            "Logging",
+            ("docs/how-to/stdlib-logging.md", "docs/how-to/stdlib-logging/", "Standard logging"),
+            ("docs/how-to/structlog.md", "docs/how-to/structlog/", "structlog"),
+            ("docs/how-to/loguru.md", "docs/how-to/loguru/", "loguru"),
+            ("docs/how-to/field-masking.md", "docs/how-to/field-masking/", "Mask fields by name"),
+            "Client libraries",
+            ("docs/how-to/http-clients.md", "docs/how-to/http-clients/", "HTTP clients"),
+            ("docs/how-to/databases.md", "docs/how-to/databases/", "Databases"),
+            ("docs/how-to/cloud-sdks.md", "docs/how-to/cloud-sdks/", "Cloud SDKs"),
+            ("docs/how-to/message-brokers.md", "docs/how-to/message-brokers/", "Message brokers"),
+            (
+                "docs/how-to/signing-keys.md",
+                "docs/how-to/signing-keys/",
+                "Signing keys and wallets",
+            ),
+            "Secrets and errors",
+            ("docs/how-to/settings.md", "docs/how-to/settings/", "Load and register secrets"),
+            ("docs/how-to/error-reporters.md", "docs/how-to/error-reporters/", "Clean exceptions"),
+            (
+                "docs/destinations.md",
+                "docs/how-to/destinations/",
+                "Error trackers and log shippers",
+            ),
+            "Verify",
+            ("docs/how-to/test-log-output.md", "docs/how-to/test-log-output/", "Test log output"),
+            (
+                "integrations/ast-grep/README.md",
+                "docs/how-to/reveal-boundaries/",
+                "Reveal boundaries",
+            ),
+            ("docs/how-to/ci.md", "docs/how-to/ci/", "Check in CI"),
+        ),
     ),
+    (
+        "Concepts",
+        "docs/concepts/",
+        (
+            (
+                "docs/concepts/mask-at-the-source.md",
+                "docs/concepts/mask-at-the-source/",
+                "Mask at the source",
+            ),
+            (
+                "docs/concepts/how-matching-works.md",
+                "docs/concepts/how-matching-works/",
+                "How matching works",
+            ),
+            ("docs/concepts/secret-kinds.md", "docs/concepts/secret-kinds/", "Secret kinds"),
+            (
+                "docs/concepts/logging-design.md",
+                "docs/concepts/logging-design/",
+                "Designing logs for incidents",
+            ),
+            ("docs/concepts/limits.md", "docs/concepts/limits/", "Limits"),
+            (
+                "docs/concepts/comparison.md",
+                "docs/concepts/comparison/",
+                "Comparison with other tools",
+            ),
+        ),
+    ),
+    (
+        "Reference",
+        "docs/reference/",
+        (
+            "API",
+            (
+                "docs/reference/registry.md",
+                "docs/reference/registry/",
+                "SecretRegistry and RedactingFormatter",
+            ),
+            ("docs/reference/kinds.md", "docs/reference/kinds/", "Secret kinds"),
+            (
+                "docs/reference/boundaries.md",
+                "docs/reference/boundaries/",
+                "Validation and disclosure",
+            ),
+            (
+                "docs/reference/integrations.md",
+                "docs/reference/integrations/",
+                "structlog and loguru",
+            ),
+            "Project",
+            (
+                "docs/reference/library-compatibility.md",
+                "docs/reference/library-compatibility/",
+                "Library compatibility",
+            ),
+            ("benchmark/LATENCY.md", "docs/reference/latency/", "Registry latency"),
+            ("benchmark/SOURCES.md", "docs/reference/test-data/", "Test data"),
+            ("docs/reference/roadmap.md", "docs/reference/roadmap/", "Roadmap"),
+        ),
+    ),
+)
+SECTIONS = [
+    (title, route, [item for item in items if isinstance(item, str) or (ROOT / item[0]).exists()])
+    for title, route, items in NAV
+]
+PAGES = [item for _, _, items in SECTIONS for item in items if not isinstance(item, str)]
+DOCS = {source: (route, label) for source, route, label in PAGES}
+
+# Runnable examples, grouped as on the examples page. Library examples live in examples/libraries.
+EXAMPLES = (
+    (
+        "Walkthroughs",
+        None,
+        (
+            ("httpx_failure", "HTTPX status error in two destinations"),
+            ("config_retry", "Settings from TOML and an HTTP retry"),
+            ("signing_failure", "A P-256 signing failure"),
+            ("logging_libraries", "python-json-logger, structlog and loguru"),
+        ),
+    ),
+    (
+        "HTTP clients",
+        "docs/how-to/http-clients/",
+        (
+            ("requests_demo", "requests"),
+            ("httpx_demo", "httpx"),
+            ("aiohttp_demo", "aiohttp"),
+            ("urllib3_demo", "urllib3"),
+        ),
+    ),
+    (
+        "Databases",
+        "docs/how-to/databases/",
+        (
+            ("psycopg_demo", "psycopg"),
+            ("asyncpg_demo", "asyncpg"),
+            ("sqlalchemy_demo", "SQLAlchemy"),
+            ("pymysql_demo", "PyMySQL"),
+            ("redis_demo", "redis-py"),
+            ("pymongo_demo", "PyMongo"),
+        ),
+    ),
+    (
+        "Cloud SDKs",
+        "docs/how-to/cloud-sdks/",
+        (
+            ("boto3_demo", "boto3"),
+            ("minio_demo", "MinIO"),
+            ("azure_blob_demo", "Azure Storage"),
+            ("google_auth_demo", "google-auth"),
+        ),
+    ),
+    (
+        "Message brokers",
+        "docs/how-to/message-brokers/",
+        (
+            ("kafka_python_demo", "kafka-python"),
+            ("confluent_kafka_demo", "confluent-kafka"),
+            ("pika_demo", "pika"),
+        ),
+    ),
+    (
+        "Signing keys and wallets",
+        "docs/how-to/signing-keys/",
+        (
+            ("cryptography_demo", "cryptography"),
+            ("pynacl_demo", "PyNaCl"),
+            ("coincurve_demo", "coincurve"),
+            ("eth_account_demo", "eth-account"),
+            ("web3_demo", "web3"),
+            ("bip_utils_demo", "bip-utils"),
+            ("pyjwt_demo", "PyJWT"),
+        ),
+    ),
+)
+
+
+def example_source(stem):
+    folder = "examples/libraries" if stem.endswith("_demo") else "examples"
+    return f"{folder}/{stem}.py"
+
+
+def example_route(stem):
+    return "examples/" + stem.removesuffix("_demo").replace("_", "-") + "/"
+
+
+EXAMPLE_INFO = {
+    stem: (label, group, guide) for group, guide, entries in EXAMPLES for stem, label in entries
 }
-DOCS = {
-    source: (route, label)
-    for guides in GUIDE_GROUPS.values()
-    for source, route, label in guides
-    if source.endswith(".md")
-}
-URLS = {name: page for name, (page, _) in DOCS.items()} | {
-    "examples/httpx_failure.py": "httpx/",
-    "benchmark/RUNTIMES.md": "hushbench/",
-    "docs/secret-lifecycle.svg": "assets/secret-lifecycle.svg",
-    "docs/registry-flow.svg": "assets/registry-flow.svg",
+URLS = (
+    {name: page for name, (page, _) in DOCS.items()}
+    | {example_source(stem): example_route(stem) for stem in EXAMPLE_INFO}
+    | {
+        "examples/README.md": "examples/",
+        "benchmark/RUNTIMES.md": "hushbench/",
+        "docs/registry-flow.svg": "assets/registry-flow.svg",
+        "docs/concepts/secret-lifecycle.svg": "assets/secret-lifecycle.svg",
+    }
+)
+# Routes of the previous documentation layout, kept as redirects.
+REDIRECTS = {
+    "docs/fields/": "docs/how-to/field-masking/",
+    "docs/logging-libraries/": "docs/how-to/stdlib-logging/",
+    "docs/secrets/": "docs/concepts/secret-kinds/",
+    "docs/libraries/": "docs/reference/library-compatibility/",
+    "docs/registry/": "docs/concepts/mask-at-the-source/",
+    "docs/latency/": "docs/reference/latency/",
+    "docs/reveal-policy/": "docs/how-to/reveal-boundaries/",
+    "docs/quality-gate/": "docs/how-to/ci/",
+    "docs/design/": "docs/concepts/logging-design/",
+    "docs/data/": "docs/reference/test-data/",
+    "docs/roadmap/": "docs/reference/roadmap/",
+    "docs/getting-started/": "docs/",
+    "docs/advanced-usage/": "docs/",
+    "docs/in-your-project/": "docs/",
+    "docs/about-hushfang/": "docs/",
+    "httpx/": "examples/httpx-failure/",
 }
 
 
@@ -90,68 +279,6 @@ def page_html(page, title, content):
 {site_header(local(""), local("assets/snake.png"), page.partition("/")[0])}
 <main id="main" class="wrap">{content}</main><footer><div class="wrap">{brand}
 <nav aria-label="Project">{anchor("https://pypi.org/project/hushfang/", "PyPI")}{anchor(REPO, "Source on GitHub")}</nav></div></footer></body></html>'''
-
-
-def group_page(group):
-    return "docs/" + group.lower().replace(" ", "-") + "/"
-
-
-def doc_html(page, heading, article):
-    sections = []
-    current_group = ""
-    for group, guides in GUIDE_GROUPS.items():
-        links = "".join(
-            f"<li>{anchor(site_link(page, route), label, page == route)}</li>"
-            for _, route, label in guides
-        )
-        if any(route == page for _, route, _ in guides):
-            current_group = group
-        group_link = anchor(site_link(page, group_page(group)), group, page == group_page(group))
-        sections.append(f'<div class="guide-group"><p>{group_link}</p><ul>{links}</ul></div>')
-    parents = [("Hushfang", site_link(page, ""))]
-    if page != "docs/":
-        parents.append(("Documentation", site_link(page, "docs/")))
-        if current_group:
-            parents.append((current_group, site_link(page, group_page(current_group))))
-    trail = breadcrumbs(parents, "Documentation" if page == "docs/" else heading)
-    return page_html(
-        page,
-        heading,
-        f"""<div class="layout"><aside class="side"><details class="guide-menu" open>
-<summary>Browse documentation</summary><nav aria-label="Documentation guides">{"".join(sections)}</nav>
-</details></aside><article class="article">{trail}{article}</article></div>""",
-    )
-
-
-def render_md(source, page, text, revision):
-    body = markdown.markdown(
-        text,
-        extensions=["fenced_code", "tables", "toc", "sane_lists", "codehilite"],
-        extension_configs={"codehilite": {"guess_lang": False}},
-    )
-
-    def rewrite(match):
-        attr, target = match.groups()
-        url = urlsplit(unescape(target))
-        if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
-            return match.group()
-        name = posixpath.normpath(posixpath.join(posixpath.dirname(source), url.path))
-        if name in URLS:
-            destination = site_link(page, URLS[name])
-        else:
-            dest = ROOT / name
-            if not dest.exists():
-                raise ValueError(f"Missing target in {source}: {name}")
-            kind = "tree" if dest.is_dir() else "blob"
-            destination = f"{REPO}/{kind}/{revision}/{name}"
-        if url.fragment:
-            destination += "#" + url.fragment
-        return f'{attr}="{escape(destination, quote=True)}"'
-
-    body = re.sub(r'\b(href|src)="([^"]*)"', rewrite, body)
-    return body.replace("<table>", '<div class="table-wrap"><table>').replace(
-        "</table>", "</table></div>"
-    )
 
 
 def installation(version):
@@ -196,7 +323,7 @@ def home(report, http):
 <div><p class="eyebrow">Python logging</p>
 <h1 id="home-title">Keep the traceback.<br>Mask the credential.</h1>
 <p class="lead">When a client repeats an API key in a failed request, keep the status, request ID and traceback in the log. Hushfang masks the credential at the handler.</p>
-<div class="actions"><a class="button" href="docs/">Get started →</a><a class="arrow" href="httpx/">Follow an HTTPX failure</a></div></div>
+<div class="actions"><a class="button" href="docs/">Get started →</a><a class="arrow" href="examples/">Examples for 24 libraries</a></div></div>
 <figure class="plate"><img src="assets/paper.jpg" width="680" height="453" alt="">
 <figcaption><span class="caption-label">Example handler output</span>
 <samp>request=r-17 &nbsp;status=403<br>Authorization: Bearer <span class="redaction"><span aria-hidden="true" class="sample-token">demo-token</span><span class="mask">***</span></span></samp>
@@ -207,17 +334,273 @@ def home(report, http):
 <dl class="readings">{readings}</dl>
 <p class="measure-note">Default Hushfang settings · Shared text corpus · {len(report["results"])} configurations tested. Inspect the inputs, expected lines and actual output in the report.</p></section>
 <section class="reading-list" aria-labelledby="guides-title"><h2 id="guides-title">Field guides</h2>
-<a href="docs/fields/"><h3>Mask by field name</h3><p>Redact selected fields when the event still carries its structure.</p></a>
-<a href="docs/registry/"><h3>Follow a registered secret</h3><p>Trace a credential from settings to an SDK diagnostic.</p></a>
-<a href="docs/reveal-policy/"><h3>Set reveal boundaries with ast-grep</h3><p>Choose which Python modules can unwrap a credential.</p></a>
+<a href="docs/get-started/quickstart/"><h3>Quickstart</h3><p>Register a secret and mask it in a retry warning in five minutes.</p></a>
+<a href="docs/how-to/http-clients/"><h3>Protect the clients you use</h3><p>Recipes for HTTP clients, databases, cloud SDKs, brokers and signing libraries.</p></a>
+<a href="docs/concepts/mask-at-the-source/"><h3>Mask at the source</h3><p>Why the code that loads a credential should teach the logger what to hide.</p></a>
 <a href="hushbench/http/"><h3>Inspect URL and header cases</h3><p>Compare userinfo, tokens and headers across {len(http["corpus"])} HTTP events.</p></a></section>""",
     )
+
+
+def section_of(page):
+    for title, route, items in SECTIONS:
+        if page == route or any(not isinstance(i, str) and i[1] == page for i in items):
+            return title, route
+    return None
+
+
+def grouped(items):
+    """Split a section's items into (group heading or None, pages) pairs."""
+    groups = [(None, [])]
+    for item in items:
+        if isinstance(item, str):
+            groups.append((item, []))
+        else:
+            groups[-1][1].append(item)
+    return [(heading, pages) for heading, pages in groups if pages]
+
+
+def side_nav(page):
+    sections = []
+    for title, route, items in SECTIONS:
+        parts = []
+        for heading, pages in grouped(items):
+            if heading:
+                parts.append(f'<p class="guide-subgroup">{escape(heading)}</p>')
+            links = "".join(
+                f"<li>{anchor(site_link(page, target), label, page == target)}</li>"
+                for _, target, label in pages
+            )
+            parts.append(f"<ul>{links}</ul>")
+        heading = anchor(site_link(page, route), title, page == route)
+        sections.append(
+            f'<div class="guide-group"><p class="guide-section">{heading}</p>{"".join(parts)}</div>'
+        )
+    examples = anchor(site_link(page, "examples/"), "Examples", page.startswith("examples/"))
+    sections.append(f'<div class="guide-group"><p class="guide-section">{examples}</p></div>')
+    return "".join(sections)
+
+
+def pager(page):
+    routes = [route for _, route, _ in PAGES]
+    if page not in routes:
+        return ""
+    index = routes.index(page)
+    links = []
+    if index > 0:
+        _, route, label = PAGES[index - 1]
+        links.append(
+            f'<a class="prev" href="{site_link(page, route)}"><small>Previous</small>{escape(label)}</a>'
+        )
+    if index + 1 < len(PAGES):
+        _, route, label = PAGES[index + 1]
+        links.append(
+            f'<a class="next" href="{site_link(page, route)}"><small>Next</small>{escape(label)}</a>'
+        )
+    return f'<nav class="pager" aria-label="Previous and next page">{"".join(links)}</nav>'
+
+
+def doc_html(page, heading, article, toc=(), source=None):
+    parents = [("Hushfang", site_link(page, ""))]
+    current = section_of(page)
+    if page.startswith("examples/") and page != "examples/":
+        parents.append(("Examples", site_link(page, "examples/")))
+    elif page != "docs/":
+        parents.append(("Documentation", site_link(page, "docs/")))
+        if current and current[1] != page:
+            parents.append((current[0], site_link(page, current[1])))
+    trail = breadcrumbs(parents, heading)
+    contents = ""
+    if len(toc) > 1:
+        items = "".join(
+            f'<li><a href="#{escape(i, quote=True)}">{escape(n)}</a></li>' for i, n in toc
+        )
+        contents = f'<nav class="on-page" aria-label="On this page"><p>On this page</p><ul>{items}</ul></nav>'
+    edit = ""
+    if source:
+        edit = f'<p class="edit-link">{anchor(f"{REPO}/edit/main/{source}", "Edit this page on GitHub")}</p>'
+    return page_html(
+        page,
+        heading,
+        f"""<div class="layout"><aside class="side"><details class="guide-menu" open>
+<summary>Browse documentation</summary><nav aria-label="Documentation guides">{side_nav(page)}</nav>
+</details></aside><article class="article">{trail}{article}{pager(page)}{edit}</article>{contents}</div>""",
+    )
+
+
+OUTPUT_FENCE = re.compile(r"^```output\n", re.M)
+EXAMPLE_DIRECTIVE = re.compile(r"^<!-- example: (\w+) -->\n(?:\[[^\n]*\n)?", re.M)
+INSTALL_TABS = re.compile(r"<!-- install-tabs -->.*?<!-- /install-tabs -->", re.S)
+LOG_START = re.compile(r"^[\w.]+ (DEBUG|INFO|WARNING|ERROR|CRITICAL) ")
+SCRIPT_HEADER = re.compile(r'\A# /// script\n.*?# ///\n+(?:""".*?"""\n+)?', re.S)
+
+
+def excerpt(log, mask="***", limit=16, width=170):
+    """The lines that show the result: log record lines, masked lines and the final error."""
+    lines = log.rstrip("\n").splitlines()
+    if len(lines) > limit:
+        picked = [
+            line
+            for number, line in enumerate(lines)
+            if LOG_START.match(line) or mask in line or number == len(lines) - 1
+        ]
+        seen = set()
+        lines = [line for line in picked if not (line in seen or seen.add(line))]
+        if len(lines) > limit:
+            lines = [*lines[: limit - 1], "…"]
+    return "\n".join(line if len(line) <= width else line[: width - 1] + "…" for line in lines)
+
+
+def highlighted(code):
+    return highlight(code, PythonLexer(), HtmlFormatter(cssclass="codehilite"))
+
+
+def example_block(page_source, stem, logs):
+    source = ROOT / example_source(stem)
+    code = SCRIPT_HEADER.sub("", source.read_text(encoding="utf-8"))
+    # Relative to the Markdown source, so the link rewriting below maps it to the example page.
+    route = posixpath.relpath(example_source(stem), posixpath.dirname(page_source))
+    shown = excerpt(logs[stem])
+    return (
+        f'<div class="example">{highlighted(code)}'
+        f'<p class="output-label">Output</p><pre class="output"><code>{escape(shown)}</code></pre>'
+        f'<p class="example-links">{anchor(route, "Full output and download")} · '
+        f"{anchor(f'{REPO}/blob/main/{example_source(stem)}', 'Source on GitHub')}</p></div>\n"
+    )
+
+
+def render_md(source, page, text, revision, logs=None, version=None):
+    if logs is not None:
+        text = EXAMPLE_DIRECTIVE.sub(lambda m: example_block(source, m[1], logs), text)
+    if version is not None:
+        text = INSTALL_TABS.sub(lambda m: installation(version), text)
+    text = OUTPUT_FENCE.sub('<p class="output-label">Output</p>\n\n```text\n', text)
+    converter = markdown.Markdown(
+        extensions=["fenced_code", "tables", "toc", "sane_lists", "codehilite"],
+        extension_configs={"codehilite": {"guess_lang": False}},
+    )
+    body = converter.convert(text)
+    toc = [
+        (child["id"], child["name"])
+        for token in converter.toc_tokens
+        for child in (token["children"] if token["level"] == 1 else [token])
+    ]
+
+    def rewrite(match):
+        attr, target = match.groups()
+        url = urlsplit(unescape(target))
+        if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
+            return match.group()
+        name = posixpath.normpath(posixpath.join(posixpath.dirname(source), url.path))
+        if name in URLS:
+            destination = site_link(page, URLS[name])
+        else:
+            dest = ROOT / name
+            if not dest.exists():
+                raise ValueError(f"Missing target in {source}: {name}")
+            kind = "tree" if dest.is_dir() else "blob"
+            destination = f"{REPO}/{kind}/{revision}/{name}"
+        if url.fragment:
+            destination += "#" + url.fragment
+        return f'{attr}="{escape(destination, quote=True)}"'
+
+    body = re.sub(r'\b(href|src)="([^"]*)"', rewrite, body)
+    body = body.replace("<table>", '<div class="table-wrap"><table>').replace(
+        "</table>", "</table></div>"
+    )
+    return body, [(unescape(i), unescape(n)) for i, n in toc]
+
+
+def first_paragraph(source):
+    for block in (ROOT / source).read_text(encoding="utf-8").split("\n\n")[1:]:
+        block = block.strip()
+        if block and not block.startswith(("#", "```", "<!--", "|", "!", "-", "[")):
+            plain = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", block.replace("\n", " "))
+            plain = re.sub(r"[*`]", "", plain)
+            sentence = re.split(r"(?<=[.!?])\s", plain, maxsplit=1)[0]
+            return sentence
+    return ""
+
+
+def section_index(title, route):
+    items = next(items for _, target, items in SECTIONS if target == route)
+    parts = []
+    for heading, pages in grouped(items):
+        if heading:
+            parts.append(f"<h2>{escape(heading)}</h2>")
+        entries = "".join(
+            f"<li>{anchor(site_link(route, target), label)}"
+            f"<span>{escape(first_paragraph(source))}</span></li>"
+            for source, target, label in pages
+        )
+        parts.append(f'<ul class="section-list">{entries}</ul>')
+    return doc_html(route, title, f"<h1>{escape(title)}</h1>{''.join(parts)}")
+
+
+def examples_index():
+    page = "examples/"
+    parts = [
+        '<h1>Examples</h1><p class="lead">Each example makes a real library fail offline: against a closed '
+        "loopback port, a local server, a mock transport or a damaged input. It shows where the "
+        "credential would surface and what Hushfang writes instead. The output on each page comes "
+        "from the run that built this site.</p>"
+    ]
+    for group, guide, entries in EXAMPLES:
+        heading = escape(group)
+        if guide:
+            heading += f' <a class="arrow" href="{site_link(page, guide)}">Guide →</a>'
+        items = "".join(
+            f"<li>{anchor(site_link(page, example_route(stem)), label)}"
+            f"<span>{escape(example_summary(stem))}</span></li>"
+            for stem, label in entries
+        )
+        parts.append(f'<h2>{heading}</h2><ul class="section-list">{items}</ul>')
+    return doc_html(page, "Examples", "".join(parts))
+
+
+def example_summary(stem):
+    source = (ROOT / example_source(stem)).read_text(encoding="utf-8")
+    doc = re.search(r'^"""(.*?)"""', source, re.M | re.S)
+    text = " ".join(doc[1].split()) if doc else ""
+    return text.partition(": ")[2] if stem.endswith("_demo") else text
+
+
+def example_page(stem, logs, revision):
+    label, group, guide = EXAMPLE_INFO[stem]
+    route = example_route(stem)
+    source = example_source(stem)
+    name = source.rpartition("/")[2]
+    code = (ROOT / source).read_text(encoding="utf-8")
+    guide_link = f" · {anchor(site_link(route, guide), group + ' guide')}" if guide else ""
+    article = f"""<h1>{escape(label)}</h1>
+<p class="lead">{escape(example_summary(stem))}</p>
+<h2 id="run">Run it</h2>
+<p>From a checkout of the repository, with uv:</p>
+<pre><code>uv run --with-editable . --script {escape(source)}</code></pre>
+<p>The script declares its dependencies inline, so uv installs the library for this run only. {anchor(name, "Download " + name)}{guide_link}</p>
+<h2 id="output">Output</h2>
+<p>Captured when this site was built from {anchor(f"{REPO}/tree/{revision}", revision[:7])}. Machine-specific paths are shortened.</p>
+<pre class="output"><code>{escape(logs[stem].rstrip())}</code></pre>
+<h2 id="source">Source</h2>
+{highlighted(code)}"""
+    return doc_html(
+        route, label, article, [("run", "Run it"), ("output", "Output"), ("source", "Source")]
+    )
+
+
+def redirect_html(page, target):
+    href = escape(site_link(page, target), quote=True)
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="{href}">
+<meta http-equiv="refresh" content="0; url={href}"></head>
+<body><p>This page moved to <a href="{href}">{href}</a>.</p></body></html>"""
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reports", type=Path, required=True)
-    parser.add_argument("--httpx-log", type=Path, required=True)
+    parser.add_argument(
+        "--examples-log", type=Path, required=True, help="output of website/run_examples.py"
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", required=True)
     args = parser.parse_args()
@@ -243,11 +626,20 @@ def main():
         ("benchmark/hushbench/hushfang-icon.png", "snake.png"),
         ("benchmark/hushbench/report-paper.jpg", "paper.jpg"),
         ("docs/registry-flow.svg", "registry-flow.svg"),
-        ("docs/secret-lifecycle.svg", "secret-lifecycle.svg"),
+        ("docs/concepts/secret-lifecycle.svg", "secret-lifecycle.svg"),
     ]:
         shutil.copyfile(ROOT / source, assets / name)
 
     shutil.copytree(ROOT / "benchmark/hushbench/fonts", assets / "fonts", dirs_exist_ok=True)
+
+    logs = {}
+    for stem in EXAMPLE_INFO:
+        log = args.examples_log / f"{stem}.log"
+        if not log.exists():
+            raise ValueError(f"Missing example output {log}. Run website/run_examples.py first.")
+        logs[stem] = log.read_text(encoding="utf-8")
+    if "Authorization: Bearer ***" not in logs["httpx_failure"]:
+        raise ValueError("The verified HTTPX run is missing its expected diagnostics")
 
     measured = {}
     for subdir, page, title in [
@@ -277,80 +669,28 @@ def main():
         write(page, report.replace("<!--run-metadata-->", metadata, 1))
         shutil.copyfile(folder / "results.json", dest / page / "results.json")
     write("", home(measured[""], measured["http"]))
-    for group, guides in GUIDE_GROUPS.items():
-        page = group_page(group)
-        links = "".join(
-            f"<li>{anchor(site_link(page, route), label)}</li>" for _, route, label in guides
-        )
-        write(page, doc_html(page, group, f"<h1>{escape(group)}</h1><ul>{links}</ul>"))
+    version = measured[""]["versions"]["hushfang"]
+    pages = {route for _, route, _ in PAGES}
+    for title, route, _ in SECTIONS:
+        if route not in pages:
+            write(route, section_index(title, route))
     for source, (page, title) in DOCS.items():
-        text = (ROOT / source).read_text()
-        if source == "README.md":
-            version = measured[""]["versions"]["hushfang"]
-            install = installation(version)
-            example = text.split("## Run the example\n", 1)[1].split("\n```", 2)
-            text = (
-                "# Getting started\n\n"
-                "The call failed. You need the traceback. The last thing you need is the API key "
-                "that travelled with it. Hushfang helps you keep the evidence you need to fix an incident "
-                "while keeping credentials out of the logs you share.\n\n"
-                "Your application knows exactly what a secret is when it reads one from settings. "
-                "Register it there, while it still has a name and a type. Later, an SDK may receive "
-                "the plain string and repeat it in a retry. A formatter on your log handler uses that "
-                "same registry to recognize the value, even in supported encodings. The request ID, "
-                "HTTP status and traceback stay available to the person on call.\n\n"
-                "Keep credentials wrapped as they move through your application. Reveal a value at the call "
-                "that consumes it. [Enforce that boundary in your own project](integrations/ast-grep/README.md).\n\n"
-                "[Follow a failed HTTP request](examples/httpx_failure.py) or "
-                "[inspect the measured output](benchmark/RUNTIMES.md).\n\n"
-                f"## Installation\n{install}\n\n## Run the example\n\n"
-                f"```{example[1]}\n```\n\n[Explore Hushbench](benchmark/RUNTIMES.md) · "
-                "[Run the HTTPX example](examples/httpx_failure.py)\n\n"
-                "## Choose how to mask\n\nIf your event still carries a field name, start with "
-                "[field-only logging](docs/field-masking.md). The formatter accepts "
-                '`RedactingFormatter(mask_extra={"password"}, mask="[redacted]")` and keeps no registry. '
-                "Use a runtime registry when an SDK can repeat a known value in free text.\n\n"
-                "## How the registry works\n\n![Secret registration and redaction](docs/registry-flow.svg)\n\n"
-                "[Read the runtime registry guide](docs/runtime-registry.md)\n\n"
-                "## Coverage\n\nInstall the formatter on each text handler that needs masking. "
-                "Register credentials before their first use. The [secret handling guide](docs/secret-handling.md) "
-                "covers model fields, explicit disclosure and exception handling."
-            )
-        article = render_md(source, page, text, args.revision)
-        write(page, doc_html(page, title, article))
+        text = (ROOT / source).read_text(encoding="utf-8")
+        article, toc = render_md(source, page, text, args.revision, logs, version)
+        heading = re.search(r"^# (.+)$", text, re.M)
+        write(page, doc_html(page, heading[1] if heading else title, article, toc, source))
 
-    source = ROOT / "examples/httpx_failure.py"
-    # Only publish the verified diagnostic lines. Full tracebacks include runner-local paths.
-    output = [
-        line
-        for line in args.httpx_log.read_text().splitlines()
-        if line.startswith(
-            (
-                "httpx INFO ",
-                "example.http DEBUG ",
-                "example.http ERROR ",
-                "httpx.HTTPStatusError:",
-            )
+    write("examples/", examples_index())
+    for stem in EXAMPLE_INFO:
+        route = example_route(stem)
+        write(route, example_page(stem, logs, args.revision))
+        shutil.copyfile(
+            ROOT / example_source(stem), dest / route / example_source(stem).rpartition("/")[2]
         )
-    ]
-    if not any("Authorization: Bearer ***" in line for line in output) or not any(
-        "HTTPStatusError:" in line for line in output
-    ):
-        raise ValueError("The verified HTTPX run is missing its expected diagnostics")
-    article = f"""<h1>When HTTPX returns 403</h1>
-<p>A local HTTPX transport denies two requests. The first carries Basic credentials in URL userinfo. The second sends a Bearer token. Both URLs also contain path and query tokens. The example registers the credentials before sending either request.</p>
-<p>The application and HTTPX share two text handlers. The example checks the console capture and a temporary file for exposed credentials, then verifies that both contain the same diagnostic and traceback.</p>
-<h2>Run the example</h2><pre><code>uv run --script httpx_failure.py</code></pre>
-<p>{anchor("httpx_failure.py", "Download the standalone Python example")} · {anchor("../hushbench/http/", "Inspect the HTTP test cases")}</p>
-<h2>Captured output</h2><p>These lines come from the build's offline run. The example also checks that the full traceback survives.</p>
-<pre><code>{escape(chr(10).join(output))}</code></pre>
-<h2>Source</h2><details><summary>Read the complete Python example</summary>{highlight(source.read_text(), PythonLexer(), HtmlFormatter(cssclass="codehilite"))}</details>
-<p>A handler or exporter that reads the exception directly needs its own redaction policy.</p>"""
-    write(
-        "httpx/",
-        doc_html("httpx/", "An HTTPX status error", article),
-    )
-    shutil.copyfile(source, dest / "httpx/httpx_failure.py")
+    for old, new in REDIRECTS.items():
+        write(old, redirect_html(old, new))
+    # Keep the old download address of the HTTPX example working.
+    shutil.copyfile(ROOT / "examples/httpx_failure.py", dest / "httpx/httpx_failure.py")
 
 
 if __name__ == "__main__":

@@ -77,8 +77,9 @@ jobs:
           head -n 16 "$RUNNER_TEMP/runtimes/results.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Exercise the published report layout
         run: |
-          uv run --with-editable . --script examples/httpx_failure.py > "$RUNNER_TEMP/httpx.log"
-          uv run --no-project --script website/build.py --reports "$RUNNER_TEMP/runtimes" --httpx-log "$RUNNER_TEMP/httpx.log" --output "$RUNNER_TEMP/site" --revision "$GITHUB_SHA"
+          uv run --locked --all-packages --python 3.12 --with-requirements tests/compat/requirements.txt \
+            python website/run_examples.py --output "$RUNNER_TEMP/examples"
+          uv run --no-project --script website/build.py --reports "$RUNNER_TEMP/runtimes" --examples-log "$RUNNER_TEMP/examples" --output "$RUNNER_TEMP/site" --revision "$GITHUB_SHA"
           uvx --from playwright==1.65.3 playwright install --with-deps chromium
           uv run --no-project --script website/check.py "$RUNNER_TEMP/site"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

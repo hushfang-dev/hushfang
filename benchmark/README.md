@@ -2,7 +2,7 @@
 
 Hushbench compares what Python logging adapters actually emit for the same synthetic event. Use it to inspect a redaction failure, test an adapter change or contribute a regression case. The runner, corpus and report generator live in this workspace package.
 
-[Detailed results by scenario](RESULTS.md) · [Public vector datasets](SOURCES.md) · [Download reports for five Python versions](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml) · [Design principles](../docs/design-principles.md)
+[Detailed results by scenario](RESULTS.md) · [Public vector datasets](SOURCES.md) · [Download reports for five Python versions](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml) · [Designing logs for incidents](../docs/concepts/logging-design.md)
 
 ![Hushbench runtime comparison on desktop](report-preview.png)
 
@@ -51,7 +51,7 @@ CI runs on CPython 3.11 through 3.15. Download the **hushbench-python-matrix** a
 
 ## Runtime maskers
 
-`task bench:runtimes` runs the same text-registration cases through Hushfang, logmask, loggingredactor, Python's standard formatter, the Airflow Task SDK logging filter and the GitHub Actions runner's native masking assembly. The runner receives formatted text. Airflow receives the log record. Binary registrations are excluded from every column in this comparison. The regular `task bench` includes them. [Runtime results and configurations](RUNTIMES.md) · [Runtime registry research](../docs/runtime-registry.md)
+`task bench:runtimes` runs the same text-registration cases through Hushfang, logmask, loggingredactor, Python's standard formatter, the Airflow Task SDK logging filter and the GitHub Actions runner's native masking assembly. The runner receives formatted text. Airflow receives the log record. Binary registrations are excluded from every column in this comparison. The regular `task bench` includes them. [Runtime results and configurations](RUNTIMES.md) · [Comparison with other tools](../docs/concepts/comparison.md)
 
 ## HTTP request failures
 
@@ -65,7 +65,7 @@ The [HTTP fixtures](hushbench/corpus/http.json) contain five credential-bearing 
 
 ## Secret kinds
 
-The [kinds supplement](supplemental-kinds/kinds.json) declares each secret with its kind: a connection string, a bearer token or an identifier and secret pair. Six cases contain a credential in a spelling that only the kind predicts, such as the password alone from a libpq string or `user:password` in Base64. Two public controls keep the host, database, user and account identifier readable. Adapters without typed registration receive the whole declared value as one string. Run `task bench:kinds`. These fixtures are scored separately from the shared events. [Choosing a kind](../docs/secret-handling.md#choose-a-kind)
+The [kinds supplement](supplemental-kinds/kinds.json) declares each secret with its kind: a connection string, a bearer token or an identifier and secret pair. Six cases contain a credential in a spelling that only the kind predicts, such as the password alone from a libpq string or `user:password` in Base64. Two public controls keep the host, database, user and account identifier readable. Adapters without typed registration receive the whole declared value as one string. Run `task bench:kinds`. These fixtures are scored separately from the shared events. [Choosing a kind](../docs/how-to/settings.md#choose-a-kind)
 
 ## Registry latency
 

@@ -1,10 +1,10 @@
-# A quality gate for secret handling
+# Check secret handling in CI
 
 A pull request can introduce a disclosure in two places. Application code can unwrap a credential too early, or a logging change can let it reach a handler. Check both before merging.
 
 ## Check where a secret is unwrapped
 
-Install the [ast-grep reveal policy](../integrations/ast-grep/README.md) in your repository. List the individual modules that build authenticated requests or sign messages. Keep workers, routes and tests in the scan. Have a reviewer who owns the integration look at changes to that list.
+Install the [ast-grep reveal policy](../../integrations/ast-grep/README.md) in your repository. List the individual modules that build authenticated requests or sign messages. Keep workers, routes and tests in the scan. Have a reviewer who owns the integration look at changes to that list.
 
 ## Check what your handler writes
 
@@ -40,7 +40,7 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
-For your service, run the same assertion through the logging configuration used at startup. If console and file output use different handlers, capture each. The [HTTPX failure example](../examples/httpx_failure.py) exercises both destinations with a mock transport.
+For your service, run the same assertion through the logging configuration used at startup. If console and file output use different handlers, capture each. The [HTTPX failure example](../../examples/httpx_failure.py) exercises both destinations with a mock transport.
 
 ## Run the gate on each pull request
 

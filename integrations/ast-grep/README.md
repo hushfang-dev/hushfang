@@ -16,4 +16,4 @@ Inside an allowed HTTP adapter, `client.authenticate(settings.token.get_secret_v
 
 The rule inspects Python attribute syntax, including multiline calls and class-qualified access. It does not infer types. An unrelated class with the same attribute name also matches. Dynamic lookup, wrapper helpers, and what an allowed adapter does after disclosure require review. Keep allowed modules small and review changes to this policy alongside the code they permit.
 
-[ast-grep rule configuration](https://ast-grep.github.io/reference/yaml.html) · [Hushfang runtime registry](https://hushfang.dev/docs/registry/)
+[ast-grep rule configuration](https://ast-grep.github.io/reference/yaml.html) · [Mask at the source](https://hushfang.dev/docs/concepts/mask-at-the-source/)

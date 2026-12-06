@@ -2,7 +2,7 @@
 
 Hushfang is tested against the clients that most Python services hand credentials to: HTTP clients, database drivers, cloud SDKs, message brokers and signing libraries. Each test runs the real package, makes it fail against a loopback endpoint or with a broken input, and records every place the credential could be written. The test first proves that the library exposes the value, then proves that Hushfang masks it and that the public context, such as a request ID or an error reason, is still there.
 
-Run `task test:libraries` to repeat the tests with the pinned versions in [`tests/compat/requirements.txt`](../tests/compat/requirements.txt). They are optional. The library itself still depends only on Pydantic, and the default test run skips a test whose library is not installed. `task bench:libraries` compares all Hushbench adapters on 16 lines captured from these libraries.
+Run `task test:libraries` to repeat the tests with the pinned versions in [`tests/compat/requirements.txt`](../../tests/compat/requirements.txt). They are optional. The library itself still depends only on Pydantic, and the default test run skips a test whose library is not installed. `task bench:libraries` compares all Hushbench adapters on 16 lines captured from these libraries.
 
 ## Where a credential appears
 
