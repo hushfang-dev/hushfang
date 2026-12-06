@@ -13,7 +13,7 @@ Input = str | bytes | SecretKey | SecretMnemonic
 
 Render = Callable[[logging.LogRecord], str]
 
-# One named-field policy for every adapter that supports field names. Matching is exact.
+# One named-field policy for every adapter that supports field names.
 FIELD_POLICY = frozenset({"password", "api_key", "Authorization"})
 
 

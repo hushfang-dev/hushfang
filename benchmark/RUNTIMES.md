@@ -8,9 +8,9 @@ The shared set contains 82 events in 12 categories: 64 sensitive events and 18 p
 
 ## Reading the results
 
-Both Hushfang policies matched 76 of 82 expected lines, or 85.4% when each category has equal weight. Logmask matched 44 (48.7%), the Actions runner 40 (48.5%), loggingredactor 38 (44.6%) and the Airflow filter 32 (37.2%).
+Both Hushfang policies matched 77 of 82 expected lines, or 86.5% when each category has equal weight. Logmask matched 44 (48.7%), the Actions runner 40 (48.5%), loggingredactor 38 (44.6%) and the Airflow filter 32 (37.2%).
 
-Hushfang failed all six exploratory cases. Three credentials were read by an SDK from its own configuration and never registered. A lowercase `authorization` key and a header kept as a list of pairs escaped the case-sensitive field rule. A client lowercased a registered credential. Logmask was the only configuration to mask that lowercased credential, and it also changed the paired public catalog slug.
+Hushfang failed all five exploratory cases. Three credentials were read by an SDK from its own configuration and never registered. A header kept as a list of pairs escaped the field rule, which only inspects mapping keys. A client lowercased a registered credential. Logmask was the only configuration to mask that lowercased credential, and it also changed the paired public catalog slug.
 
 Public controls separate the engines too. The Airflow filter masked `password_policy` and `api_key_id` because its field rule matches parts of key names. Logmask and the Actions runner changed a public query dimension. Logmask, loggingredactor and the runner masked `prod` inside `production`. Hushfang preserved all 18 controls.
 
@@ -29,7 +29,7 @@ task bench:runtimes -- --corpus benchmark/supplemental-wallet --output hushbench
 Open `hushbench-report/runtimes/results.html` to inspect the recorded input, expected text and actual output from each adapter. The same directory contains JSON for analysis and Markdown for review. CI uploads all three formats in the **hushbench-runtime-comparison** artifact. [CI runs](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
 
 - **Apache Airflow** uses the Task SDK's stdlib filter and default sensitive fields. **GitHub Actions** uses the official pinned runner assembly with the eleven encoders configured by its host. Its timings include the Python.NET call. The test exercises both masking engines inside a local process. [Platform adapters](hushbench/platforms.py)
-- **Hushfang** receives typed values. Its two rows select the default and delimited token policies. **logmask** masks formatted text. **loggingredactor** filters structured records using escaped literal patterns and the same named-field rule as Hushfang (`password`, `api_key`, `Authorization`, exact case). **stdlib** shows what the unprotected handler would have emitted. [Python adapters](hushbench/adapters.py)
+- **Hushfang** receives typed values. Its two rows select the default and delimited token policies. **logmask** masks formatted text. **loggingredactor** filters structured records using escaped literal patterns and the same named-field rule as Hushfang (`password`, `api_key`, `Authorization`). Hushfang matches those names regardless of case, and loggingredactor compares them exactly. **stdlib** shows what the unprotected handler would have emitted. [Python adapters](hushbench/adapters.py)
 - An exact result preserves the full expected line. An error, a dropped line, a changed public control and a surviving forbidden value each have separate meanings. A competing adapter can hide a credential successfully and still change surrounding text or use another mask. See the actual output to interpret differences. [Scoring](README.md#reading-the-results)
 
 ## Measured run
@@ -40,8 +40,8 @@ hushbench 0.2.1, pydantic 2.14.4, hushfang 0.2.1, logmask 0.1.5, loggingredactor
 | Adapter | Exact / all | Category-balanced exact | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | stdlib | 18/82 | 21.5% | 64/64 | 18/18 | 0 | 0 |
-| hushfang | 76/82 | 85.4% | 6/64 | 18/18 | 0 | 0 |
-| hushfang-tokens | 76/82 | 85.4% | 6/64 | 18/18 | 0 | 0 |
+| hushfang | 77/82 | 86.5% | 5/64 | 18/18 | 0 | 0 |
+| hushfang-tokens | 77/82 | 86.5% | 5/64 | 18/18 | 0 | 0 |
 | logmask | 44/82 | 48.7% | 26/64 | 15/18 | 8 | 0 |
 | loggingredactor | 38/82 | 44.6% | 42/64 | 17/18 | 0 | 0 |
 | airflow | 32/82 | 37.2% | 48/64 | 17/18 | 0 | 0 |
@@ -154,7 +154,7 @@ Shared text-registration cohort. All adapters received the same 82 cases. 5 case
 | Authorization header in a header mapping | supported | leaked | exact | exact | leaked | exact | leaked | leaked |
 | Authorization header in a list of pairs | exploratory | leaked | leaked | leaked | leaked | leaked | leaked | leaked |
 | Unregistered API key in serialized JSON | supported | leaked | exact | exact | leaked | leaked | leaked | leaked |
-| Lowercase authorization key | exploratory | leaked | leaked | leaked | leaked | leaked | leaked | leaked |
+| Lowercase authorization key | supported | leaked | exact | exact | leaked | leaked | leaked | leaked |
 | Password inside a list of nested records | supported | leaked | exact | exact | leaked | exact | leaked | leaked |
 | Registered value under an ordinary key | supported | leaked | exact | exact | exact | exact | exact | exact |
 | Public fields whose names resemble secrets | supported | exact | exact | exact | exact | exact | changed | exact |
@@ -201,12 +201,12 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 5.04 | 3.95 | 3.78 |
-| hushfang | 29.71 | 33.89 | 33.4 |
-| hushfang-tokens | 20.94 | 29.55 | 39.45 |
-| logmask | 9.04 | 33.24 | 192.72 |
-| loggingredactor | 12.79 | 14.02 | 18.38 |
-| airflow | 8.8 | 8.88 | 9.82 |
-| actions-runner | 15.57 | 46.7 | 118.54 |
+| stdlib | 5.26 | 5.08 | 5.07 |
+| hushfang | 35.7 | 28.67 | 31.96 |
+| hushfang-tokens | 22.72 | 28.28 | 27.95 |
+| logmask | 9.77 | 39.38 | 189.18 |
+| loggingredactor | 12.17 | 20.57 | 18.0 |
+| airflow | 8.65 | 10.79 | 12.07 |
+| actions-runner | 18.99 | 45.28 | 143.2 |
 
 The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.

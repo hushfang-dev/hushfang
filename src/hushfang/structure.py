@@ -10,7 +10,10 @@ from pydantic import Secret, SecretBytes, SecretStr
 def transform(
     root: Any, leaf: Callable[[Any], Any], fields: frozenset[str] = frozenset(), mask: str = "***"
 ) -> Any:
-    """Allocate mutable shells first so aliases and cycles survive tuple reconstruction."""
+    """Allocate mutable shells first so aliases and cycles survive tuple reconstruction.
+
+    ``fields`` holds casefolded key names. A string key matches regardless of case.
+    """
     copies: dict[int, Any] = {}
     children: dict[int, list[Any]] = {}
     containers: dict[int, Any] = {}
@@ -21,7 +24,11 @@ def transform(
         if identity in copies or identity in containers:
             continue
         if isinstance(source, Mapping):
-            items = [item for k, v in source.items() for item in (k, mask if k in fields else v)]
+            items = [
+                item
+                for k, v in source.items()
+                for item in (k, mask if isinstance(k, str) and k.casefold() in fields else v)
+            ]
             if isinstance(source, defaultdict):
                 copies[identity] = defaultdict(source.default_factory)
             elif isinstance(source, Counter):

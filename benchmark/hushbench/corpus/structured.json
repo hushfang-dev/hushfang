@@ -83,7 +83,7 @@
       "id": "structured-lowercase-header-key",
       "name": "Lowercase authorization key",
       "purpose": "HTTP/2 and many clients lowercase header names. A case-sensitive field rule misses the value.",
-      "scope": "exploratory",
+      "scope": "supported",
       "secrets": [],
       "msg": "headers %s",
       "args": [

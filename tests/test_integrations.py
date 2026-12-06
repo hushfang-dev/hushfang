@@ -50,7 +50,7 @@ class StructlogProcessorTests(unittest.TestCase):
     def test_mask_fields_copies_nested_values(self):
         payload = {"user": "r-17", "password": "unregistered-84"}
         event = {"event": "retry", "payload": payload, "password": "top-level-91", "n": 2}
-        masked = MaskFields({"password"})(None, "info", event)
+        masked = MaskFields({"Password"})(None, "info", event)
         self.assertEqual(masked["payload"], {"user": "r-17", "password": "***"})
         self.assertEqual(masked["password"], "***")
         self.assertEqual(masked["n"], 2)

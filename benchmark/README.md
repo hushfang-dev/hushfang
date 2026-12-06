@@ -13,7 +13,7 @@ The Hushfang maintainer writes and curates these fixtures, and the `supported` s
 - Domain suites run separately. The 78 wallet fixtures, which only a typed key or recovery phrase can match, live in [supplemental-wallet](supplemental-wallet) and run with `task bench:wallet`.
 - Reports show a category-balanced exact rate next to the raw count. Each category contributes equally, whatever its size.
 - The default corpus keeps exploratory cases that Hushfang fails by design, such as credentials an SDK read from its own configuration, and public controls that penalize over-masking. A test fails if one category exceeds 30% of the corpus or exploratory cases drop below five.
-- Every adapter that supports field names receives the same rule: `password`, `api_key` and `Authorization`, matched exactly.
+- Hushfang and loggingredactor receive the same field names: `password`, `api_key` and `Authorization`. Hushfang ignores case and loggingredactor compares exactly. The Airflow filter keeps its default sensitive-field list, and logmask has no field rule.
 
 ## Run a comparison
 

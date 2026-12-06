@@ -12,6 +12,7 @@ _SEPARATOR = re.compile(r"[ \t\r\n]*:[ \t\r\n]*")
 
 
 def json_value_spans(text: str, names: frozenset[str]) -> Iterator[tuple[int, int]]:
+    """Yield value spans for members whose casefolded key is in ``names``."""
     cursor = 0
     while candidate := _OBJECT.search(text, cursor):
         try:
@@ -26,7 +27,7 @@ def json_value_spans(text: str, names: frozenset[str]) -> Iterator[tuple[int, in
         cursor = candidate.start() + 1
         while (quote := text.find('"', cursor, end)) != -1:
             token, cursor = _DECODER.raw_decode(text, quote)
-            if token in names and (colon := _SEPARATOR.match(text, cursor)):
+            if token.casefold() in names and (colon := _SEPARATOR.match(text, cursor)):
                 _, cursor = _DECODER.raw_decode(text, colon.end())
                 yield colon.end(), cursor
         cursor = end

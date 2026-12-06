@@ -43,7 +43,7 @@ structlog.configure(
 )
 ```
 
-`RedactingProcessor` accepts `str` or `bytes` and raises `TypeError` for an event dictionary, so a misplaced processor fails on the first call instead of masking only part of an event. `MaskFields` runs before the renderer and replaces the values of exactly named keys at any depth without mutating the caller's objects.
+`RedactingProcessor` accepts `str` or `bytes` and raises `TypeError` for an event dictionary, so a misplaced processor fails on the first call instead of masking only part of an event. `MaskFields` runs before the renderer and replaces the values of named keys, in any letter case, at any depth without mutating the caller's objects.
 
 For stdlib records routed through structlog, put the same processor at the end of `ProcessorFormatter(processors=[..., renderer, RedactingProcessor(registry)])`.
 
