@@ -4,8 +4,9 @@ import logging
 import os
 import weakref
 from collections import deque
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from threading import RLock
+from typing import Any
 
 from pydantic import BaseModel, Secret, SecretBytes, SecretStr
 
@@ -119,6 +120,34 @@ class SecretRegistry:
         spans = list(self._matcher.spans(text, self._mode))
         return (replacement or self._replacement).render(text, spans, json_values)
 
+    def redact_data(self, value: Any, *, default: Callable[[Any], Any] | None = None) -> Any:
+        """Copy a JSON-like structure and redact every string, bytes value and string key.
+
+        Mappings, lists, tuples, sets and deques are copied, never mutated, and cycles survive.
+        Numbers, booleans and ``None`` are kept. Any other object is kept as it is, unless
+        ``default`` is given: then the object is replaced by ``default(obj)``, redacted if it is
+        text. Pass the function that the destination's JSON encoder will call, such as ``repr``,
+        so that the registry sees the text that will be sent.
+        """
+
+        def leaf(item: Any) -> Any:
+            if isinstance(item, str):
+                return self._redact_text(item)
+            if isinstance(item, bytes):
+                return self.redact_bytes(item)
+            if isinstance(item, bytearray):
+                return bytearray(self.redact_bytes(bytes(item)))
+            if item is None or isinstance(item, (bool, int, float)) or default is None:
+                return item
+            converted = default(item)
+            if isinstance(converted, str):
+                return self._redact_text(converted)
+            if isinstance(converted, bytes):
+                return self.redact_bytes(converted)
+            return converted
+
+        return transform(value, leaf)
+
     def redact_bytes(self, value: bytes) -> bytes:
         if not isinstance(value, bytes):
             raise TypeError("Expected bytes")
@@ -226,6 +255,7 @@ class RedactingFormatter(logging.Formatter):
         return wrapper
 
     def format(self, record: logging.LogRecord) -> str:
+        binary = False
         try:
             # Formatter caches the unredacted exception text on the record it receives.
             local_record = copy.copy(record)
@@ -241,16 +271,26 @@ class RedactingFormatter(logging.Formatter):
                 rendered = super().format(local_record)
             else:
                 rendered = self._inner.format(local_record)
-            fields = (
-                frozenset(json_value_spans(rendered, self._mask_extra))
-                if self._mask_extra and "{" in rendered
-                else frozenset()
-            )
-            if self._registry is None:
-                return self._replacement.render(rendered, [], fields) if fields else rendered
-            if not fields and self._replacement is self._registry._replacement:
-                return self._registry.redact(rendered)
-            return self._registry._redact_text(rendered, fields, self._replacement)
+            if isinstance(rendered, (bytes, bytearray)):
+                # python-logstash formatters return UTF-8 JSON bytes, which the handler sends as is.
+                binary = True
+                text = bytes(rendered).decode("utf-8", "surrogateescape")
+                return self._redact_rendered(text).encode("utf-8", "surrogateescape")  # ty: ignore[invalid-explicit-return]
+            return self._redact_rendered(rendered)
         except Exception:  # noqa: BLE001 - omit the entire record on a formatting failure
             # StreamHandler.handleError can otherwise echo the original message and args.
+            if binary:
+                return b"[log record omitted: formatting failed]"  # ty: ignore[invalid-explicit-return]
             return "[log record omitted: formatting failed]"
+
+    def _redact_rendered(self, rendered: str) -> str:
+        fields = (
+            frozenset(json_value_spans(rendered, self._mask_extra))
+            if self._mask_extra and "{" in rendered
+            else frozenset()
+        )
+        if self._registry is None:
+            return self._replacement.render(rendered, [], fields) if fields else rendered
+        if not fields and self._replacement is self._registry._replacement:
+            return self._registry.redact(rendered)
+        return self._registry._redact_text(rendered, fields, self._replacement)
