@@ -18,6 +18,20 @@ An application can register a credential before handing it to a client. A format
 
 A registry has a cost. It holds sensitive material in memory. Its owner should decide which requests share it, how rotations overlap with queued records and when to discard old values. A four-digit PIN can occur inside an ordinary job ID. Matching shorter fragments broadens that ambiguity.
 
+## What to record on a retry
+
+A support engineer investigating a rejected request wants to find the other attempts and see how the upstream service responded. An application that controls the event can answer both questions with a few fields.
+
+```json
+{"event": "upstream_retry", "request_id": "r-17", "attempt": 2, "http_status": 401}
+```
+
+Generate a request ID independent of the credential and carry it through the operation. Using the credential itself as a correlation ID would copy it into every related record. For a rejected queue message, its ID, kind and byte count often suffice. For an upstream connection, a configured service name is usually enough. A full URL can carry a token in the path even when it has no password or query string.
+
+Field names help while a payload is still structured. If an SDK passes a dictionary with a `password` key as a logging argument, a Hushfang formatter configured with `mask_extra={"password"}` can mask that field even for a value the registry has never seen. If the SDK has already converted the dictionary to a string, the formatter sees text. A registered value can still be recognized there. A string of 64 hexadecimal characters alone gives little basis for deciding whether it is a public digest or a private key.
+
+On the final failure, record the traceback where the application decides to give up. Logging the same exception at each intermediate layer creates more copies of anything the exception contains. If the error reporter captures frame locals, a discarded request body or raw credential can reappear in its attachment. Configure that capture separately and inspect the actual report alongside the text log.
+
 ## Follow each route out of the process
 
 Trace a failed request to its destinations. A text handler can clean a formatted traceback while an error reporter sends the original exception and its attributes independently. Check what each destination receives, including structured fields and chained exceptions. Before forwarding, a collector can still remove familiar sensitive fields or token patterns. At ingestion, shape what may be stored and how long it is kept. At read time, restrict access and apply the same redaction policy to searches, downloads and exports. A mask in a dashboard does nothing for an earlier copy already written to disk.

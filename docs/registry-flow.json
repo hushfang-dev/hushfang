@@ -1,0 +1,97 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "How a registered secret reaches the log",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "lanes": [
+    {
+      "id": "app",
+      "label": "Application"
+    },
+    {
+      "id": "logs",
+      "label": "Logging"
+    }
+  ],
+  "mainPath": [
+    "settings",
+    "sdk",
+    "formatter",
+    "output"
+  ],
+  "nodes": [
+    {
+      "id": "settings",
+      "lane": "app",
+      "type": "frontend",
+      "label": "Settings",
+      "sublabel": "api_key: SecretStr",
+      "col": 0
+    },
+    {
+      "id": "sdk",
+      "lane": "app",
+      "type": "external",
+      "label": "SDK",
+      "sublabel": "Receives a plain str",
+      "col": 1
+    },
+    {
+      "id": "registry",
+      "lane": "logs",
+      "type": "security",
+      "label": "SecretRegistry",
+      "sublabel": "Token and encodings",
+      "col": 0
+    },
+    {
+      "id": "formatter",
+      "lane": "logs",
+      "type": "backend",
+      "label": "RedactingFormatter",
+      "sublabel": "Uses the same registry",
+      "col": 1,
+      "width": 152
+    },
+    {
+      "id": "output",
+      "lane": "logs",
+      "type": "external",
+      "label": "Log output",
+      "sublabel": "r-17 rejected ***",
+      "col": 2
+    }
+  ],
+  "edges": [
+    {
+      "from": "settings",
+      "to": "registry",
+      "label": "register_model(settings)"
+    },
+    {
+      "from": "settings",
+      "to": "sdk",
+      "label": "get_secret_value()"
+    },
+    {
+      "from": "sdk",
+      "to": "formatter",
+      "label": "retry diagnostic"
+    },
+    {
+      "from": "registry",
+      "to": "formatter",
+      "label": "match known forms"
+    },
+    {
+      "from": "formatter",
+      "to": "output",
+      "label": "write masked text"
+    }
+  ]
+}

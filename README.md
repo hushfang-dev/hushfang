@@ -22,6 +22,8 @@ python -m pip install hushfang
 
 ## Why a secret registry?
 
+![Settings register the SecretStr with SecretRegistry before the SDK receives a plain string. RedactingFormatter uses that same registry to mask the SDK's retry diagnostic before the handler writes it.](https://raw.githubusercontent.com/yupasik/hushfang/main/docs/registry-flow.png)
+
 The idea grew out of validating application settings. When a service reads a field declared as `SecretStr`, it knows exactly which value is private. Printing the wrapper shows a mask. An SDK making an authenticated request, however, needs the actual value. Once it calls a retry logger with an ordinary string, the field name and the Pydantic type are gone.
 
 Suppose the token is `cedar/47+mint`. A client URL-encodes it and logs a rejection. Here is the same retry before and after redaction.
@@ -35,6 +37,8 @@ An operator can recognize `r-17` as a request ID, but what makes the last string
 
 1. **Register at the source.** Pass one wrapped value to `registry.register(secret)`, or pass validated settings to `registry.register_model(settings)`. Registration prepares matching data in process memory. For a text token this includes its literal value and common encodings. A `SecretMnemonic` can also match a run of recovery words. The declared type tells Hushfang which forms to look for.
 2. **Match at the handler.** Give the same registry to `RedactingFormatter`. After Python interpolates the arguments and formats any traceback, the formatter replaces matching spans in the resulting text with `***`. The client gets the credential it needs, and the operator keeps the request ID and retry count.
+
+For a retry event you control, a request ID, attempt number and status code are usually enough. The registry also covers recognized values that an SDK includes in its own diagnostic. [Designing a retry event](https://github.com/yupasik/hushfang/blob/main/docs/design-principles.md#what-to-record-on-a-retry)
 
 ## Run the example
 
