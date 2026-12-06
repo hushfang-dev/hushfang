@@ -11,7 +11,7 @@ Register credentials before the first log call that can mention them, and share 
 
 ## Standard library with another formatter
 
-`RedactingFormatter` renders with `logging.Formatter`. To keep a formatter you already use, such as python-json-logger, ecs-logging or structlog's `ProcessorFormatter`, wrap it:
+`RedactingFormatter` renders with `logging.Formatter`. To keep a formatter you already use, such as python-json-logger or structlog's `ProcessorFormatter`, wrap it:
 
 ```python
 from pythonjsonlogger.json import JsonFormatter
@@ -62,7 +62,7 @@ logger.remove()  # the default stderr handler is not redacted
 logger.add(RedactingSink(registry, sys.stderr), serialize=True)
 ```
 
-The wrapper accepts a text stream or a callable that takes a string. loguru treats it as a stream without a terminal, so colors stay off unless you pass `colorize=True`. With colors on, an escape code inserted inside a value can prevent a match. For a file, open it yourself and pass the stream, or keep loguru's file sink and accept that its rotation and compression run on unredacted text.
+The wrapper accepts a text stream or a callable that takes a string. loguru treats it as a stream without a terminal, so colors stay off unless you pass `colorize=True`. With colors on, an escape code inserted inside a value can prevent a match. For a file, open it and pass the stream. loguru's rotation and retention options apply only to its own file sink, which this wrapper replaces.
 
 ## What these integrations do not cover
 
