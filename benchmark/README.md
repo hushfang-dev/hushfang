@@ -4,7 +4,9 @@ Hushbench compares what Python logging adapters actually emit for the same synth
 
 [Detailed results by scenario](RESULTS.md) · [Public vector datasets](SOURCES.md) · [Download reports for five Python versions](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml) · [Design principles](../docs/design-principles.md)
 
-![Hushbench report showing adapter scores and the case explorer](report-preview.png)
+![Hushbench runtime comparison on desktop](report-preview.png)
+
+[View the mobile layout](report-preview-mobile.png)
 
 ## Run a comparison
 

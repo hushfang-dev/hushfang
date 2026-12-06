@@ -122,12 +122,23 @@ with ThreadingHTTPServer(
             page.get_by_role("tab", name=method, exact=True).click()
             panel = page.get_by_role("tabpanel", name=method, exact=True)
             expect(panel.locator("pre")).to_contain_text(command)
-            panel.get_by_role("button", name="Copy snippet").click()
+            copy = panel.get_by_role("button", name="Copy snippet")
+            expect(copy).to_have_text("")
+            copy.focus()
+            page.keyboard.press("Enter")
+            expect(copy).to_have_attribute("data-state", "copied")
             expect(panel.get_by_role("status")).to_have_text("Copied to clipboard.")
             assert (
                 page.evaluate("navigator.clipboard.readText()")
                 == panel.locator("pre").text_content()
             )
+        page.evaluate("""Object.defineProperty(navigator.clipboard, 'writeText', {
+            configurable: true, value: async () => { throw new Error('Clipboard unavailable'); }
+        })""")
+        copy.press("Enter")
+        expect(copy).to_have_attribute("data-state", "selected")
+        expect(panel.get_by_role("status")).to_have_text("Text selected. Use your copy shortcut.")
+        assert page.evaluate("getSelection().toString()") == panel.locator("pre").text_content()
         assert page.locator(".codehilite .kn").count() > 0
         page.get_by_role("link", name="field-only logging", exact=True).last.click()
         expect(page.get_by_role("heading", level=1)).to_have_text(
