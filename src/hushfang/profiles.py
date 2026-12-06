@@ -99,10 +99,14 @@ def _literal(value: str | bytes, batch: Registration) -> None:
     for part in stripped.split():
         if part != stripped and _looks_like_token(part):
             _add_text(part, batch.forms, batch.passwords, batch.tokens)
-    if not (_URL_SCHEME.match(value) or _JDBC.match(value)) and not any(
-        char.isspace() for char in stripped
-    ):
-        # A password used inside a URL reaches parser errors cut at a raw delimiter.
+
+
+def _password_pieces(value: str | bytes, batch: Registration) -> None:
+    """A password used inside a URL reaches parser errors cut at a raw / ? # @ or :."""
+    if not isinstance(value, str) or _URL_SCHEME.match(value) or _JDBC.match(value):
+        return
+    stripped = value.strip()
+    if not any(char.isspace() for char in stripped):
         batch.forms.update(_delimited_pieces(stripped))
 
 
@@ -209,12 +213,56 @@ def _key_envelopes(value: str | bytes, batch: Registration, *, whole: bool = Fal
             batch.forms.update(key_forms)
         if len(raw) <= 256:
             batch.key_forms.update(key_forms)
-        elif len(raw) <= _MAX_INDEXED_ENVELOPE:
-            # RSA keys and certificate bundles: index the Base64 body that PEM lines,
-            # JSON service-account files and truncated locals show in pieces.
-            batch.key_forms.add(base64.b64encode(raw).decode("ascii"))
+        elif len(raw) <= _MAX_INDEXED_ENVELOPE and (start := _rsa_private_start(raw)):
+            # PEM lines, JSON service-account files and truncated locals show an RSA key
+            # in pieces. Index its Base64 from the private exponent on, at the alignment
+            # the PEM body uses: the header, modulus and exponent before it are public.
+            body = base64.b64encode(raw).decode("ascii")
+            batch.key_forms.add(body[-(-start // 3) * 4 :])
     if isinstance(value, str) and raw and len(raw) != 64 and len(value) <= 512:
         batch.key_forms.add(value)
+
+
+def _der_items(data: bytes, start: int, end: int) -> list[tuple[int, int, int, int]]:
+    """Tag, header offset, content offset and content end of each DER item in a range."""
+    items = []
+    pos = start
+    while pos < end:
+        if pos + 2 > end:
+            raise ValueError("truncated DER")
+        tag, length = data[pos], data[pos + 1]
+        content = pos + 2
+        if length & 0x80:
+            size = length & 0x7F
+            if not 0 < size <= 4 or content + size > end:
+                raise ValueError("unsupported DER length")
+            length = int.from_bytes(data[content : content + size])
+            content += size
+        if content + length > end:
+            raise ValueError("truncated DER")
+        items.append((tag, pos, content, content + length))
+        pos = content + length
+    return items
+
+
+def _rsa_private_start(raw: bytes) -> int | None:
+    """Offset of the private exponent in a PKCS#1 or PKCS#8 RSA private key, else None."""
+    try:
+        ((tag, _, content, end),) = _der_items(raw, 0, len(raw))
+        if tag != 0x30:
+            return None
+        fields = _der_items(raw, content, end)
+        if len(fields) >= 3 and fields[2][0] == 0x04:  # PKCS#8 wraps PKCS#1 in an OCTET STRING
+            ((tag, _, content, end),) = _der_items(raw, fields[2][2], fields[2][3])
+            if tag != 0x30:
+                return None
+            fields = _der_items(raw, content, end)
+    except ValueError:
+        return None
+    # RSAPrivateKey: version, modulus, publicExponent, privateExponent, primes, CRT values.
+    if len(fields) < 9 or any(tag != 0x02 for tag, *_ in fields[:9]):
+        return None
+    return fields[3][1]
 
 
 def _seed_envelopes(value: str | bytes, batch: Registration) -> None:
@@ -344,12 +392,12 @@ def _credential_pair(value: str | bytes, batch: Registration) -> None:
     _joined_pair(identifier, secret, batch)
 
 
-GENERIC = Profile((_binary_envelopes, _literal, _url_parts))
+GENERIC = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts))
 MNEMONIC = Profile((_phrase_runs, _binary_envelopes, _literal, _url_parts))
 KEY = Profile((_key_envelopes, _literal, _url_parts), fragments=False)
 SEED = Profile((_seed_envelopes, _literal, _url_parts), fragments=False)
-DSN = Profile((_binary_envelopes, _literal, _url_parts, _connection_properties))
-TOKEN = Profile((_binary_envelopes, _literal, _url_parts, _token_variants))
+DSN = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts, _connection_properties))
+TOKEN = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts, _token_variants))
 CREDENTIALS = Profile((_credential_pair,))
 
 # Looked up along the secret's method resolution order: the most specific kind wins.

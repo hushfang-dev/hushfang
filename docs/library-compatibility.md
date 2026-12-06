@@ -63,7 +63,7 @@ Register derived secrets as well. Hushfang never derives keys. A BIP-39 seed, a 
 | boto3 / botocore 1.44 | DEBUG canonical request with `x-amz-security-token`, secret key in locals | Masked; endpoint error kept | `test_cloud.py` |
 | minio 7.2 | `Credentials(secret_key=...)` repr, secret key in locals. Its own HTTP trace hides the `Authorization` credential | Masked | `test_cloud.py` |
 | azure-storage-blob 12.31 | A truncated account key in a signing error's locals. azure-core redacts headers in its own HTTP log | Masked (new: runs of a cut Base64 key) | `test_cloud.py` |
-| google-auth 2.63 | Service-account JSON in locals when the key is damaged: every undamaged PEM line of the RSA key | Masked (new: lines of large PEM keys) | `test_cloud.py` |
+| google-auth 2.63 | Service-account JSON in locals when the key is damaged: every undamaged PEM line of the RSA key | Masked from the private exponent on (new: lines of large PEM keys). Lines holding only the header, modulus and public exponent stay visible | `test_cloud.py` |
 
 The AWS access key ID and the minio access key are identifiers and stay visible unless you register them.
 
@@ -102,7 +102,7 @@ Libraries and application code rarely print a key the way it was loaded. These f
 | `bytes`, `bytearray`, list and tuple reprs | `repr(key)`, `list(key)` | Masked |
 | Base64, URL-safe Base64, Base58, WIF | JWK `d`, Solana, Bitcoin | Masked |
 | Key inside a PEM, DER or OpenSSH envelope | SEC1 `EC PRIVATE KEY`, PKCS#8, OpenSSH | Masked (new for shifted alignments). The Base64 characters shared with the header can keep up to one key byte at each edge |
-| Lines of a large PEM key (RSA) | Service-account JSON, a damaged or truncated key | Masked (new) |
+| Lines of a large PEM key (RSA) | Service-account JSON, a damaged or truncated key | Masked from the private exponent on (new). The shared algorithm header and the modulus are public, so public-key PEMs of this or any other key stay intact |
 | Digits grouped with `,` or `_`, `float(n)`, a negative modular form | `f"{n:,}"`, `f"{n:_x}"` | Not masked |
 
 For text secrets, the libpq conninfo escaping, the runs of a truncated Base64 key and the pieces of a password that a URL parser split are new in this release.

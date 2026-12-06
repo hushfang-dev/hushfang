@@ -65,21 +65,60 @@ class KeyEnvelopes(unittest.TestCase):
                 self.assertNotIn(inner, registry.redact(body))
 
     def test_large_pem_lines_and_truncation(self):
-        der = os.urandom(1190)  # RSA-2048 PKCS#8 size
+        der, private = _rsa_der()
         body = base64.b64encode(der).decode()
         lines = [body[i : i + 64] for i in range(0, len(body), 64)]
         pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(lines) + "\n-----END PRIVATE KEY-----\n"
         registry = SecretRegistry()
         registry.register(SecretKey(pem))
-        damaged = pem.replace(lines[5], lines[5][::-1])
+        damaged = pem.replace(lines[12], lines[12][::-1])
+        first_private = private // 48 + 1  # 48 key bytes per 64-character line
         # A damaged key in locals, one line on its own, and a truncated repr from rich.
-        for text in (repr(damaged), lines[9], repr(pem[:300])[:-1] + "'+1400"):
-            shown = [line for i, line in enumerate(lines) if line in text and i != 5]
+        for text in (repr(damaged), lines[14], repr(pem[:1000])[:-1] + "'+700"):
+            shown = [
+                line
+                for i, line in enumerate(lines)
+                if line in text and i != 12 and first_private <= i < len(lines) - 1
+            ]
             self.assertTrue(shown)
             safe = registry.redact(text)
             for line in shown:
                 with self.subTest(text=text[:20], line=line[:8]):
                     self.assertNotIn(line[8:40], safe)
+
+    def test_public_rsa_parts_stay_visible(self):
+        der, private = _rsa_der()
+        registry = SecretRegistry()
+        registry.register(SecretKey(base64.b64encode(der).decode()))
+        # The algorithm header every RSA key shares, and this key's own modulus.
+        own_public = base64.b64encode(der[: private // 3 * 3]).decode()
+        other_public = base64.b64encode(_rsa_der()[0][:300]).decode()
+        for text in (own_public, other_public):
+            with self.subTest(text=text[:12]):
+                self.assertEqual(registry.redact(text), text)
+
+
+def _der(tag: int, content: bytes) -> bytes:
+    size = len(content)
+    if size < 0x80:
+        return bytes((tag, size)) + content
+    length = size.to_bytes((size.bit_length() + 7) // 8)
+    return bytes((tag, 0x80 | len(length))) + length + content
+
+
+def _rsa_der() -> tuple[bytes, int]:
+    """A PKCS#8 RSA-2048 layout with random integers, and the private exponent's offset."""
+
+    def integer(size: int) -> bytes:
+        return _der(0x02, b"\x00" + bytes([0x80 | os.urandom(1)[0]]) + os.urandom(size - 1))
+
+    version = _der(0x02, b"\x00")
+    head = version + integer(256) + _der(0x02, b"\x01\x00\x01")
+    tail = integer(256) + b"".join(integer(128) for _ in range(5))
+    algorithm = _der(0x30, _der(0x06, bytes.fromhex("2a864886f70d010101")) + b"\x05\x00")
+    rsa = _der(0x30, head + tail)
+    der = _der(0x30, version + algorithm + _der(0x04, rsa))
+    return der, der.index(rsa) + len(rsa) - len(head + tail) + len(head)
 
 
 class TextForms(unittest.TestCase):
