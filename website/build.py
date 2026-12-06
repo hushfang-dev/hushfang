@@ -22,7 +22,7 @@ from pygments.lexers import PythonLexer
 # Use the report renderer from this checkout, including when running as a standalone uv script.
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "benchmark"))
-from hushbench.report import html_report, site_header  # noqa: E402
+from hushbench.report import breadcrumbs, html_report, site_header  # noqa: E402
 
 REPO = "https://github.com/yupasik/hushfang"
 GUIDE_GROUPS = {
@@ -82,12 +82,16 @@ def page_html(page, title, content):
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <title>{escape(title)} · Hushfang</title><link rel="icon" href="{local("assets/snake.png")}">
-<link rel="stylesheet" href="{local("assets/fonts/plex.css")}"><link rel="stylesheet" href="{local("assets/theme.css")}"><link rel="stylesheet" href="{local("assets/style.css")}"><link rel="stylesheet" href="{local("assets/snippets.css")}">
+<script src="{local("assets/theme.js")}"></script><link rel="stylesheet" href="{local("assets/fonts/plex.css")}"><link rel="stylesheet" href="{local("assets/theme.css")}"><link rel="stylesheet" href="{local("assets/style.css")}"><link rel="stylesheet" href="{local("assets/snippets.css")}">
 <link rel="stylesheet" href="{local("assets/navigation.css")}">
 <script defer src="{local("assets/tabs.js")}"></script><script defer src="{local("assets/snippets.js")}"></script></head><body>
 {site_header(local(""), local("assets/snake.png"), page.partition("/")[0])}
 <main id="main" class="wrap">{content}</main><footer><div class="wrap">{brand}
 <nav aria-label="Project">{anchor("https://pypi.org/project/hushfang/", "PyPI")}{anchor(REPO, "Source on GitHub")}</nav></div></footer></body></html>'''
+
+
+def group_page(group):
+    return "docs/" + group.lower().replace(" ", "-") + "/"
 
 
 def doc_html(page, heading, article):
@@ -100,13 +104,20 @@ def doc_html(page, heading, article):
         )
         if any(route == page for _, route, _ in guides):
             current_group = group
-        sections.append(f'<div class="guide-group"><p>{group}</p><ul>{links}</ul></div>')
+        group_link = anchor(site_link(page, group_page(group)), group, page == group_page(group))
+        sections.append(f'<div class="guide-group"><p>{group_link}</p><ul>{links}</ul></div>')
+    parents = [("Hushfang", site_link(page, ""))]
+    if page != "docs/":
+        parents.append(("Documentation", site_link(page, "docs/")))
+        if current_group:
+            parents.append((current_group, site_link(page, group_page(current_group))))
+    trail = breadcrumbs(parents, "Documentation" if page == "docs/" else heading)
     return page_html(
         page,
         heading,
         f"""<div class="layout"><aside class="side"><details class="guide-menu" open>
 <summary>Browse documentation</summary><nav aria-label="Documentation guides">{"".join(sections)}</nav>
-</details></aside><article class="article"><p class="eyebrow">Documentation / {current_group}</p>{article}</article></div>""",
+</details></aside><article class="article">{trail}{article}</article></div>""",
     )
 
 
@@ -180,7 +191,7 @@ def home(report, http):
         "Secret redaction for Python logs",
         f"""
 <section class="hero" aria-labelledby="home-title">
-<div><p class="eyebrow">Hushfang / Python logging</p>
+<div><p class="eyebrow">Python logging</p>
 <h1 id="home-title">Keep the traceback.<br>Mask the credential.</h1>
 <p class="lead">When a client repeats an API key in a failed request, keep the status, request ID and traceback in the log. Hushfang masks the credential at the handler.</p>
 <div class="actions"><a class="button" href="docs/">Get started →</a><a class="arrow" href="httpx/">Follow an HTTPX failure</a></div></div>
@@ -189,7 +200,7 @@ def home(report, http):
 <samp>request=r-17 &nbsp;status=403<br>Authorization: Bearer <span class="redaction"><span aria-hidden="true" class="sample-token">demo-token</span><span class="mask">***</span></span></samp>
 </figcaption></figure></section>
 <section class="feature" aria-labelledby="results-title"><div class="section-heading"><div>
-<p class="eyebrow">Hushbench / Runtime comparison</p><h2 id="results-title">What survives the log?</h2></div>
+<p class="eyebrow"><a href="hushbench/">Hushbench runtime comparison</a></p><h2 id="results-title">What survives the log?</h2></div>
 <a class="arrow" href="hushbench/">Explore the report →</a></div>
 <dl class="readings">{readings}</dl>
 <p class="measure-note">Default Hushfang settings · Shared text corpus · {len(report["results"])} configurations tested. Inspect the inputs, expected lines and actual output in the report.</p></section>
@@ -221,6 +232,7 @@ def main():
     assets.mkdir(parents=True, exist_ok=True)
     for source, name in [
         ("website/tabs.js", "tabs.js"),
+        ("benchmark/hushbench/theme.js", "theme.js"),
         ("benchmark/hushbench/snippets.js", "snippets.js"),
         ("benchmark/hushbench/snippets.css", "snippets.css"),
         ("website/style.css", "style.css"),
@@ -248,6 +260,7 @@ def main():
             title=title,
             site_root=site_link(page, ""),
             font_stylesheet=site_link(page, "assets/fonts/plex.css"),
+            is_report_index=not subdir,
         )
         metadata = (
             '<div class="run-links">'
@@ -262,6 +275,12 @@ def main():
         write(page, report.replace("<!--run-metadata-->", metadata, 1))
         shutil.copyfile(folder / "results.json", dest / page / "results.json")
     write("", home(measured[""], measured["http"]))
+    for group, guides in GUIDE_GROUPS.items():
+        page = group_page(group)
+        links = "".join(
+            f"<li>{anchor(site_link(page, route), label)}</li>" for _, route, label in guides
+        )
+        write(page, doc_html(page, group, f"<h1>{escape(group)}</h1><ul>{links}</ul>"))
     for source, (page, title) in DOCS.items():
         text = (ROOT / source).read_text()
         if source == "README.md":

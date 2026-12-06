@@ -321,3 +321,5 @@ footer nav {
   .article pre { padding: 14px; }
   footer .wrap { flex-wrap: wrap; }
 }
+
+.guide-group > p a { padding: 0; border: 0; color: var(--ink); font: inherit; }

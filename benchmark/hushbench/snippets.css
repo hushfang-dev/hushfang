@@ -69,12 +69,9 @@
 .install-tabs .copy-snippet { color: #d4cec3; }
 .install-tabs .copy-snippet[data-state="copied"] { color: #a7d2b6; }
 
-.codehilite { --keyword: #87362e; --string: #4e6246; --name: #405c68; --number: #795325; }
+.codehilite { --keyword: light-dark(#87362e, #efa99e); --string: light-dark(#4e6246, #acc3a1); --name: light-dark(#405c68, #aac5ce); --number: light-dark(#795325, #dfba86); }
 .codehilite :is(.k, .kd, .kn, .kc, .ow) { color: var(--keyword); font-weight: 650; }
 .codehilite :is(.s, .s1, .s2, .sa, .sd, .si) { color: var(--string); }
 .codehilite :is(.nf, .nc, .nb, .nd) { color: var(--name); }
 .codehilite :is(.c, .c1, .cm, .ch) { color: var(--muted); font-style: italic; }
 .codehilite :is(.mi, .mf, .mh) { color: var(--number); }
-@media (prefers-color-scheme: dark) {
-  .codehilite { --keyword: #efa99e; --string: #acc3a1; --name: #aac5ce; --number: #dfba86; }
-}

@@ -1,49 +1,29 @@
-/* The website and standalone reports share the same print palette. */
+/* The root color scheme also controls embedded SVG images and native form controls. */
 :root {
   --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --serif: Georgia, "Times New Roman", serif;
   color-scheme: light dark;
-  --ink: #211e1b;
-  --muted: #5d5851;
-  --paper: #faf8f2;
-  --white: #fffefb;
-  --line: #d4cec3;
-  --faint: #eeebe3;
-  --red: #ab3827;
-  --track: #e2ddd3;
-  --field-line: #968f83;
-  --pre-rule: #b9b1a6;
-  --ok: #28523c;
-  --ok-bg: #e3ede4;
-  --bad: #842818;
-  --bad-bg: #f6dbd3;
-  --warn: #69480e;
-  --warn-bg: #f0e4c5;
-  --neutral: #45423d;
-  --neutral-bg: #e8e6de;
+  --ink: light-dark(#211e1b, #f1ede4);
+  --muted: light-dark(#5d5851, #a9a297);
+  --paper: light-dark(#faf8f2, #191715);
+  --white: light-dark(#fffefb, #23201e);
+  --line: light-dark(#d4cec3, #3b3732);
+  --faint: light-dark(#eeebe3, #2a2724);
+  --red: light-dark(#ab3827, #e56b55);
+  --track: light-dark(#e2ddd3, #37332e);
+  --field-line: light-dark(#968f83, #7f786d);
+  --pre-rule: light-dark(#b9b1a6, #57514a);
+  --ok: light-dark(#28523c, #9fd0b3);
+  --ok-bg: light-dark(#e3ede4, #1d3327);
+  --bad: light-dark(#842818, #f2a898);
+  --bad-bg: light-dark(#f6dbd3, #4a211a);
+  --warn: light-dark(#69480e, #e6c680);
+  --warn-bg: light-dark(#f0e4c5, #3e3010);
+  --neutral: light-dark(#45423d, #d2cdc3);
+  --neutral-bg: light-dark(#e8e6de, #35322e);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #f1ede4;
-    --muted: #a9a297;
-    --paper: #191715;
-    --white: #23201e;
-    --line: #3b3732;
-    --faint: #2a2724;
-    --red: #e56b55;
-    --track: #37332e;
-    --field-line: #7f786d;
-    --pre-rule: #57514a;
-    --ok: #9fd0b3;
-    --ok-bg: #1d3327;
-    --bad: #f2a898;
-    --bad-bg: #4a211a;
-    --warn: #e6c680;
-    --warn-bg: #3e3010;
-    --neutral: #d2cdc3;
-    --neutral-bg: #35322e;
-  }
-  .brand img { background: var(--ink); }
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+.brand img, .site-brand img { background: light-dark(transparent, var(--ink)); }
