@@ -19,6 +19,8 @@ jobs:
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync ty check
+      - name: Verify both HTTPX error log destinations
+        run: uv run --with-editable . --script examples/httpx_failure.py
 
   runtimes:
     name: Platform masking engines
@@ -38,6 +40,7 @@ jobs:
           }
           compare --output "$RUNNER_TEMP/runtimes"
           compare --corpus benchmark/supplemental --output "$RUNNER_TEMP/runtimes/markup"
+          compare --corpus benchmark/supplemental-http --output "$RUNNER_TEMP/runtimes/http"
           compare --corpus benchmark/supplemental-casefold --output "$RUNNER_TEMP/runtimes/casefold"
           head -n 16 "$RUNNER_TEMP/runtimes/results.md" >> "$GITHUB_STEP_SUMMARY"
           printf '\n### XML and HTML fixtures\n\n' >> "$GITHUB_STEP_SUMMARY"

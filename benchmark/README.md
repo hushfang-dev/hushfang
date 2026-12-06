@@ -40,6 +40,16 @@ CI runs on CPython 3.11 through 3.15. Download the **hushbench-python-matrix** a
 
 `task bench:runtimes` runs the same text-registration cases through Hushfang, logmask, loggingredactor, Python's standard formatter, the Airflow Task SDK logging filter and the GitHub Actions runner's native masking assembly. The runner receives formatted text. Airflow receives the log record. Binary registrations are excluded from every column in this comparison. The regular `task bench` includes them. [Runtime results and configurations](RUNTIMES.md) · [Runtime registry research](../docs/runtime-registry.md)
 
+## HTTP request failures
+
+`task demo:httpx` exercises a real HTTPX status exception and verifies two logging destinations. To compare seven configurations on URL and header fixtures, run:
+
+```sh
+task bench:runtimes -- --corpus benchmark/supplemental-http --output hushbench-report/runtimes/http
+```
+
+The [HTTP supplement](supplemental-http/http.json) contains five credential-bearing diagnostics and two public controls. These fixtures are scored separately from the 134 shared events.
+
 ## Registry latency
 
 `task bench:latency` measures the incremental time spent inside the formatter with 1, 10, 100, 1,000, 10,000, 100,000 and 1,000,000 distinct values. This separate sweep runs one worker per registry size. It measures a clean line and a match, checks the output first, and reports registration time and peak worker RSS separately. For a quick local check, run `task bench:latency -- --sizes 1 1000`. The report opens at `hushbench-report/latency/results.html`. [Reference run and methodology](LATENCY.md) · [Machine-readable measurements](hushbench/latency-reference.json)
@@ -58,7 +68,7 @@ The standard formatter is the baseline. Hushfang receives typed secrets and a na
 
 ## When a dictionary becomes text
 
-Run the four [password field cases](RESULTS.md#password-field) with the same retry payload. The named-field rule masks the dictionary in either configuration. After JSON serialization the unregistered password remains visible. Registering it lets the formatter mask the value and preserve the request ID and attempt number.
+Run the four [password field cases](RESULTS.md#password-field) with the same retry payload. The named-field rule masks the dictionary in either configuration. In this checkout, the same field rule masks the JSON member after serialization, even with an empty registry. The request ID, attempt number and original JSON layout survive. The registered cases exercise both sources of information.
 
 ```sh
 task bench:password

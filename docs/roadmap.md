@@ -4,7 +4,7 @@ This proposal orders work by measurable benefit. The current release covers type
 
 ## What the evidence says
 
-The bundled corpus contains 139 events. In the recorded run the exact profile matched 134 expected outputs. Three fragmented credentials remained visible, one short secret changed public text and one unregistered value remained visible after JSON serialization. The delimited profile matched 138 expected outputs. The unregistered JSON case remained open. The first four differences already have a policy choice that applications can benchmark. [Case-by-case results](../benchmark/RESULTS.md)
+The working tree matches 135 of 139 full-corpus events with the default policy. The three fragment cases and one public substring collision remain policy-dependent. Delimited mode matches 139 of 139, including the unregistered password in serialized JSON that remained visible in the 0.2.0 release. [Case-by-case results](../benchmark/RESULTS.md)
 
 Of the 139 cases, 78 exercise wallet data and four compare a dictionary with its JSON string. The separate public suite contributes 1,630 events from four pinned sources. Hundreds of vectors can validate one transformation. A new output path provides different evidence. The current latency study measures the default formatter on a clean record and a matching record up to one million registered values. [Dataset inventory](../benchmark/SOURCES.md) · [Latency study](../benchmark/LATENCY.md) · [Runtime registry precedents](runtime-registry.md)
 
@@ -20,7 +20,7 @@ The 0.2.0 candidate switches between two literal-search paths. A small registry 
 
 | Proposed case | Question | Paired control and acceptance |
 | --- | --- | --- |
-| `payload-json-password` | Should an opt-in structured processor inspect a serialized dictionary under a size/depth budget? | With a configured password key, mask its unknown value and preserve public strings, JSON types and request ID. Cover malformed input and document fallback. Keep the existing text-only case as a separately scored boundary. |
+| `payload-json-password` | How much does named-field masking add on long or deeply nested JSON records? | Masking a configured JSON member is now covered. Measure allocation, latency and formatting failures on progressively larger JSON objects, including malformed inputs and nesting beyond the decoder limit. |
 | `case-normalized-token` | Can an opt-in policy mask a credential a client converted to lowercase or uppercase? logmask covers this in its default configuration. | Pair the transformed credential with a distinct public identifier differing only in case. Measure leaked values and changes to public text independently. |
 | `fragments-public-digest` | Which fragments justify a match for a typed key or token? | Pair a genuine fragment with a public digest sharing a prefix. Score leaks and public changes independently across exact and delimited policies. |
 | `rotation-queued-retry` | When may an old credential safely leave a registry? | Register a replacement while an earlier retry waits in a queue. Both generations must be masked on drain. Measure retained memory. Specify drain and ownership semantics before adding retirement or TTL. |

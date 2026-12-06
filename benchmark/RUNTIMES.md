@@ -2,23 +2,26 @@
 
 Hushbench registered the same synthetic credentials with seven configurations and captured the text each emitted. The shared set contains 116 sensitive events and 18 public controls. Of the 134 events, 78 exercise wallet representations. This mix reflects Hushfang's intended workloads. Use the per-case results to select the scenarios closest to your own service.
 
-![Hushbench runtime comparison with an adapter scoreboard and links to individual cases](report-preview.png)
+[View the published 0.2.0 scoreboard](https://github.com/yupasik/hushfang/blob/v0.2.0/benchmark/report-preview.png).
 
 ## Reading the results
 
-Hushfang in delimited mode produced 133 of the 134 expected lines. One unregistered password survived in a dictionary that had already been serialized to JSON. When the same payload reached the formatter as a dictionary, the configured field rule masked the password. Registering its value before serialization also protected the JSON line. [Four matched password cases](#password-field)
+Published 0.2.0 produced 133 exact lines in delimited mode. On the same inputs the working tree produced 134/134. The configured password field is now masked when the SDK serializes its dictionary to JSON before logging. The default policy moved from 129 to 130. The other five configurations had identical per-case outcomes to their 0.2.0 comparison. [Four password cases](#password-field)
 
-Airflow's default minimum secret length preserved the public word `production` when the application registered `prod`. Hushfang's default substring policy produced `***uction`. The delimited configuration preserved the word. On this run logmask was faster for one registered value (3.86 µs per complete record versus 9.67 µs for Hushfang), and Airflow was faster at 128 (5.39 versus 12.17 µs). [Full timing table](#median-microseconds-per-formatted-record)
+Airflow's default minimum secret length preserved the public word `production` when the application registered `prod`. Hushfang's default substring policy produced `***uction`. The delimited configuration preserved the word. Logmask was faster than Hushfang in this run with one registered value, and Airflow was faster at 128. [Full timing table](#median-microseconds-per-formatted-record)
 
 GitHub's runner recognizes XML escapes. Its behavior motivated a separate four-case XML and HTML suite with three credential renderings and a public control. Hushfang 0.1.0 matched one expected line, and 0.2.0 matched all four. The runner matched two, including the public control. This supplement stays outside the shared score. [Markup fixtures](supplemental/markup.json)
 
 A second supplement gives identical text two meanings. A client lowercases a mixed-case credential in one event. In the other, the lowercase text names a public catalog. All configurations matched one of the two expected lines. Only logmask hid the transformed credential, and it also hid the public catalog. Hushfang preserved the catalog and exposed the transformed credential in both token modes. These paired cases make the trade-off visible. [Case and public control](supplemental-casefold/casefold.json)
+
+The separate [HTTP suite](supplemental-http/http.json) checks URL userinfo, repeated query tokens, path tokens, Basic and Bearer headers, and two public controls. Both Hushfang profiles matched all seven. The [HTTPX example](../examples/httpx_failure.py) also exercises real client logging and a status exception through console and file handlers.
 
 ## Reproduce the comparison
 
 ```sh
 task bench:runtimes
 task bench:runtimes -- --corpus benchmark/supplemental --output hushbench-report/runtimes/markup
+task bench:runtimes -- --corpus benchmark/supplemental-http --output hushbench-report/runtimes/http
 task bench:runtimes -- --corpus benchmark/supplemental-casefold --output hushbench-report/runtimes/casefold
 ```
 
@@ -30,14 +33,16 @@ Open `hushbench-report/runtimes/results.html` to inspect the recorded input, exp
 
 ## Measured run
 
+Measured with the post-0.2.0 working tree. The installed metadata below retains the release version.
+
 Python 3.12.14 on macOS-27.2.1-arm64-arm-64bit.
 hushbench 0.2.0, pydantic 2.14.4, hushfang 0.2.0, logmask 0.1.5, loggingredactor 0.0.7, airflow 1.4.0, actions-runner 2.338.2.
 
 | Adapter | Exact / all | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | stdlib | 18/134 | 116/116 | 18/18 | 0 | 0 |
-| hushfang | 129/134 | 4/116 | 17/18 | 0 | 0 |
-| hushfang-tokens | 133/134 | 1/116 | 18/18 | 0 | 0 |
+| hushfang | 130/134 | 3/116 | 17/18 | 0 | 0 |
+| hushfang-tokens | 134/134 | 0/116 | 18/18 | 0 | 0 |
 | logmask | 39/134 | 60/116 | 15/18 | 30 | 0 |
 | loggingredactor | 33/134 | 99/116 | 17/18 | 0 | 0 |
 | airflow | 31/134 | 102/116 | 18/18 | 0 | 0 |
@@ -107,7 +112,7 @@ Shared text-registration cohort. All adapters received the same 134 cases. 5 cas
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Dictionary argument, password unregistered | supported | leaked | exact | exact | leaked | exact | leaked | leaked |
 | Dictionary argument, password registered | supported | leaked | exact | exact | exact | exact | exact | exact |
-| JSON string argument, password unregistered | exploratory | leaked | leaked | leaked | leaked | leaked | leaked | leaked |
+| JSON string argument, password unregistered | supported | leaked | exact | exact | leaked | leaked | leaked | leaked |
 | JSON string argument, password registered | supported | leaked | exact | exact | exact | exact | exact | exact |
 
 ## Transport
@@ -227,12 +232,12 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 2.22 | 2.25 | 2.34 |
-| hushfang | 9.67 | 12.04 | 12.17 |
-| hushfang-tokens | 10.56 | 13.11 | 13.28 |
-| logmask | 3.86 | 25.7 | 112.6 |
-| loggingredactor | 7.55 | 8.86 | 13.21 |
-| airflow | 5.03 | 5.03 | 5.39 |
-| actions-runner | 9.34 | 18.95 | 42.34 |
+| stdlib | 2.33 | 2.26 | 2.23 |
+| hushfang | 9.6 | 12.49 | 12.07 |
+| hushfang-tokens | 10.81 | 13.23 | 13.53 |
+| logmask | 3.85 | 26.2 | 115.18 |
+| loggingredactor | 7.73 | 9.05 | 13.35 |
+| airflow | 5.05 | 5.1 | 5.08 |
+| actions-runner | 9.43 | 18.73 | 44.67 |
 
-The [registry latency study](LATENCY.md) measures incremental formatter cost up to one million registered secrets.
+The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.

@@ -28,7 +28,7 @@ A support engineer investigating a rejected request wants to find the other atte
 
 Generate a request ID independent of the credential and carry it through the operation. Using the credential itself as a correlation ID would copy it into every related record. For a rejected queue message, its ID, kind and byte count often suffice. For an upstream connection, a configured service name is usually enough. A full URL can carry a token in the path even when it has no password or query string.
 
-Field names help while a payload is still structured. If an SDK passes a dictionary with a `password` key as a logging argument, a Hushfang formatter configured with `mask_extra={"password"}` can mask that field even for a value the registry has never seen. If the SDK has already converted the dictionary to a string, the formatter sees text. A registered value can still be recognized there. A string of 64 hexadecimal characters alone gives little basis for deciding whether it is a public digest or a private key.
+Field names help while a payload is still structured. If an SDK passes a dictionary with a `password` key as a logging argument, a Hushfang formatter configured with `mask_extra={"password"}` can mask that field even for a value the registry has never seen. If the SDK serializes the dictionary as JSON, its member names can still identify private fields. Hushfang can mask a configured JSON member in the rendered text. If the client logs only the value or flattens the payload into free text, a registry can still recognize a known value. A string of 64 hexadecimal characters alone gives little basis for deciding whether it is a public digest or a private key.
 
 [See all four combinations in Hushbench](../benchmark/RESULTS.md#password-field).
 

@@ -1,0 +1,52 @@
+name: Hushfang website
+
+on:
+  push:
+    branches: [codex/hushfang-json-fields]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hushfang-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.13.13'
+      - name: Measure the checkout
+        run: |
+          compare() {
+            uv run --locked --all-packages --python 3.12 --with apache-airflow-task-sdk==1.4.0 --with pythonnet==3.2.1 \
+              python -m hushbench.runtime_comparison --cache "$RUNNER_TEMP/cache" "$@" > /dev/null
+          }
+          compare --output "$RUNNER_TEMP/runtime"
+          compare --corpus benchmark/supplemental-http --output "$RUNNER_TEMP/runtime/http"
+          uv run --with-editable . --script examples/httpx_failure.py > "$RUNNER_TEMP/httpx.log"
+      - name: Build the documentation and reports
+        run: |
+          uv run --no-project --script website/build.py --reports "$RUNNER_TEMP/runtime" \
+            --httpx-log "$RUNNER_TEMP/httpx.log" --output "$RUNNER_TEMP/site" --revision "$GITHUB_SHA"
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: ${{ runner.temp }}/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

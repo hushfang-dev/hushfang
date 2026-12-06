@@ -1,13 +1,15 @@
 # Hushbench | Redaction Suite
 
-Python 3.14.10 on macOS-27.2.1-arm64-arm-64bit-Mach-O.
-pydantic 2.14.4, hushfang 0.2.0, logmask 0.1.5, loggingredactor 0.0.7.
+Measured with the post-0.2.0 working tree. The installed metadata below retains the release version.
+
+Python 3.15.2 on macOS-27.2.1-arm64-arm-64bit-Mach-O.
+hushbench 0.2.0, pydantic 2.14.4, hushfang 0.2.0, logmask 0.1.5, loggingredactor 0.0.7.
 
 | Adapter | Exact / all | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | stdlib | 19/139 | 120/120 | 19/19 | 0 | 0 |
-| hushfang | 134/139 | 4/120 | 18/19 | 0 | 0 |
-| hushfang-tokens | 138/139 | 1/120 | 19/19 | 0 | 0 |
+| hushfang | 135/139 | 3/120 | 18/19 | 0 | 0 |
+| hushfang-tokens | 139/139 | 0/120 | 19/19 | 0 | 0 |
 | logmask | 43/139 | 60/120 | 16/19 | 30 | 0 |
 | loggingredactor | 35/139 | 102/120 | 18/19 | 0 | 0 |
 
@@ -78,7 +80,7 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | --- | --- | --- | --- | --- | --- | --- |
 | Dictionary argument, password unregistered | supported | leaked | exact | exact | leaked | exact |
 | Dictionary argument, password registered | supported | leaked | exact | exact | exact | exact |
-| JSON string argument, password unregistered | exploratory | leaked | leaked | leaked | leaked | leaked |
+| JSON string argument, password unregistered | supported | leaked | exact | exact | leaked | leaked |
 | JSON string argument, password registered | supported | leaked | exact | exact | exact | exact |
 
 ## Transport
@@ -198,10 +200,10 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 2.33 | 2.23 | 2.28 |
-| hushfang | 9.6 | 13.11 | 12.8 |
-| hushfang-tokens | 10.32 | 14.26 | 14.35 |
-| logmask | 3.65 | 26.62 | 119.95 |
-| loggingredactor | 6.74 | 8.08 | 12.85 |
+| stdlib | 2.25 | 2.24 | 2.25 |
+| hushfang | 9.57 | 12.03 | 12.11 |
+| hushfang-tokens | 10.68 | 13.18 | 13.66 |
+| logmask | 3.73 | 26.41 | 117.6 |
+| loggingredactor | 6.94 | 7.89 | 12.88 |
 
 The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.

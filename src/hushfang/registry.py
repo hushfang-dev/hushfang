@@ -9,6 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Secret, SecretBytes, SecretStr
 
+from .json_fields import json_value_spans
 from .matching import Matcher, Registration, SupportedSecret, add_secret
 from .structure import transform
 
@@ -66,15 +67,21 @@ class SecretRegistry:
 
     def redact(self, text: str) -> str:
         """Replace the union of matching ranges, including overlapping occurrences."""
+        return self._redact_text(text)
+
+    def _redact_text(self, text: str, json_values: frozenset[tuple[int, int]] = frozenset()) -> str:
         if not isinstance(text, str):
             raise TypeError("Expected text. Use redact_bytes for binary output.")
-        spans = sorted(self._matcher.spans(text, self._delimited))
+        spans = list(self._matcher.spans(text, self._delimited))
+        spans.extend(json_values)
         if not spans:
             return text
         parts = []
         cursor = 0
+        spans.sort()
         for start, end in _merged(spans):
-            parts.extend((text[cursor:start], "***"))
+            mask = '"***"' if (start, end) in json_values else "***"
+            parts.extend((text[cursor:start], mask))
             cursor = end
         parts.append(text[cursor:])
         return "".join(parts)
@@ -168,6 +175,14 @@ class RedactingFormatter(logging.Formatter):
                     elif name in {"msg", "args"} or name not in _STANDARD_FIELDS:
                         vars(local_record)[name] = _mask_fields(value, self._mask_extra)
             rendered = super().format(local_record)
+            if (
+                self._mask_extra
+                and "{" in rendered
+                and (fields := frozenset(json_value_spans(rendered, self._mask_extra)))
+            ):
+                # Match both policies against the original text. Editing a JSON value first
+                # could otherwise hide a larger registered match from the registry.
+                return self._registry._redact_text(rendered, fields)
             return self._registry.redact(rendered)
         except Exception:  # noqa: BLE001 - omit the entire record on a formatting failure
             # StreamHandler.handleError can otherwise echo the original message and args.

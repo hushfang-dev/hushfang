@@ -4,6 +4,8 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/hushfang.svg)](https://pypi.org/project/hushfang/)
 
+[Documentation](https://hushfang.dev/docs/) · [HTTPX example](https://hushfang.dev/httpx/) · [Interactive Hushbench report](https://hushfang.dev/hushbench/)
+
 Hushfang lets the code that loads a credential teach the logger what to hide. Register a Pydantic secret while its type and purpose are known. When an SDK repeats it in a retry message or traceback, Hushfang can mask the recognized value and leave the request ID and failure reason intact. The library depends only on Pydantic.
 
 [Design principles for logging secrets](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/docs/design-principles.md) · [Hushbench](https://github.com/yupasik/hushfang/tree/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark)
@@ -79,7 +81,7 @@ sdk_retry("r-17", 2, settings.api_key.get_secret_value())
 # request=r-17 attempt=2 rejected ***
 ```
 
-Inspect this behavior in the [detailed Hushbench report](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/RESULTS.md) or compare [Airflow, GitHub Actions and Python masking libraries side by side](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/RUNTIMES.md).
+Inspect this behavior in the [detailed Hushbench report](benchmark/RESULTS.md) or compare [Airflow, GitHub Actions and Python masking libraries side by side](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/RUNTIMES.md).
 
 For two more runnable cases, see [loading credentials from TOML and signing with a generated key](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/examples/README.md).
 
@@ -103,8 +105,20 @@ The registry can recognize only what its matching rules cover. For example, an u
 - Register individual `SecretStr` and `SecretBytes` instances, or walk stored fields on an already validated model. The walk includes excluded fields, extras, nested models and standard containers. It handles cycles and skips computed properties.
 - Matching covers complete literals, Python and JSON escapes, standard and URL-safe padded Base64, hexadecimal, and common URL encodings. For a URL with credentials, the registry also covers its password and Basic credentials encoded as UTF-8 or Latin-1 when representable. A validated `Secret[HttpUrl]` can be registered directly.
 - Overlapping matches are merged. Registering a short value can also mask ordinary text containing it. With the default policy, fragments of a truncated credential may survive. Select `SecretRegistry(token_mode="delimited")` for clients that log token fragments.
-- Pass `mask_extra={"password"}` to the formatter to replace that top-level log-record field even if its value is unknown. The same rule applies to nested mapping keys in messages, arguments and extras.
+- Pass `mask_extra={"password"}` to the formatter to replace that top-level log-record field even if its value is unknown. The same rule applies to nested mapping keys in messages, arguments and extras. In this checkout it also masks matching members inside complete JSON objects in the rendered line. It preserves the spelling, order and spacing of other members. Field names are case-sensitive. Malformed JSON has no field-level guarantee; registered-value masking still applies to rendered text.
 - Install the formatter on each text handler that needs masking. Direct writes, separate telemetry exporters, validation failures before registration and logs emitted before registration are outside its coverage. A formatting failure emits a fixed diagnostic so the logging error path cannot echo the bad arguments.
+
+### Credentials in URLs and HTTP headers
+
+A failed request can repeat a credential in the client log, an authorization header and the exception message. Register the private URL components and header tokens before constructing the request. Register the username too when it is confidential. Install the formatter on every text handler receiving application or client records.
+
+The [offline HTTPX example](examples/httpx_failure.py) sends two requests through `MockTransport`. Each receives a 403. It checks the entire console and file output, including HTTPX's own request line and the traceback from `raise_for_status()`. One of the protected diagnostics reads:
+
+```text
+outbound https://***:***@api.example.invalid/files/***?access_token=***&page=2 Authorization: Basic ***
+```
+
+Run `task demo:httpx` from this checkout. The second request exercises a Bearer header. A separate exporter, reverse proxy or handler that bypasses the formatter needs its own redaction. [HTTP fixtures and public controls](benchmark/supplemental-http/http.json)
 
 ## Test and compare
 
@@ -126,7 +140,7 @@ The CI artifact includes a second report from **1,630 public cryptographic test 
 
 ### How does Hushfang compare?
 
-On 134 shared text-registration cases, Hushfang produced 129 exact lines with its default policy and 133 with the delimited policy. The remaining delimited case involved an unregistered password inside serialized JSON. Airflow preserved all 18 public controls, and logmask was faster on the one-secret timing test. The corpus includes 78 wallet cases. Run `task bench:runtimes` to compare the seven configurations on the same events and inspect their output. [Comparative report and methodology](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/RUNTIMES.md)
+On the same 134 text-registration cases, the working tree produced 130 exact lines with the default policy and all 134 with the delimited policy. Published 0.2.0 produced 129 and 133 respectively. The improvement is an unregistered password in serialized JSON. All 18 public controls survived in delimited mode. The corpus includes 78 wallet cases. [Current comparison](benchmark/RUNTIMES.md) · [Published 0.2.0 snapshot](https://github.com/yupasik/hushfang/blob/v0.2.0/benchmark/RUNTIMES.md)
 
 ## How much latency does Hushfang add?
 
