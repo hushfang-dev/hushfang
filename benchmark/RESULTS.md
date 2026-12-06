@@ -1,13 +1,13 @@
 # Hushbench | Redaction Suite
 
-Python 3.14.10 on macOS-27.2.1-arm64-arm-64bit-Mach-O.
-pydantic 2.14.4, hushfang 0.2.0, logmask 0.1.5, loggingredactor 0.0.7.
+Python 3.12.14 on macOS-27.2.1-arm64-arm-64bit.
+hushbench 0.2.1, pydantic 2.14.4, hushfang 0.2.1, logmask 0.1.5, loggingredactor 0.0.7.
 
 | Adapter | Exact / all | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | stdlib | 19/139 | 120/120 | 19/19 | 0 | 0 |
-| hushfang | 134/139 | 4/120 | 18/19 | 0 | 0 |
-| hushfang-tokens | 138/139 | 1/120 | 19/19 | 0 | 0 |
+| hushfang | 139/139 | 0/120 | 19/19 | 0 | 0 |
+| hushfang-tokens | 139/139 | 0/120 | 19/19 | 0 | 0 |
 | logmask | 43/139 | 60/120 | 16/19 | 30 | 0 |
 | loggingredactor | 35/139 | 102/120 | 18/19 | 0 | 0 |
 
@@ -17,10 +17,10 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 
 | Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
 | --- | --- | --- | --- | --- | --- | --- |
-| Truncated token in a message | token-policy | leaked | leaked | exact | leaked | leaked |
+| Truncated token in a message | token-policy | leaked | exact | exact | leaked | leaked |
 | Basic header with an unknown username | supported | leaked | exact | exact | changed | leaked |
 | Password field inside a nested payload | supported | leaked | exact | exact | leaked | exact |
-| Public word containing a registered value | token-policy | exact | changed | exact | changed | changed |
+| Public word containing a registered value | token-policy | exact | exact | exact | changed | changed |
 
 ## Controls
 
@@ -78,7 +78,7 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | --- | --- | --- | --- | --- | --- | --- |
 | Dictionary argument, password unregistered | supported | leaked | exact | exact | leaked | exact |
 | Dictionary argument, password registered | supported | leaked | exact | exact | exact | exact |
-| JSON string argument, password unregistered | exploratory | leaked | leaked | leaked | leaked | leaked |
+| JSON string argument, password unregistered | supported | leaked | exact | exact | leaked | leaked |
 | JSON string argument, password registered | supported | leaked | exact | exact | exact | exact |
 
 ## Transport
@@ -102,12 +102,12 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Lowercase percent escapes | supported | leaked | exact | exact | exact | leaked |
 | Token from a bearer configuration | supported | leaked | exact | exact | leaked | leaked |
 | Public capitalized word at the start of a credential | supported | exact | exact | exact | exact | exact |
-| Truncated token suffix | token-policy | leaked | leaked | exact | leaked | leaked |
+| Truncated token suffix | token-policy | leaked | exact | exact | leaked | leaked |
 | Short literal inside an identifier | supported | leaked | exact | exact | exact | exact |
 | Password in a database DSN | supported | leaked | exact | exact | exact | leaked |
 | Short URL signature | supported | leaked | exact | exact | leaked | leaked |
 | Unescaped delimiter in URL userinfo | supported | leaked | exact | exact | leaked | leaked |
-| Middle of a random token | token-policy | leaked | leaked | exact | leaked | leaked |
+| Middle of a random token | token-policy | leaked | exact | exact | leaked | leaked |
 
 ## Wallet
 
@@ -198,10 +198,10 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 2.33 | 2.23 | 2.28 |
-| hushfang | 9.6 | 13.11 | 12.8 |
-| hushfang-tokens | 10.32 | 14.26 | 14.35 |
-| logmask | 3.65 | 26.62 | 119.95 |
-| loggingredactor | 6.74 | 8.08 | 12.85 |
+| stdlib | 2.29 | 2.52 | 2.38 |
+| hushfang | 13.62 | 15.63 | 15.38 |
+| hushfang-tokens | 12.46 | 13.82 | 13.61 |
+| logmask | 3.77 | 26.4 | 115.07 |
+| loggingredactor | 7.57 | 8.9 | 13.56 |
 
 The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.

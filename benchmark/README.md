@@ -40,6 +40,16 @@ CI runs on CPython 3.11 through 3.15. Download the **hushbench-python-matrix** a
 
 `task bench:runtimes` runs the same text-registration cases through Hushfang, logmask, loggingredactor, Python's standard formatter, the Airflow Task SDK logging filter and the GitHub Actions runner's native masking assembly. The runner receives formatted text. Airflow receives the log record. Binary registrations are excluded from every column in this comparison. The regular `task bench` includes them. [Runtime results and configurations](RUNTIMES.md) · [Runtime registry research](../docs/runtime-registry.md)
 
+## HTTP request failures
+
+`task demo:httpx` exercises a real HTTPX status exception and verifies two logging destinations. To compare seven configurations on URL and header fixtures, run:
+
+```sh
+task bench:runtimes -- --corpus benchmark/supplemental-http --output hushbench-report/runtimes/http
+```
+
+The [HTTP supplement](supplemental-http/http.json) contains five credential-bearing diagnostics and two public controls. These fixtures are scored separately from the 134 shared events.
+
 ## Registry latency
 
 `task bench:latency` measures the incremental time spent inside the formatter with 1, 10, 100, 1,000, 10,000, 100,000 and 1,000,000 distinct values. This separate sweep runs one worker per registry size. It measures a clean line and a match, checks the output first, and reports registration time and peak worker RSS separately. For a quick local check, run `task bench:latency -- --sizes 1 1000`. The report opens at `hushbench-report/latency/results.html`. [Reference run and methodology](LATENCY.md) · [Machine-readable measurements](hushbench/latency-reference.json)
@@ -54,11 +64,11 @@ CI runs on CPython 3.11 through 3.15. Download the **hushbench-python-matrix** a
 | Errors and drops | Setup and render errors, empty output and the formatter's omission diagnostic count as failed cases. No observed leak on a dropped event says little about the adapter. |
 | Formatting time | Median microseconds for constructing and formatting one record over warmed batches at 1, 32 and 128 registered credentials. Registration, I/O and transport are excluded. |
 
-The standard formatter is the baseline. Hushfang receives typed secrets and a named extra-field policy. Its second configuration, hushfang-tokens, enables delimited matching for short alphabetic values and truncated tokens. Competing adapters receive the original values in their supported input types. Logmask runs its public masker on formatted text. Loggingredactor receives escaped literal patterns and a sensitive-field rule before formatting. Each adapter gets a fresh record and the same declared values. These configurations and the small, project-maintained corpus affect the comparison. [Adapter implementations](hushbench/adapters.py)
+The standard formatter is the baseline. Hushfang receives typed secrets and a named extra-field policy. The 0.2.1 default uses bounded token fragments. The second configuration, hushfang-tokens, uses the explicit delimited policy. Competing adapters receive the original values in their supported input types. Logmask runs its public masker on formatted text. Loggingredactor receives escaped literal patterns and a sensitive-field rule before formatting. Each adapter gets a fresh record and the same declared values. These configurations and the small, project-maintained corpus affect the comparison. [Adapter implementations](hushbench/adapters.py)
 
 ## When a dictionary becomes text
 
-Run the four [password field cases](RESULTS.md#password-field) with the same retry payload. The named-field rule masks the dictionary in either configuration. After JSON serialization the unregistered password remains visible. Registering it lets the formatter mask the value and preserve the request ID and attempt number.
+Run the four [password field cases](RESULTS.md#password-field) with the same retry payload. The named-field rule masks the dictionary in either configuration. In this checkout, the same field rule masks the JSON member after serialization, even with an empty registry. The request ID, attempt number and original JSON layout survive. The registered cases exercise both sources of information.
 
 ```sh
 task bench:password
@@ -92,6 +102,6 @@ Add one distinct mechanism per case. When broad matching could destroy useful da
 
 Use synthetic values throughout. Reports intentionally retain the unmasked input and each adapter's actual output. A public control has an empty `forbidden` list. The loader checks that each forbidden value occurs in the original event and is absent from the expected output. It also rejects duplicate names and IDs. Use `{"hex":"deadc0de"}` for binary secrets. The `private_key` and `mnemonic` objects declare a value’s role before it reaches the adapter. Fixtures can include format arguments, a named extra field, exception text, an explicit exception cause and stack information.
 
-Use `supported` for the shared Hushfang contract, `token-policy` for delimited-mode behavior and `exploratory` for a target outside a contract. Every case counts toward each adapter’s totals. CI requires exact output for each Hushfang profile on its declared contract. An exploratory failure stays visible for comparison. To add an adapter, implement the builder in [adapters.py](hushbench/adapters.py), pin its dependency in [pyproject.toml](pyproject.toml) and refresh the workspace lock.
+Use `supported` for the shared contract, `token-policy` for both fragment-aware policies, `default-policy` for the 0.2.1 default and `exploratory` for a target outside a contract. Every case counts toward each adapter’s totals. CI requires exact output for each Hushfang profile on its declared contract. An exploratory failure stays visible for comparison. Run `task bench:precision` for a separate corpus of public lookalikes, passphrases, URL credentials and XML-RPC header octets. To add an adapter, implement the builder in [adapters.py](hushbench/adapters.py), pin its dependency in [pyproject.toml](pyproject.toml) and refresh the workspace lock.
 
 [Library and example](../README.md) · [Corpus loader and schema](hushbench/scenarios.py)

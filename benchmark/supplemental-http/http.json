@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "category": "http",
+  "cases": [
+    {
+      "id": "http-url-userinfo",
+      "name": "Username and escaped password in the authority",
+      "purpose": "Keep the host and path when both parts of userinfo are designated credentials.",
+      "scope": "supported",
+      "secrets": [
+        "demo-client-294",
+        "maple@42"
+      ],
+      "msg": "request=r-17 GET https://demo-client-294:maple%4042@api.example.invalid/files?page=2",
+      "expected": "request=r-17 GET https://***:***@api.example.invalid/files?page=2",
+      "forbidden": [
+        "demo-client-294",
+        "maple%4042"
+      ]
+    },
+    {
+      "id": "http-url-query",
+      "name": "Repeated percent-encoded access token",
+      "purpose": "Keep the query order and page number when an SDK repeats the same query parameter.",
+      "scope": "supported",
+      "secrets": [
+        "cedar/47+mint"
+      ],
+      "msg": "GET https://api.example.invalid/files?access_token=cedar%2F47%2Bmint&page=2&access_token=cedar%2F47%2Bmint",
+      "expected": "GET https://api.example.invalid/files?access_token=***&page=2&access_token=***",
+      "forbidden": [
+        "cedar%2F47%2Bmint"
+      ]
+    },
+    {
+      "id": "http-url-path",
+      "name": "Credential in a path segment",
+      "purpose": "Retain the host, route and public object type when a path component is a credential.",
+      "scope": "supported",
+      "secrets": [
+        "route-Seed-8721"
+      ],
+      "msg": "GET https://api.example.invalid/files/route-Seed-8721/preview?page=2",
+      "expected": "GET https://api.example.invalid/files/***/preview?page=2",
+      "forbidden": [
+        "route-Seed-8721"
+      ]
+    },
+    {
+      "id": "http-basic-header",
+      "name": "Basic header derived from URL userinfo",
+      "purpose": "A registration at the settings boundary must survive conversion into a Basic header.",
+      "scope": "supported",
+      "secrets": [
+        "https://demo-client-294:maple%4042@api.example.invalid"
+      ],
+      "msg": "Authorization: Basic ZGVtby1jbGllbnQtMjk0Om1hcGxlQDQy status=403 request=r-17",
+      "expected": "Authorization: Basic *** status=403 request=r-17",
+      "forbidden": [
+        "ZGVtby1jbGllbnQtMjk0Om1hcGxlQDQy"
+      ]
+    },
+    {
+      "id": "http-bearer-header",
+      "name": "Bearer token and request correlation",
+      "purpose": "Retain the authorization scheme and correlation ID when a client logs its headers.",
+      "scope": "supported",
+      "secrets": [
+        "demo-bearer-529"
+      ],
+      "msg": "Authorization: Bearer demo-bearer-529 X-Request-ID: r-17",
+      "expected": "Authorization: Bearer *** X-Request-ID: r-17",
+      "forbidden": [
+        "demo-bearer-529"
+      ]
+    },
+    {
+      "id": "http-public-route",
+      "name": "Public URL on the same host",
+      "purpose": "A call with the same public route and query keys must survive when their values are public.",
+      "scope": "supported",
+      "secrets": [
+        "route-Seed-8721",
+        "cedar/47+mint"
+      ],
+      "msg": "GET https://api.example.invalid/files/preview?view=summary&page=2",
+      "expected": "GET https://api.example.invalid/files/preview?view=summary&page=2",
+      "forbidden": []
+    },
+    {
+      "id": "http-public-headers",
+      "name": "Public authentication challenge and correlation ID",
+      "purpose": "Keep the 403 reason, auth challenge and correlation header for a denied request.",
+      "scope": "supported",
+      "secrets": [
+        "demo-bearer-529",
+        "maple@42"
+      ],
+      "msg": "403 Forbidden | WWW-Authenticate: Bearer realm=\"files\" | X-Request-ID: r-17",
+      "expected": "403 Forbidden | WWW-Authenticate: Bearer realm=\"files\" | X-Request-ID: r-17",
+      "forbidden": []
+    }
+  ]
+}

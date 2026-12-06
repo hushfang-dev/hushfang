@@ -1,0 +1,58 @@
+title = "Hushfang secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "Exact public benchmark examples in README.md"
+condition = "AND"
+regexTarget = "line"
+paths = ["^README\\.md$"]
+regexes = [
+  "^\\s*settings = Settings\\(api_key=\"cedar/47\\+mint\"\\)\\s*$",
+]
+
+[[rules.allowlists]]
+description = "Exact public benchmark examples in benchmark/hushbench/corpus/wallet.json"
+condition = "AND"
+regexTarget = "line"
+paths = ["^benchmark/hushbench/corpus/wallet\\.json$"]
+regexes = [
+  "^\\s*\"private_key\": \"4y1PDEYZmvBvM3YLgjmpcPy5x5SNpTmsfaw5dmuu4a4aYfzTEACxtzpAd1LiMGAoFffJJfExjHGY1gHBKFxh21nT\"\\s*$",
+  "^\\s*\"private_key\": \"5K3i8S7yKk74NxwVj4nAQUqEJaLZxnfPKb5J26DxKiSqLFBoSFy\"\\s*$",
+  "^\\s*\"private_key\": \"6KN3RPavtWPrRaNevTQ926pTmzp7TuwevmCXLarr9NeU8vn1RCC\"\\s*$",
+  "^\\s*\"private_key\": \"7rnHY4EQ65WGdK76d7x6trQ5uF99NJhw8ATUZUW5sWxJqVzEvmt\"\\s*$",
+  "^\\s*\"private_key\": \"92pLiAwWuyBCM2SnMQg5H5PBxEhH7xCafXwF6iaTfTBt7LEfFQr\"\\s*$",
+  "^\\s*\"private_key\": \"96hq4dqacpXecfcCAZv5BiajnTviRMtLEp5Tb1xFemCf6aKphjV\"\\s*$",
+  "^\\s*\"private_key\": \"L2exXosmbjFjuwuXnfgLWdqsia9NVEYRX3Px7p4BBbw2KjnL6GMu\"\\s*$",
+  "^\\s*\"private_key\": \"T8VDyZAx17ELgnYQLJdCizPFfRngZKZKLFJCycgika7BqdMHB4Zz\"\\s*$",
+  "^\\s*\"private_key\": \"XGisz5G8uQtByGuupRgD1s2tdbQww39ftcjreLPNVyD7ityTwGDK\"\\s*$",
+  "^\\s*\"private_key\": \"a22cd8fd7e3e0bb589949408d111c55fc98d3fc1164f54a7aca8dd4e1555495a\"\\s*$",
+  "^\\s*\"private_key\": \"c65955a76ed8205548e088b262f4486d158d4b230c85f5910a12c681d84b6828ac7409df27c11afef88718874f290ccaf460a2c8b6412669a6b6881dfe85ded4\"\\s*$",
+  "^\\s*\"private_key\": \"cT1wzisd2nx15PNoB5VTsxLwLoSn9ge7b5YREEWggib2aUukKDME\"\\s*$",
+  "^\\s*\"private_key\": \"ckBD93bRP6nH2RQLHEHFUJXuqfr5pXBZuxngM9Csfg6T99F3F2JQ\"\\s*$",
+  "^\\s*\"private_key\": \"tprv8ZgxMBicQKsPdHgBfCWoaepeESb8W7oGRLM8Hzi5TKmp6Y1XM28bibPd6FhJRyGcv3WXr2ksV7ZWiZrUGu7jpqwSuVyBYMfbAnJhDMNcrk7\"\\s*$",
+  "^\\s*\"private_key\": \"xprv9s21ZrQH143K2KfDaaWzhFNnn2Bpe61DpbmoAperXJA7LautdixegS8pxVcVjEhQ88hSVQ6pEK3EnBdvpRLyGCNcCSF6gQtfiPF3ddTKLjP\"\\s*$",
+  "^\\s*\"private_key\": \"xprv9s21ZrQH143K2USezdfJR1CevKAvGbmG5nS1RaHcyMHLJwGSMenrCr2BB4JDsrDRJKSgiyatdteSwHDd4iG9G8sYn5kN65mLAqy5bxcMmVS\"\\s*$",
+  "^\\s*\"private_key\": \"xprv9s21ZrQH143K2USezdfJR1CevKAvGbmG5nS1RaHcyMHLJwGSMenrCr2BB5XeRbtJYbykqw97KkyiFiJj9gmo1nfrNrksszwYFgZGmeGNQFo\"\\s*$",
+]
+
+[[rules.allowlists]]
+description = "Exact public benchmark examples in benchmark/supplemental-http/http.json"
+condition = "AND"
+regexTarget = "line"
+paths = ["^benchmark/supplemental-http/http\\.json$"]
+regexes = [
+  "^\\s*\"msg\": \"GET https://api\\.example\\.invalid/files\\?access_token=cedar%2F47%2Bmint&page=2&access_token=cedar%2F47%2Bmint\",\\s*$",
+]
+
+[[rules.allowlists]]
+description = "Exact public benchmark examples in examples/httpx_failure.py"
+condition = "AND"
+regexTarget = "line"
+paths = ["^examples/httpx_failure\\.py$"]
+regexes = [
+  "^\\s*\"access_token\": \"cedar/47\\+mint\",\\s*$",
+]

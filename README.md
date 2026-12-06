@@ -4,9 +4,11 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/hushfang.svg)](https://pypi.org/project/hushfang/)
 
+[Documentation](https://hushfang.dev/docs/) · [HTTPX example](https://hushfang.dev/httpx/) · [Interactive Hushbench report](https://hushfang.dev/hushbench/)
+
 Hushfang lets the code that loads a credential teach the logger what to hide. Register a Pydantic secret while its type and purpose are known. When an SDK repeats it in a retry message or traceback, Hushfang can mask the recognized value and leave the request ID and failure reason intact. The library depends only on Pydantic.
 
-[Design principles for logging secrets](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/docs/design-principles.md) · [Hushbench](https://github.com/yupasik/hushfang/tree/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark)
+[Design principles for logging secrets](https://hushfang.dev/docs/design/) · [Hushbench](https://hushfang.dev/hushbench/)
 
 ## Installation
 
@@ -22,11 +24,17 @@ To install it with pip in your active environment, run
 python -m pip install hushfang
 ```
 
+Keep each secret wrapped until an integration consumes its raw value. [Copy the ast-grep policy into your project](https://hushfang.dev/docs/reveal-policy/) to flag disclosure outside your chosen Python modules.
+
+## Mask by field name
+
+Hushfang 0.2.1 supports `RedactingFormatter(mask_extra={"password"}, mask="[redacted]")` without a runtime registry. Use it when you know the field name. A registry can additionally recognize credentials in SDK messages that lost the field name. [Runnable field-only example](https://hushfang.dev/docs/fields/) · [Hushbench comparison](https://hushfang.dev/hushbench/#password-field)
+
 ## Why a secret registry?
 
 ![Settings register the SecretStr with SecretRegistry before the SDK receives a plain string. RedactingFormatter uses that same registry to mask the SDK's retry diagnostic before the handler writes it.](https://raw.githubusercontent.com/yupasik/hushfang/1a1fda46ad239c53e15324972bfdd4874e46f925/docs/registry-flow.svg)
 
-Runtime value registries also exist in Airflow, GitHub Actions and logmask. Hushfang brings typed Pydantic registration, explicit reveal boundaries and type-specific matching into an application-owned registry. Hushbench compares their actual output. [Runtime registry design and prior art](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/docs/runtime-registry.md) · [Runtime comparison](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/RUNTIMES.md)
+Runtime value registries also exist in Airflow, GitHub Actions and logmask. Hushfang brings typed Pydantic registration, explicit reveal boundaries and type-specific matching into an application-owned registry. Hushbench compares their actual output. [Runtime registry design and prior art](https://hushfang.dev/docs/registry/) · [Runtime comparison](https://hushfang.dev/hushbench/)
 
 The idea grew out of validating application settings. When a service reads a field declared as `SecretStr`, it knows exactly which value is private. Printing the wrapper shows a mask. An SDK making an authenticated request, however, needs the actual value. Once it calls a retry logger with an ordinary string, the field name and the Pydantic type are gone.
 
@@ -42,7 +50,7 @@ An operator can recognize `r-17` as a request ID, but what makes the last string
 1. **Register at the source.** Pass one wrapped value to `registry.register(secret)`, or pass validated settings to `registry.register_model(settings)`. Registration prepares matching data in process memory. For a text token this includes its literal value and common encodings. A `SecretMnemonic` can also match a run of recovery words. The declared type tells Hushfang which forms to look for.
 2. **Match at the handler.** Give the same registry to `RedactingFormatter`. After Python interpolates the arguments and formats any traceback, the formatter replaces matching spans in the resulting text with `***`. The client gets the credential it needs, and the operator keeps the request ID and retry count.
 
-For a retry event you control, a request ID, attempt number and status code are usually enough. The registry also covers recognized values that an SDK includes in its own diagnostic. [Designing a retry event](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/docs/design-principles.md#what-to-record-on-a-retry)
+For a retry event you control, a request ID, attempt number and status code are usually enough. The registry also covers recognized values that an SDK includes in its own diagnostic. [Designing a retry event](https://hushfang.dev/docs/design/#what-to-record-on-a-retry)
 
 ## Run the example
 
@@ -79,7 +87,7 @@ sdk_retry("r-17", 2, settings.api_key.get_secret_value())
 # request=r-17 attempt=2 rejected ***
 ```
 
-Inspect this behavior in the [detailed Hushbench report](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/RESULTS.md) or compare [Airflow, GitHub Actions and Python masking libraries side by side](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/RUNTIMES.md).
+Inspect this behavior in the [detailed Hushbench report](https://hushfang.dev/hushbench/#cases) or compare [Airflow, GitHub Actions and Python masking libraries side by side](https://hushfang.dev/hushbench/).
 
 For two more runnable cases, see [loading credentials from TOML and signing with a generated key](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/examples/README.md).
 
@@ -94,17 +102,29 @@ uv run --no-sync python demo.py
 
 Create a registry for the application or worker and share that instance with its text handlers. Register a replacement credential before the first request that uses it. Keep the old value registered while queued records can still mention it. Calling `clear()` removes **all** registrations from that instance. Treat the registry as sensitive for its entire lifetime because it holds values and reversible encodings.
 
-The registry can recognize only what its matching rules cover. For example, an unregistered token can pass through, while registering the short value `prod` in the default mode also masks those letters in `production`. A separate error reporter that sends an exception directly needs its own redaction step. [Design principles and the secret lifecycle](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/docs/design-principles.md)
+The registry can recognize only what its matching rules cover. For example, an unregistered token can pass through, while the default policy masks the registered word `prod` and preserves the public word `production`. A separate error reporter that sends an exception directly needs its own redaction step. [Design principles and the secret lifecycle](https://hushfang.dev/docs/design/)
 
 ## Coverage
 
-[Secret types, validation, disclosure and exceptions](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/docs/secret-handling.md) · [Cryptographic test vectors](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/SOURCES.md)
+[Secret types, validation, disclosure and exceptions](https://hushfang.dev/docs/secrets/) · [Cryptographic test vectors](https://hushfang.dev/docs/data/)
 
 - Register individual `SecretStr` and `SecretBytes` instances, or walk stored fields on an already validated model. The walk includes excluded fields, extras, nested models and standard containers. It handles cycles and skips computed properties.
 - Matching covers complete literals, Python and JSON escapes, standard and URL-safe padded Base64, hexadecimal, and common URL encodings. For a URL with credentials, the registry also covers its password and Basic credentials encoded as UTF-8 or Latin-1 when representable. A validated `Secret[HttpUrl]` can be registered directly.
-- Overlapping matches are merged. Registering a short value can also mask ordinary text containing it. With the default policy, fragments of a truncated credential may survive. Select `SecretRegistry(token_mode="delimited")` for clients that log token fragments.
-- Pass `mask_extra={"password"}` to the formatter to replace that top-level log-record field even if its value is unknown. The same rule applies to nested mapping keys in messages, arguments and extras.
+- Overlapping matches are merged. The 0.2.1 default matches bounded fragments of token-shaped credentials and preserves short alphabetic values embedded in longer words. Use `SecretRegistry(token_mode="exact")` for the original literal-substring policy.
+- Pass `mask_extra={"password"}` to the formatter to replace that top-level log-record field even if its value is unknown. The same rule applies to nested mapping keys in messages, arguments and extras. In this checkout it also masks matching members inside complete JSON objects in the rendered line. It preserves the spelling, order and spacing of other members. Field names are case-sensitive. Malformed JSON has no field-level guarantee; registered-value masking still applies to rendered text.
 - Install the formatter on each text handler that needs masking. Direct writes, separate telemetry exporters, validation failures before registration and logs emitted before registration are outside its coverage. A formatting failure emits a fixed diagnostic so the logging error path cannot echo the bad arguments.
+
+### Credentials in URLs and HTTP headers
+
+A failed request can repeat a credential in the client log, an authorization header and the exception message. Register the private URL components and header tokens before constructing the request. Register the username too when it is confidential. Install the formatter on every text handler receiving application or client records.
+
+The [offline HTTPX example](https://hushfang.dev/httpx/) sends two requests through `MockTransport`. Each receives a 403. It checks the entire console and file output, including HTTPX's own request line and the traceback from `raise_for_status()`. One of the protected diagnostics reads:
+
+```text
+outbound https://***:***@api.example.invalid/files/***?access_token=***&page=2 Authorization: Basic ***
+```
+
+Run `task demo:httpx` from this checkout. The second request exercises a Bearer header. A separate exporter, reverse proxy or handler that bypasses the formatter needs its own redaction. [HTTP fixtures and public controls](https://hushfang.dev/hushbench/http/)
 
 ## Test and compare
 
@@ -120,23 +140,23 @@ uv run --no-sync ruff format --check .
 uv run --no-sync ty check
 ```
 
-CI runs the library tests and benchmark on Python 3.11, 3.12, 3.13, 3.14 and 3.15. The combined artifact contains an offline HTML index with a report for each interpreter. [Results by scenario](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/RESULTS.md) · [Corpus and metrics](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/README.md) · [CI runs and downloads](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
+CI runs the library tests and benchmark on Python 3.11, 3.12, 3.13, 3.14 and 3.15. The combined artifact contains an offline HTML index with a report for each interpreter. [Results by scenario](https://hushfang.dev/hushbench/#cases) · [Corpus and metrics](https://hushfang.dev/docs/data/) · [CI runs and downloads](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
 
-The CI artifact includes a second report from **1,630 public cryptographic test events** on each Python version. [Sources and reproduction](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/SOURCES.md)
+The CI artifact includes a second report from **1,630 public cryptographic test events** on each Python version. [Sources and reproduction](https://hushfang.dev/docs/data/)
 
 ### How does Hushfang compare?
 
-On 134 shared text-registration cases, Hushfang produced 129 exact lines with its default policy and 133 with the delimited policy. The remaining delimited case involved an unregistered password inside serialized JSON. Airflow preserved all 18 public controls, and logmask was faster on the one-secret timing test. The corpus includes 78 wallet cases. Run `task bench:runtimes` to compare the seven configurations on the same events and inspect their output. [Comparative report and methodology](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/RUNTIMES.md)
+On the same 134 text-registration cases, the 0.2.1 default and delimited policy both produced 134 exact lines. Published 0.2.0 produced 129 and 133 respectively. The 0.2.1 default handles the unregistered password in serialized JSON and the three credential fragment cases. All 18 public controls survived. The corpus includes 78 wallet cases. [Current comparison](https://hushfang.dev/hushbench/) · [Published 0.2.0 snapshot](https://github.com/yupasik/hushfang/blob/v0.2.0/benchmark/RUNTIMES.md)
 
 ## How much latency does Hushfang add?
 
 On an Apple M1 Max with CPython 3.14, one registered value added a median **3.0 µs** to a clean text record and **3.6 µs** to a record with one match. With **one million** registered values those medians were **14.0 µs** and **14.6 µs**. Hushfang 0.1.0 took **1.47 s** and **1.41 s** on the same million-value workload. Registering that batch in 0.2.0 took **12.43 s** and peak worker memory was **1.50 GiB**.
 
-The test formatted a 66-byte record without I/O, using the default exact policy. Long tracebacks, binary records and more varied credential lengths need their own measurements. Run `task bench:latency` to reproduce the sweep. [All sizes, p95 and memory](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md)
+The test formatted a 66-byte record without I/O, using the default exact policy. Long tracebacks, binary records and more varied credential lengths need their own measurements. Run `task bench:latency` to reproduce the sweep. [All sizes, p95 and memory](https://hushfang.dev/docs/latency/)
 
 ## Development roadmap
 
-The next experiments measure rotation and memory costs, test credentials across queue boundaries, and follow structured events into structlog and telemetry exporters. Each milestone has a paired public control and a destination-level acceptance test. [Research and roadmap](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/docs/roadmap.md)
+The next experiments measure rotation and memory costs, test credentials across queue boundaries, and follow structured events into structlog and telemetry exporters. Each milestone has a paired public control and a destination-level acceptance test. [Research and roadmap](https://hushfang.dev/docs/roadmap/)
 
 ## Packaging
 
@@ -145,3 +165,10 @@ The library and benchmark share a uv lockfile. Installing Hushfang alone brings 
 ## Related Pydantic experiment
 
 An unsuccessful model validation can include the original input before a secret wrapper exists. On Pydantic 2.14.4, `hide_input_in_errors=True` hides input when printing the exception. Structured outputs still include it unless the caller passes `include_input=False`. The accompanying fork changes that default for structured errors and preserves explicit overrides. [Experimental patch and regression tests](https://github.com/yupasik/pydantic/commit/f263021eb5b703709e839d243e47a72fa07c8a03) | [Pydantic issue 7461](https://github.com/pydantic/pydantic/issues/7461)
+
+
+## Contributing
+
+Install uv and Gitleaks, run `task setup`, then `task hooks`. The staged hook runs Gitleaks, Ruff, ty and Bandit. Run `uv run --locked prek run --all-files` to check the whole checkout.
+
+Every pull request runs the required **Quality gate**. It checks the Git history for secrets, scans the uv lockfile for high and critical vulnerabilities with Trivy, installs the wheel and source distribution in isolation, exercises the consumer ast-grep rule, and tests the library on Python 3.11–3.15. Chromium exercises the report navigation and filters. Hushbench compares whole log lines, including public fields, against the expected output. [CI workflow](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)

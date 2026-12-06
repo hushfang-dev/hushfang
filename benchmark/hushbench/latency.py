@@ -67,7 +67,7 @@ def peak_mib() -> float | None:
 
 def measure_size(size: int, samples: int) -> dict:
     values = [SecretStr(token(i)) for i in range(size)]
-    registry = SecretRegistry()
+    registry = SecretRegistry(token_mode="exact")
     start = perf_counter_ns()
     registry.register(*values)
     registration_ns = perf_counter_ns() - start

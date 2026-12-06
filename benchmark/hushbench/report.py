@@ -137,13 +137,15 @@ def latency_html(run) -> str:
 def page(title: str, subtitle: str, body: str, nav: str = "") -> str:
     assets = files(__name__.rpartition(".")[0])
     css = assets.joinpath("report.css").read_text(encoding="utf-8")
+    css += assets.joinpath("snippets.css").read_text(encoding="utf-8")
     js = assets.joinpath("report.js").read_text(encoding="utf-8")
+    js += assets.joinpath("snippets.js").read_text(encoding="utf-8")
     icon = b64encode(assets.joinpath("hushfang-icon.png").read_bytes()).decode("ascii")
     art = b64encode(assets.joinpath("report-paper.jpg").read_bytes()).decode("ascii")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/png;base64,{icon}"><title>{escape(title)} | Hushbench</title><style>{css}</style></head><body>
-<header><div class="wrap bar"><b class="brand"><img src="data:image/png;base64,{icon}" alt="">Hushbench</b><nav>{nav}</nav></div></header>
+<header><div class="wrap bar"><div class="identity"><a class="brand" href="https://hushfang.dev/" aria-label="Hushfang home"><img src="data:image/png;base64,{icon}" alt="">Hushfang</a><span class="product">Hushbench</span></div><nav aria-label="Report sections">{nav}</nav></div></header>
 <main class="wrap"><div class="mast"><div><h1>{escape(title)}</h1><p class="sub">{escape(subtitle)}</p></div><img class="art" src="data:image/jpeg;base64,{art}" alt=""></div>{body}</main>
 <footer class="wrap">Hushbench &nbsp; / &nbsp; Synthetic log redaction tests</footer><script>{js}</script></body></html>"""
 
@@ -175,7 +177,7 @@ def password_comparison(results) -> str:
     return (
         '<section id="password-field" class="comparison"><div><h2>One password, four cases</h2>'
         "<p>Hushfang receives the same retry as a dictionary or a JSON string. "
-        "Select a result to inspect the exact log output.</p></div>"
+        "The field-only column runs without a registry. Select a result to inspect the exact log output.</p></div>"
         f"{matrix}</section>"
     )
 
@@ -294,7 +296,7 @@ def html_report(report) -> str:
 <section id="cases"><div class="heading"><h2>Case explorer</h2><output id="count" aria-live="polite">{len(catalog)} cases</output></div>
 <div class="filters"><label>Find a case<input type="search" id="query" placeholder="Case name or ID"></label><label>Category<select id="category"><option value="">All categories</option>{options}</select></label><label>Visible canaries<select id="exposed"><option value="">All results</option>{adapter_options}</select></label><label class="check"><input type="checkbox" id="mismatch"> Differences only</label></div>
 {"".join(catalog)}<p id="empty" hidden>No matching cases.</p></section>
-<section><h2>Environment</h2><p class="env">{escape(report["platform"])}<br>{versions}</p></section>"""
+<section id="run-details"><h2>About this run</h2><!--run-metadata--><p class="env">{escape(report["platform"])}<br>{versions}</p></section>"""
     return page(
         "Runtime comparison" if "cohort" in report else "Redaction report",
         f"Python {report['python']}  /  {len(catalog)} cases  /  {len(results)} active adapters",

@@ -23,6 +23,11 @@ tasks:
       - '{{.UV_RUN}} ruff format --check .'
       - '{{.UV_RUN}} ty check'
 
+  hooks:
+    desc: Install the project pre-commit hook (requires gitleaks on PATH)
+    cmds:
+      - '{{.UV_RUN}} prek install'
+
   test:
     desc: Run library and benchmark tests
     cmds:
@@ -34,6 +39,11 @@ tasks:
     cmds:
       - '{{.UV_RUN}} hushbench --output "{{.REPORT_DIR}}" {{.CLI_ARGS}}'
       - echo "Report written to {{.REPORT_DIR}}/results.html"
+
+  bench:precision:
+    desc: Compare token fragments, public lookalikes and transport credentials
+    cmds:
+      - '{{.UV_RUN}} hushbench --corpus benchmark/supplemental-precision --output "{{.REPORT_DIR}}/precision"'
 
   bench:password:
     desc: Compare field-name and value-based masking on one password
@@ -68,6 +78,11 @@ tasks:
     desc: Replay the offline TOML and HTTP retry example
     cmds:
       - uv run --with-editable . --script examples/config_retry.py
+
+  demo:httpx:
+    desc: Verify a real HTTPX status error and both log destinations with an offline transport
+    cmds:
+      - uv run --with-editable . --script examples/httpx_failure.py
 
   demo:sign:
     desc: Generate a P-256 key and inspect a sanitized signing failure
