@@ -1,0 +1,19 @@
+.site-head { border-bottom: 1px solid var(--ink); font: 16px/1.5 var(--sans); }
+.site-bar { width: min(1180px, calc(100% - 64px)); margin: auto; min-height: 59px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.site-head a { color: var(--ink); text-decoration: none; }
+.site-head a:hover { color: var(--red); text-decoration: underline; }
+.site-brand { display: inline-flex; align-items: center; gap: 6px; font-size: 22px; letter-spacing: -.055em; font-weight: 750; }
+.site-brand img { width: 39px; height: 39px; }
+.site-head nav { display: flex; align-items: center; gap: 24px; }
+.site-head nav a { font: 600 14px/1.5 var(--sans); }
+.site-head nav [aria-current="page"] { text-decoration: underline; text-underline-offset: .3em; }
+.site-skip { position: absolute; left: 12px; top: -8rem; z-index: 5; padding: 4px 9px; color: var(--ink); background: var(--white); }
+.site-skip:focus { top: 8px; }
+.site-head a:focus-visible, .site-skip:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+@media (prefers-color-scheme: dark) { .site-brand img { background: var(--ink); } }
+@media (max-width: 600px) {
+  .site-bar { width: calc(100% - 28px); flex-wrap: wrap; gap: 7px; padding: 10px 0; }
+  .site-brand img { width: 33px; height: 33px; }
+  .site-head nav { width: 100%; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .site-head nav a { font-size: 13px; }
+}

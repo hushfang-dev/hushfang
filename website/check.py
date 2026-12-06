@@ -23,8 +23,52 @@ with ThreadingHTTPServer(
         page = browser.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
+        page.emulate_media(reduced_motion="reduce", color_scheme="dark")
+        page.goto(origin)
+        expect(page.locator(".redaction .mask")).to_be_visible()
+        expect(page.locator(".sample-token")).to_be_hidden()
+        expect(page.locator(".readings dt")).to_have_count(3)
+        main_nav = page.get_by_role("navigation", name="Main")
+
+        def nav_links():
+            families = page.evaluate("""async () => {
+                const fonts = await document.fonts.ready;
+                return [...fonts].filter(font => font.status === 'loaded').map(font => font.family);
+            }""")
+            assert {name.strip('"') for name in families} == {"IBM Plex Sans", "IBM Plex Mono"}
+            return main_nav.locator("a").evaluate_all(
+                "links => links.map(a => [a.textContent, a.href, a.offsetWidth, a.offsetHeight, getComputedStyle(a).color])"
+            )
+
+        for width in (390, 768, 1280):
+            page.set_viewport_size({"width": width, "height": 844})
+            page.goto(origin)
+            links = nav_links()
+            height = page.locator(".site-head").bounding_box()["height"]
+            for route in (
+                "docs/",
+                "httpx/",
+                "hushbench/",
+                "hushbench/http/",
+                "hushbench/precision/",
+            ):
+                page.goto(f"{origin}/{route}")
+                assert nav_links() == links
+                assert page.locator(".site-head").bounding_box()["height"] == height
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            expect(main_nav.get_by_role("link", name="Hushbench")).to_have_attribute(
+                "aria-current", "page"
+            )
+            page.get_by_role("link", name="Hushbench reports").click()
+            expect(page).to_have_url(origin + "/hushbench/")
+            page.get_by_role("navigation", name="Report sections").get_by_text("Cases").click()
+            expect(page).to_have_url(origin + "/hushbench/#cases")
         for route in ("hushbench", "hushbench/http", "hushbench/precision"):
             page.goto(f"{origin}/{route}/")
+            assert (
+                page.locator("body").evaluate("body => getComputedStyle(body).backgroundColor")
+                == "rgb(25, 23, 21)"
+            )
             expect(
                 page.get_by_role("navigation", name="Report sections").get_by_text("Raw JSON")
             ).to_have_count(0)
@@ -52,6 +96,27 @@ with ThreadingHTTPServer(
             expect(page.get_by_role("menu", name="Visible canaries")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.get_by_role("menuitemradio", name="stdlib", exact=True).click()
+        page.goto(origin + "/docs/")
+        page.set_viewport_size({"width": 390, "height": 844})
+        menu = page.locator(".guide-menu")
+        expect(menu.locator("nav")).to_be_hidden()
+        menu.get_by_text("Browse documentation").click()
+        guide_nav = page.get_by_role("navigation", name="Documentation guides")
+        expect(guide_nav.locator(".guide-group > p")).to_have_text(
+            ["Getting started", "Advanced usage", "In your project", "About Hushfang"]
+        )
+        project = guide_nav.locator(".guide-group").filter(has_text="In your project")
+        expect(project.get_by_role("link")).to_have_text(
+            ["Reveal boundaries with ast-grep", "Pull request quality gate"]
+        )
+        project.get_by_role("link", name="Pull request quality gate").click()
+        expect(page.get_by_role("heading", level=1)).to_have_text(
+            "A quality gate for secret handling"
+        )
+        page.set_viewport_size({"width": 1280, "height": 844})
+        expect(guide_nav.locator('[aria-current="page"]')).to_have_text("Pull request quality gate")
+        guide_nav.get_by_role("link", name="Reveal boundaries with ast-grep").click()
+        expect(page).to_have_url(origin + "/docs/reveal-policy/")
         page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=origin)
         page.goto(origin + "/docs/")
         for method, command in (
@@ -62,12 +127,23 @@ with ThreadingHTTPServer(
             page.get_by_role("tab", name=method, exact=True).click()
             panel = page.get_by_role("tabpanel", name=method, exact=True)
             expect(panel.locator("pre")).to_contain_text(command)
-            panel.get_by_role("button", name="Copy snippet").click()
+            copy = panel.get_by_role("button", name="Copy snippet")
+            expect(copy).to_have_text("")
+            copy.focus()
+            page.keyboard.press("Enter")
+            expect(copy).to_have_attribute("data-state", "copied")
             expect(panel.get_by_role("status")).to_have_text("Copied to clipboard.")
             assert (
                 page.evaluate("navigator.clipboard.readText()")
                 == panel.locator("pre").text_content()
             )
+        page.evaluate("""Object.defineProperty(navigator.clipboard, 'writeText', {
+            configurable: true, value: async () => { throw new Error('Clipboard unavailable'); }
+        })""")
+        copy.press("Enter")
+        expect(copy).to_have_attribute("data-state", "selected")
+        expect(panel.get_by_role("status")).to_have_text("Text selected. Use your copy shortcut.")
+        assert page.evaluate("getSelection().toString()") == panel.locator("pre").text_content()
         assert page.locator(".codehilite .kn").count() > 0
         page.get_by_role("link", name="field-only logging", exact=True).last.click()
         expect(page.get_by_role("heading", level=1)).to_have_text(

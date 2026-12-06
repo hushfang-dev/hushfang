@@ -9,6 +9,7 @@ import json
 import posixpath
 import re
 import shutil
+import sys
 from html import escape, unescape
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -18,18 +19,42 @@ from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import PythonLexer
 
+# Use the report renderer from this checkout, including when running as a standalone uv script.
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "benchmark"))
+from hushbench.report import html_report, site_header  # noqa: E402
+
 REPO = "https://github.com/yupasik/hushfang"
+GUIDE_GROUPS = {
+    "Getting started": (
+        ("README.md", "docs/", "Install and run"),
+        ("docs/field-masking.md", "docs/fields/", "Field-only logging"),
+        ("examples/httpx_failure.py", "httpx/", "An HTTPX failure"),
+    ),
+    "Advanced usage": (
+        ("docs/secret-handling.md", "docs/secrets/", "Secret types"),
+        ("docs/runtime-registry.md", "docs/registry/", "Runtime registry"),
+        ("benchmark/LATENCY.md", "docs/latency/", "Registry latency"),
+    ),
+    "In your project": (
+        (
+            "integrations/ast-grep/README.md",
+            "docs/reveal-policy/",
+            "Reveal boundaries with ast-grep",
+        ),
+        ("docs/project-quality-gate.md", "docs/quality-gate/", "Pull request quality gate"),
+    ),
+    "About Hushfang": (
+        ("docs/design-principles.md", "docs/design/", "Design principles"),
+        ("benchmark/SOURCES.md", "docs/data/", "Test data"),
+        ("docs/roadmap.md", "docs/roadmap/", "Roadmap"),
+    ),
+}
 DOCS = {
-    "README.md": ("docs/", "Getting started"),
-    "integrations/ast-grep/README.md": ("docs/reveal-policy/", "Enforce reveal boundaries"),
-    "docs/field-masking.md": ("docs/fields/", "Field-only logging"),
-    "docs/runtime-registry.md": ("docs/registry/", "Runtime registry"),
-    "docs/secret-handling.md": ("docs/secrets/", "Secret types"),
-    "docs/design-principles.md": ("docs/design/", "Design principles"),
-    "benchmark/LATENCY.md": ("docs/latency/", "Registry latency"),
-    "benchmark/SOURCES.md": ("docs/data/", "Test data"),
-    "docs/roadmap.md": ("docs/roadmap/", "Roadmap"),
+    source: (route, label)
+    for guides in GUIDE_GROUPS.values()
+    for source, route, label in guides
+    if source.endswith(".md")
 }
 URLS = {name: page for name, (page, _) in DOCS.items()} | {
     "examples/httpx_failure.py": "httpx/",
@@ -53,35 +78,35 @@ def page_html(page, title, content):
     def local(dest):
         return site_link(page, dest)
 
-    nav = "".join(
-        anchor(local(route), label, page.startswith(route))
-        for route, label in (
-            ("docs/", "Documentation"),
-            ("httpx/", "HTTPX example"),
-            ("hushbench/", "Hushbench"),
-        )
-    )
     brand = f'<a class="brand" href="{local("")}"><img src="{local("assets/snake.png")}" alt="">Hushfang</a>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf8f2">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <title>{escape(title)} · Hushfang</title><link rel="icon" href="{local("assets/snake.png")}">
-<link rel="stylesheet" href="{local("assets/style.css")}"><link rel="stylesheet" href="{local("assets/snippets.css")}">
+<link rel="stylesheet" href="{local("assets/fonts/plex.css")}"><link rel="stylesheet" href="{local("assets/theme.css")}"><link rel="stylesheet" href="{local("assets/style.css")}"><link rel="stylesheet" href="{local("assets/snippets.css")}">
+<link rel="stylesheet" href="{local("assets/navigation.css")}">
 <script defer src="{local("assets/tabs.js")}"></script><script defer src="{local("assets/snippets.js")}"></script></head><body>
-<a class="skip" href="#main">Skip to content</a><header class="top"><div class="wrap">{brand}
-<nav aria-label="Main">{nav}{anchor(REPO, "GitHub ↗")}</nav></div></header>
+{site_header(local(""), local("assets/snake.png"), page.partition("/")[0])}
 <main id="main" class="wrap">{content}</main><footer><div class="wrap">{brand}
 <nav aria-label="Project">{anchor("https://pypi.org/project/hushfang/", "PyPI")}{anchor(REPO, "Source on GitHub")}</nav></div></footer></body></html>'''
 
 
-def doc_html(page, source, heading, article):
-    side = "".join(
-        anchor(site_link(page, path), label, path == page) for path, label in DOCS.values()
-    )
+def doc_html(page, heading, article):
+    sections = []
+    current_group = ""
+    for group, guides in GUIDE_GROUPS.items():
+        links = "".join(
+            f"<li>{anchor(site_link(page, route), label, page == route)}</li>"
+            for _, route, label in guides
+        )
+        if any(route == page for _, route, _ in guides):
+            current_group = group
+        sections.append(f'<div class="guide-group"><p>{group}</p><ul>{links}</ul></div>')
     return page_html(
         page,
         heading,
-        f"""<div class="layout"><aside class="side"><p class="eyebrow">Documentation</p>
-{side}</aside><article class="article"><p class="eyebrow">{source}</p>{article}</article></div>""",
+        f"""<div class="layout"><aside class="side"><details class="guide-menu" open>
+<summary>Browse documentation</summary><nav aria-label="Documentation guides">{"".join(sections)}</nav>
+</details></aside><article class="article"><p class="eyebrow">Documentation / {current_group}</p>{article}</article></div>""",
     )
 
 
@@ -140,26 +165,39 @@ def installation(version):
 
 
 def home(report, http):
-    tokens = report["results"]["hushfang"]["totals"]
-    configs = len(report["results"])
+    totals = report["results"]["hushfang"]["totals"]
+    measures = (
+        ("Exact log lines", totals["exact"], totals["records"]),
+        ("Records with a visible secret", totals["observed_leaks"], totals["sensitive_records"]),
+        ("Public controls intact", totals["public_controls_intact"], totals["public_controls"]),
+    )
+    readings = "".join(
+        f"<div><dt>{label}</dt><dd>{count}<small> / {total}</small></dd></div>"
+        for label, count, total in measures
+    )
     return page_html(
         "",
         "Secret redaction for Python logs",
         f"""
-<section class="hero"><div><p class="eyebrow">Hushfang / Python logging</p>
-<h1>Secret redaction<br>for <em>Python logs.</em></h1>
-<p class="lead">Register a credential when your application loads it. Mask it when an SDK repeats it in a log, while keeping the request ID, status and traceback.</p>
-<div class="actions"><a class="button" href="docs/">Get started →</a><a class="arrow" href="hushbench/">Explore Hushbench ↗</a></div></div>
-<figure class="plate"><img src="assets/paper.jpg" width="680" height="453" alt="Folded continuous-feed paper with a red masking strip">
-<figcaption>request=r-17 &nbsp;status=403<br>Authorization: Bearer <b>***</b></figcaption></figure></section>
-<section class="feature"><div><p class="eyebrow">Hushbench / Runtime comparison</p><h2>What survives the log?</h2>
-<p>Inspect the original event, expected line and actual output from every configuration.</p>
-<div class="actions"><a class="arrow" href="hushbench/">Open the interactive report →</a></div></div>
-<div class="score"><div class="scoreline">{tokens["exact"]}<small>/ {tokens["records"]} exact lines</small></div>
-<p>Hushfang with default settings on the shared text corpus. {configs} configurations ran on the same inputs. The report links to the exact source used for this run.</p></div></section>
-<div class="resource-grid"><a href="docs/registry/"><h3>Runtime registry ↗</h3><p>Follow a secret from typed settings through a client to a text handler.</p></a>
-<a href="httpx/"><h3>An HTTPX 403 ↗</h3><p>See what remains in console and file output when a credential-bearing request fails.</p></a>
-<a href="hushbench/http/"><h3>URL and header cases ↗</h3><p>Compare userinfo, query and path tokens, Basic and Bearer headers across {len(http["corpus"])} events.</p></a></div>""",
+<section class="hero" aria-labelledby="home-title">
+<div><p class="eyebrow">Hushfang / Python logging</p>
+<h1 id="home-title">Keep the traceback.<br>Mask the credential.</h1>
+<p class="lead">When a client repeats an API key in a failed request, keep the status, request ID and traceback in the log. Hushfang masks the credential at the handler.</p>
+<div class="actions"><a class="button" href="docs/">Get started →</a><a class="arrow" href="httpx/">Follow an HTTPX failure</a></div></div>
+<figure class="plate"><img src="assets/paper.jpg" width="680" height="453" alt="">
+<figcaption><span class="caption-label">Example handler output</span>
+<samp>request=r-17 &nbsp;status=403<br>Authorization: Bearer <span class="redaction"><span aria-hidden="true" class="sample-token">demo-token</span><span class="mask">***</span></span></samp>
+</figcaption></figure></section>
+<section class="feature" aria-labelledby="results-title"><div class="section-heading"><div>
+<p class="eyebrow">Hushbench / Runtime comparison</p><h2 id="results-title">What survives the log?</h2></div>
+<a class="arrow" href="hushbench/">Explore the report →</a></div>
+<dl class="readings">{readings}</dl>
+<p class="measure-note">Default Hushfang settings · Shared text corpus · {len(report["results"])} configurations tested. Inspect the inputs, expected lines and actual output in the report.</p></section>
+<section class="reading-list" aria-labelledby="guides-title"><h2 id="guides-title">Field guides</h2>
+<a href="docs/fields/"><h3>Mask by field name</h3><p>Redact selected fields when the event still carries its structure.</p></a>
+<a href="docs/registry/"><h3>Follow a registered secret</h3><p>Trace a credential from settings to an SDK diagnostic.</p></a>
+<a href="docs/reveal-policy/"><h3>Set reveal boundaries with ast-grep</h3><p>Choose which Python modules can unwrap a credential.</p></a>
+<a href="hushbench/http/"><h3>Inspect URL and header cases</h3><p>Compare userinfo, tokens and headers across {len(http["corpus"])} HTTP events.</p></a></section>""",
     )
 
 
@@ -186,6 +224,8 @@ def main():
         ("benchmark/hushbench/snippets.js", "snippets.js"),
         ("benchmark/hushbench/snippets.css", "snippets.css"),
         ("website/style.css", "style.css"),
+        ("benchmark/hushbench/theme.css", "theme.css"),
+        ("benchmark/hushbench/navigation.css", "navigation.css"),
         ("benchmark/hushbench/hushfang-icon.png", "snake.png"),
         ("benchmark/hushbench/report-paper.jpg", "paper.jpg"),
         ("docs/registry-flow.svg", "registry-flow.svg"),
@@ -193,15 +233,22 @@ def main():
     ]:
         shutil.copyfile(ROOT / source, assets / name)
 
+    shutil.copytree(ROOT / "benchmark/hushbench/fonts", assets / "fonts", dirs_exist_ok=True)
+
     measured = {}
-    for subdir, page in [
-        ("", "hushbench/"),
-        ("http", "hushbench/http/"),
-        ("precision", "hushbench/precision/"),
+    for subdir, page, title in [
+        ("", "hushbench/", "Runtime comparison"),
+        ("http", "hushbench/http/", "URL and header cases"),
+        ("precision", "hushbench/precision/", "Masking precision"),
     ]:
         folder = args.reports / subdir
         measured[subdir] = json.loads((folder / "results.json").read_text())
-        report = (folder / "results.html").read_text()
+        report = html_report(
+            measured[subdir],
+            title=title,
+            site_root=site_link(page, ""),
+            font_stylesheet=site_link(page, "assets/fonts/plex.css"),
+        )
         metadata = (
             '<div class="run-links">'
             + anchor("results.json", "Raw JSON")
@@ -212,9 +259,6 @@ def main():
             + anchor(f"{REPO}/tree/{args.revision}", "Source at " + args.revision[:7])
             + f"<span>Hushfang {escape(measured[subdir]['versions']['hushfang'])}</span></div>"
         )
-        if "<!--run-metadata-->" not in report:
-            raise ValueError("Rebuild the benchmark report before building the site")
-        report = report.replace('href="https://hushfang.dev/"', f'href="{site_link(page, "")}"')
         write(page, report.replace("<!--run-metadata-->", metadata, 1))
         shutil.copyfile(folder / "results.json", dest / page / "results.json")
     write("", home(measured[""], measured["http"]))
@@ -252,7 +296,7 @@ def main():
                 "covers model fields, explicit disclosure and exception handling."
             )
         article = render_md(source, page, text, args.revision)
-        write(page, doc_html(page, "Hushfang / Guide", title, article))
+        write(page, doc_html(page, title, article))
 
     source = ROOT / "examples/httpx_failure.py"
     # Only publish the verified diagnostic lines. Full tracebacks include runner-local paths.
@@ -283,7 +327,7 @@ def main():
 <p>A handler or exporter that reads the exception directly needs its own redaction policy.</p>"""
     write(
         "httpx/",
-        doc_html("httpx/", "Hushfang / Field example", "An HTTPX status error", article),
+        doc_html("httpx/", "An HTTPX status error", article),
     )
     shutil.copyfile(source, dest / "httpx/httpx_failure.py")
 
