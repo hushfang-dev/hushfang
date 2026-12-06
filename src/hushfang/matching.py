@@ -11,23 +11,11 @@ from dataclasses import dataclass, field
 from html import escape
 from operator import itemgetter
 from typing import Literal
-from urllib.parse import parse_qsl, quote_from_bytes, unquote_to_bytes, urlsplit
+from urllib.parse import quote_from_bytes, unquote_to_bytes
 
-from pydantic import AnyUrl, Secret, SecretBytes, SecretStr
-
-from .crypto import (
-    Triple,
-    key_anchors,
-    key_encodings,
-    key_material,
-    key_spans,
-    phrase_spans,
-    phrase_triples,
-)
-from .types import SecretKey, SecretMnemonic, SecretSeed, _aliases, _Guarded
+from .crypto import Triple, key_anchors, key_spans, phrase_spans
 
 TokenMode = Literal["auto", "exact", "delimited"]
-SupportedSecret = SecretStr | SecretBytes | Secret[AnyUrl] | SecretKey
 
 _TOKEN = re.compile(r"[A-Za-z0-9_-]+")
 _BASIC = re.compile(
@@ -45,13 +33,10 @@ _QUOTED_ESCAPE = re.compile(
     r"""|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|\\x[0-9a-fA-F]{2}|\\['"\\/bfnrt]"""
 )
 _BYTES_ESCAPE = re.compile(r"""(?:\\x[0-9a-fA-F]{2})+|\\['"\\bfnrt]""")
-_SECRET_PARAMETER = re.compile(r"key|token|secret|pass|auth|sig", re.IGNORECASE)
-_URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.\-]*://", re.IGNORECASE)
 _MIN_FRAGMENT = 10
 _BASE64ISH = re.compile(r"[A-Za-z0-9+/_-]+={0,2}")
 _URL_DELIMITERS = re.compile(r"[/?#@:]")
 _MIN_PIECE = 6
-_MAX_INDEXED_ENVELOPE = 16384
 
 
 def _encoded(data: bytes) -> set[str]:
@@ -182,143 +167,6 @@ def _looks_like_token(text: str) -> bool:
         and any(c.isdigit() for c in text)
         and any(c.isalpha() for c in text)
     )
-
-
-def add_secret(secret: SupportedSecret, batch: Registration) -> None:
-    forms, passwords, tokens = batch.forms, batch.passwords, batch.tokens
-    if not isinstance(secret, (SecretStr, SecretBytes, Secret)):
-        raise TypeError("Expected a Pydantic secret wrapper")
-    if isinstance(secret, _Guarded):
-        forms.update(alias for alias in _aliases(secret) if alias)
-    value = secret.get_secret_value()
-    if isinstance(secret, SecretMnemonic):
-        phrases, han = phrase_triples(secret.get_secret_value())
-        batch.phrases.update(phrases)
-        batch.han |= han
-    if isinstance(secret, SecretKey):
-        # Generic suffix matching would classify the public half of an Ed25519 keypair as private.
-        tokens = set()
-        original = secret.get_secret_value()
-        raw = key_material(original)
-        if raw:
-            passwords.add(raw)
-            # A 64-byte keypair may include a public half. Learn the complete envelope
-            # and the private half, but only index private bytes for partial matching.
-            key_forms = key_encodings(raw) | _encoded(raw)
-            forms.update(key_forms)
-            if len(raw) == 64 and not isinstance(secret, SecretSeed):
-                passwords.add(raw[:32])
-                key_forms = key_encodings(raw[:32]) | _encoded(raw[:32])
-                forms.update(key_forms)
-            if len(raw) <= 256:
-                batch.key_forms.update(key_forms)
-            elif len(raw) <= _MAX_INDEXED_ENVELOPE:
-                # RSA keys and certificates bundles: index the Base64 body that PEM lines,
-                # JSON service-account files and truncated locals show in pieces.
-                batch.key_forms.add(base64.b64encode(raw).decode("ascii"))
-        if isinstance(original, str) and raw and len(raw) != 64 and len(original) <= 512:
-            batch.key_forms.add(original)
-    if isinstance(value, AnyUrl):
-        value = str(value)
-    if isinstance(value, bytes):
-        if not isinstance(secret, SecretKey):
-            try:
-                value.decode("utf-8")
-            except UnicodeDecodeError:
-                encodings = key_encodings(value)
-                forms.update(encodings)
-                if len(value) <= 256:
-                    batch.key_forms.update(encodings)
-        _add_bytes(value, forms, passwords, tokens)
-        return
-    if not isinstance(value, str):
-        raise TypeError("Register an explicit text or bytes representation for this secret")
-    _add_text(value, forms, passwords, tokens)
-    stripped = value.strip()
-    if stripped and stripped != value:
-        _add_text(stripped, forms, passwords, tokens)
-    for part in stripped.split():
-        if part != stripped and _looks_like_token(part):
-            _add_text(part, forms, passwords, tokens)
-    if not _URL_SCHEME.match(value):
-        if not any(char.isspace() for char in stripped):
-            forms.update(_delimited_pieces(stripped))
-        return
-    rest = value.partition("://")[2]
-    authority = re.split(r"[/#?]", rest, maxsplit=1)[0]
-    candidates: set[str] = set()
-    if "@" in authority:
-        candidates.add(authority.rpartition("@")[0])
-    elif ":" in authority and "@" in rest:
-        # A raw delimiter can split a malformed password across URL components.
-        candidates.add(rest.rpartition("@")[0])
-    # A second @ in a legal URL path, query or fragment is not part of userinfo.
-    # Recover an ambiguous database password only for the malformed forms drivers report.
-    scheme = value.partition(":")[0].lower()
-    prefix = rest.rpartition("@")[0]
-    if "@" in authority and len(prefix) > len(authority) and "?" not in prefix:
-        userinfo, _, endpoint = authority.rpartition("@")
-        delimiter = rest[len(authority)]
-        mongo_fragment = scheme in {"mongodb", "mongodb+srv"} and delimiter == "#"
-        # libpq URIs have no fragment, so a # after the authority is part of the password.
-        invalid_pg_host = scheme in {"postgres", "postgresql"} and (
-            delimiter == "#" or re.search(r"[^\w.:%\[\]-]", endpoint)
-        )
-        if ":" in userinfo and (mongo_fragment or invalid_pg_host):
-            candidates.add(prefix)
-    for candidate in candidates:
-        _add_userinfo(candidate, forms, passwords, tokens)
-        forms.update(_delimited_pieces(candidate.partition(":")[2]))
-    try:
-        url = urlsplit(value)
-        if not url.hostname:
-            return
-    except ValueError:
-        if "@" in rest:
-            candidate = rest.rpartition("@")[0]
-            _add_userinfo(candidate, forms, passwords, tokens)
-            forms.update(_delimited_pieces(candidate.partition(":")[2]))
-        url = urlsplit("https://example.invalid" + rest[len(authority) :])
-    for segment in url.path.split("/"):
-        decoded = unquote_to_bytes(segment)
-        if _looks_like_token(decoded.decode("ascii", "ignore")):
-            _add_bytes(decoded, forms, passwords, tokens)
-    for key, component in parse_qsl(url.query, errors="surrogateescape"):
-        if (
-            _SECRET_PARAMETER.search(key)
-            or (len(component) >= 16 and not any(c.isspace() for c in component))
-            or _looks_like_token(component)
-        ):
-            _add_bytes(
-                component.encode("utf-8", errors="surrogateescape"),
-                forms,
-                passwords,
-                tokens,
-            )
-
-
-def _add_userinfo(userinfo: str, forms: set[str], passwords: set[bytes], tokens: set[str]) -> None:
-    raw_user, _, raw_password = userinfo.partition(":")
-    user = unquote_to_bytes(raw_user)
-    password = unquote_to_bytes(raw_password)
-    _add_bytes(password or user, forms, passwords, tokens)
-    if password and _looks_like_token(user.decode("ascii", "ignore")):
-        _add_bytes(user, forms, passwords, tokens)
-    if raw_password:
-        forms.add(raw_password)
-    pair = user + b":" + password
-    for data in {
-        pair,
-        unquote_to_bytes(userinfo),
-        (raw_user + ":" + raw_password).encode("utf-8", errors="surrogatepass"),
-        userinfo.encode("utf-8", errors="surrogatepass"),
-    }:
-        forms.add(base64.b64encode(data).decode("ascii"))
-    try:
-        latin1 = pair.decode("utf-8").encode("latin-1")
-    except UnicodeError:
-        return
-    forms.add(base64.b64encode(latin1).decode("ascii"))
 
 
 def _has_prefix(values: tuple[str, ...], prefix: str) -> bool:

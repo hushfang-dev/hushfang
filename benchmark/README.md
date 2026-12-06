@@ -63,6 +63,10 @@ task bench:runtimes -- --corpus benchmark/hushbench/corpus/http.json --output hu
 
 The [HTTP fixtures](hushbench/corpus/http.json) contain five credential-bearing diagnostics and two public controls. They are part of the shared corpus.
 
+## Secret kinds
+
+The [kinds supplement](supplemental-kinds/kinds.json) declares each secret with its kind: a connection string, a bearer token or an identifier and secret pair. Six cases contain a credential in a spelling that only the kind predicts, such as the password alone from a libpq string or `user:password` in Base64. Two public controls keep the host, database, user and account identifier readable. Adapters without typed registration receive the whole declared value as one string. Run `task bench:kinds`. These fixtures are scored separately from the shared events. [Choosing a kind](../docs/secret-handling.md#choose-a-kind)
+
 ## Registry latency
 
 `task bench:latency` measures the incremental time spent inside the formatter with 1, 10, 100, 1,000, 10,000, 100,000 and 1,000,000 distinct values. This separate sweep runs one worker per registry size. It measures a clean line and a match, checks the output first, and reports registration time and peak worker RSS separately. For a quick local check, run `task bench:latency -- --sizes 1 1000`. The report opens at `hushbench-report/latency/results.html`. [Reference run and methodology](LATENCY.md) · [Machine-readable measurements](hushbench/latency-reference.json)

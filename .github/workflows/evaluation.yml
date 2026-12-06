@@ -73,6 +73,7 @@ jobs:
           compare --output "$RUNNER_TEMP/runtimes"
           compare --corpus benchmark/hushbench/corpus/http.json --output "$RUNNER_TEMP/runtimes/http"
           compare --corpus benchmark/supplemental-precision --output "$RUNNER_TEMP/runtimes/precision"
+          compare --corpus benchmark/supplemental-kinds --output "$RUNNER_TEMP/runtimes/kinds"
           head -n 16 "$RUNNER_TEMP/runtimes/results.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Exercise the published report layout
         run: |

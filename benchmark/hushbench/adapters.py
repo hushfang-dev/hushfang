@@ -7,9 +7,18 @@ from collections.abc import Callable, Sequence
 from loggingredactor import RedactingFilter
 from pydantic import SecretBytes, SecretStr
 
-from hushfang import RedactingFormatter, SecretKey, SecretMnemonic, SecretRegistry
+from hushfang import (
+    RedactingFormatter,
+    SecretCredentials,
+    SecretDSN,
+    SecretKey,
+    SecretMnemonic,
+    SecretRegistry,
+    SecretToken,
+)
 
-Input = str | bytes | SecretKey | SecretMnemonic
+Typed = SecretKey | SecretMnemonic | SecretDSN | SecretToken | SecretCredentials
+Input = str | bytes | Typed
 
 Render = Callable[[logging.LogRecord], str]
 
@@ -22,7 +31,8 @@ def plain(values: Sequence[Input], fmt: str) -> Render:
 
 
 def _raw(value: Input) -> str | bytes:
-    return value.get_secret_value() if isinstance(value, (SecretKey, SecretMnemonic)) else value
+    # Adapters without typed registration receive the same value as one plain string.
+    return value.get_secret_value() if isinstance(value, Typed) else value
 
 
 def _wrap(value: Input):

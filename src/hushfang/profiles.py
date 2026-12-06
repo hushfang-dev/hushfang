@@ -1,0 +1,383 @@
+"""Mask profiles: which spellings each kind of secret can take, decided at registration.
+
+The code that reads, receives or generates a credential knows its kind. A profile turns that
+knowledge into the set of representations to search for and the parts to leave visible, such
+as a database host or the public half of a key pair. Matching in log records stays generic.
+"""
+
+import base64
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from urllib.parse import parse_qsl, quote, unquote_to_bytes, urlsplit
+
+from pydantic import AnyUrl, Secret, SecretBytes, SecretStr
+
+from .crypto import key_encodings, key_material, phrase_triples
+from .matching import (
+    Registration,
+    _add_bytes,
+    _add_text,
+    _delimited_pieces,
+    _encoded,
+    _looks_like_token,
+)
+from .types import (
+    SecretCredentials,
+    SecretDSN,
+    SecretKey,
+    SecretMnemonic,
+    SecretSeed,
+    SecretToken,
+    _aliases,
+    _Guarded,
+)
+
+SupportedSecret = SecretStr | SecretBytes | Secret[AnyUrl] | SecretKey
+Step = Callable[[str | bytes, Registration], None]
+
+_SECRET_PARAMETER = re.compile(r"key|token|secret|pass|auth|sig", re.IGNORECASE)
+_URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.\-]*://", re.IGNORECASE)
+_JDBC = re.compile(r"^jdbc:(?=[a-z][a-z0-9+.\-]*:)", re.IGNORECASE)
+# A libpq property: `name = value`, separated by whitespace. A backslash quotes the next
+# character in both value forms, whitespace included, and a quoted value may also contain
+# spaces. Each attempt fails within a few characters, so scans stay linear.
+_LIBPQ_PROPERTY = re.compile(
+    r"(?<!\S)([A-Za-z_][\w.\-]*)\s*=\s*('(?:[^'\\]|\\[\s\S])*'|(?:[^\s\\]|\\[\s\S])*)"
+)
+_SECRET_PROPERTY = re.compile(
+    r"(?:password|passwd|pwd|pass|secret|token|accountkey|accesskey|secretkey"
+    r"|sharedaccesskey|sharedaccesssignature|apikey|clientsecret)$"
+)
+_USER_PROPERTY = frozenset({"user", "uid", "username", "userid"})
+_JWT = re.compile(r"[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}")
+_MIN_CASE_VARIANT = 16
+_MAX_INDEXED_ENVELOPE = 16384
+
+
+@dataclass(frozen=True, slots=True)
+class Profile:
+    """Steps that add spellings for one kind of secret.
+
+    `fragments` decides whether distinctive prefixes, suffixes and internal fragments of the
+    value can match a truncated spelling. Key material keeps fragments off, because a generic
+    fragment of a key pair could match its public half.
+    """
+
+    steps: tuple[Step, ...]
+    fragments: bool = True
+
+    def apply(self, value: str | bytes, batch: Registration) -> None:
+        target = batch if self.fragments else replace(batch, tokens=set())
+        for step in self.steps:
+            step(value, target)
+        batch.han |= target.han
+
+
+def _binary_envelopes(value: str | bytes, batch: Registration) -> None:
+    """Binary data that is not UTF-8 text can appear as a key dump."""
+    if not isinstance(value, bytes):
+        return
+    try:
+        value.decode("utf-8")
+    except UnicodeDecodeError:
+        encodings = key_encodings(value)
+        batch.forms.update(encodings)
+        if len(value) <= 256:
+            batch.key_forms.update(encodings)
+
+
+def _literal(value: str | bytes, batch: Registration) -> None:
+    """The value, its escapes and encodings, trimmed and split into token-like parts."""
+    if isinstance(value, bytes):
+        _add_bytes(value, batch.forms, batch.passwords, batch.tokens)
+        return
+    _add_text(value, batch.forms, batch.passwords, batch.tokens)
+    stripped = value.strip()
+    if stripped and stripped != value:
+        _add_text(stripped, batch.forms, batch.passwords, batch.tokens)
+    for part in stripped.split():
+        if part != stripped and _looks_like_token(part):
+            _add_text(part, batch.forms, batch.passwords, batch.tokens)
+    if not (_URL_SCHEME.match(value) or _JDBC.match(value)) and not any(
+        char.isspace() for char in stripped
+    ):
+        # A password used inside a URL reaches parser errors cut at a raw delimiter.
+        batch.forms.update(_delimited_pieces(stripped))
+
+
+def _url_parts(value: str | bytes, batch: Registration) -> None:
+    """Userinfo, token-like path segments and credential query parameters of a URL."""
+    if not isinstance(value, str) or not _URL_SCHEME.match(value):
+        return
+    forms, passwords, tokens = batch.forms, batch.passwords, batch.tokens
+    rest = value.partition("://")[2]
+    authority = re.split(r"[/#?]", rest, maxsplit=1)[0]
+    candidates: set[str] = set()
+    if "@" in authority:
+        candidates.add(authority.rpartition("@")[0])
+    elif ":" in authority and "@" in rest:
+        # A raw delimiter can split a malformed password across URL components.
+        candidates.add(rest.rpartition("@")[0])
+    # A second @ in a legal URL path, query or fragment is not part of userinfo.
+    # Recover an ambiguous database password only for the malformed forms drivers report.
+    scheme = value.partition(":")[0].lower()
+    prefix = rest.rpartition("@")[0]
+    if "@" in authority and len(prefix) > len(authority) and "?" not in prefix:
+        userinfo, _, endpoint = authority.rpartition("@")
+        delimiter = rest[len(authority)]
+        mongo_fragment = scheme in {"mongodb", "mongodb+srv"} and delimiter == "#"
+        # libpq URIs have no fragment, so a # after the authority is part of the password.
+        invalid_pg_host = scheme in {"postgres", "postgresql"} and (
+            delimiter == "#" or re.search(r"[^\w.:%\[\]-]", endpoint)
+        )
+        if ":" in userinfo and (mongo_fragment or invalid_pg_host):
+            candidates.add(prefix)
+    try:
+        url = urlsplit(value)
+    except ValueError:
+        if "@" in rest:
+            candidates.add(rest.rpartition("@")[0])
+        url = urlsplit("https://example.invalid" + rest[len(authority) :])
+    # Register userinfo before the host check: a malformed URL can still carry a password.
+    for candidate in candidates:
+        _add_userinfo(candidate, batch)
+        forms.update(_delimited_pieces(candidate.partition(":")[2]))
+    if not url.hostname:
+        return
+    for segment in url.path.split("/"):
+        decoded = unquote_to_bytes(segment)
+        if _looks_like_token(decoded.decode("ascii", "ignore")):
+            _add_bytes(decoded, forms, passwords, tokens)
+    for key, component in parse_qsl(url.query, errors="surrogateescape"):
+        if (
+            _SECRET_PARAMETER.search(key)
+            or (len(component) >= 16 and not any(c.isspace() for c in component))
+            or _looks_like_token(component)
+        ):
+            _add_bytes(
+                component.encode("utf-8", errors="surrogateescape"),
+                forms,
+                passwords,
+                tokens,
+            )
+
+
+def _add_userinfo(userinfo: str, batch: Registration) -> None:
+    forms, passwords, tokens = batch.forms, batch.passwords, batch.tokens
+    raw_user, _, raw_password = userinfo.partition(":")
+    user = unquote_to_bytes(raw_user)
+    password = unquote_to_bytes(raw_password)
+    _add_bytes(password or user, forms, passwords, tokens)
+    if password and _looks_like_token(user.decode("ascii", "ignore")):
+        _add_bytes(user, forms, passwords, tokens)
+    if raw_password:
+        forms.add(raw_password)
+    pair = user + b":" + password
+    for data in {
+        pair,
+        unquote_to_bytes(userinfo),
+        (raw_user + ":" + raw_password).encode("utf-8", errors="surrogatepass"),
+        userinfo.encode("utf-8", errors="surrogatepass"),
+    }:
+        forms.add(base64.b64encode(data).decode("ascii"))
+    try:
+        latin1 = pair.decode("utf-8").encode("latin-1")
+    except UnicodeError:
+        return
+    forms.add(base64.b64encode(latin1).decode("ascii"))
+
+
+def _phrase_runs(value: str | bytes, batch: Registration) -> None:
+    if isinstance(value, str):
+        phrases, han = phrase_triples(value)
+        batch.phrases.update(phrases)
+        batch.han |= han
+
+
+def _key_envelopes(value: str | bytes, batch: Registration, *, whole: bool = False) -> None:
+    """Parsed key bytes in every known encoding. A 64-byte key pair also indexes its private
+    half alone; with `whole`, every byte is private and only the full value is indexed."""
+    raw = key_material(value)
+    if raw:
+        batch.passwords.add(raw)
+        key_forms = key_encodings(raw) | _encoded(raw)
+        batch.forms.update(key_forms)
+        if len(raw) == 64 and not whole:
+            batch.passwords.add(raw[:32])
+            key_forms = key_encodings(raw[:32]) | _encoded(raw[:32])
+            batch.forms.update(key_forms)
+        if len(raw) <= 256:
+            batch.key_forms.update(key_forms)
+        elif len(raw) <= _MAX_INDEXED_ENVELOPE:
+            # RSA keys and certificate bundles: index the Base64 body that PEM lines,
+            # JSON service-account files and truncated locals show in pieces.
+            batch.key_forms.add(base64.b64encode(raw).decode("ascii"))
+    if isinstance(value, str) and raw and len(raw) != 64 and len(value) <= 512:
+        batch.key_forms.add(value)
+
+
+def _seed_envelopes(value: str | bytes, batch: Registration) -> None:
+    _key_envelopes(value, batch, whole=True)
+
+
+def _properties(value: str) -> list[tuple[str, str, str]]:
+    """Each property name with its value as written and as the client decodes it, in libpq or
+    semicolon-separated syntax.
+
+    ODBC, ADO.NET, Azure and JDBC strings separate properties with semicolons. A value can be
+    braced (`}}` escapes a brace) or quoted (a doubled quote escapes it) to contain one.
+    """
+    libpq = list(_LIBPQ_PROPERTY.finditer(value))
+    # A semicolon inside a quoted libpq value does not separate properties.
+    quoted = iter([m.span(2) for m in libpq if m[2].startswith("'")])
+    span = next(quoted, None)
+    for i, char in enumerate(value):
+        while span and span[1] <= i:
+            span = next(quoted, None)
+        if char == ";" and not (span and span[0] <= i):
+            break
+    else:
+        properties = []
+        for match in libpq:
+            name, raw = match.groups()
+            text = raw[1:-1] if raw.startswith("'") and raw.endswith("'") else raw
+            decoded = re.sub(r"\\([\s\S])", r"\1", text)
+            properties.append((name, raw, decoded))
+        return properties
+    segments, start, closing, previous = [], 0, "", ""
+    i = 0
+    while i < len(value):
+        char = value[i]
+        if closing:
+            if char == closing:
+                if value[i + 1 : i + 2] == closing:
+                    i += 2
+                    continue
+                closing = ""
+        elif previous == "=" and char in "{'\"":
+            closing = "}" if char == "{" else char
+        elif char == ";":
+            segments.append(value[start:i])
+            start = i + 1
+        if not char.isspace():
+            previous = char
+        i += 1
+    segments.append(value[start:])
+    return [
+        (name.strip(), raw.strip(), _unquote_property(raw.strip()))
+        for name, separator, raw in (segment.partition("=") for segment in segments)
+        if separator
+    ]
+
+
+def _unquote_property(raw: str) -> str:
+    if len(raw) >= 2 and raw[0] == "{" and raw[-1] == "}":
+        return raw[1:-1].replace("}}", "}")
+    if len(raw) >= 2 and raw[0] == raw[-1] == "'":
+        return re.sub(r"\\(.)", r"\1", raw[1:-1]).replace("''", "'")
+    if len(raw) >= 2 and raw[0] == raw[-1] == '"':
+        return raw[1:-1].replace('""', '"')
+    return raw
+
+
+def _connection_properties(value: str | bytes, batch: Registration) -> None:
+    """Credential properties of libpq, ODBC, ADO.NET and JDBC strings. Host, port, database
+    and user properties stay visible."""
+    if not isinstance(value, str):
+        return
+    if jdbc := _JDBC.match(value):
+        _url_parts(value[jdbc.end() :], batch)
+    properties = [
+        (re.sub(r"[\s_.\-]", "", name).lower(), raw, decoded)
+        for name, raw, decoded in _properties(value)
+    ]
+    user = next((decoded for name, _, decoded in properties if name in _USER_PROPERTY), "")
+    for name, raw, secret in properties:
+        if not secret or not _SECRET_PROPERTY.search(name):
+            continue
+        _literal(secret, batch)
+        # Keep the spelling inside quotes or braces, escapes included, as the string wrote it.
+        quoted = len(raw) >= 2 and raw[0] in "{'\""
+        batch.forms.update(f for f in (raw, raw[1:-1] if quoted else raw) if f and f != secret)
+        if user:
+            _joined_pair(user, secret, batch)
+
+
+def _token_variants(value: str | bytes, batch: Registration) -> None:
+    """A bearer token keeps its spelling but not always its case. A JWT shares its header with
+    every token from the same issuer, so only the claims and the signature identify it."""
+    if not isinstance(value, str):
+        return
+    for part in {value.strip(), *value.split()}:
+        if _JWT.fullmatch(part):
+            _, claims, signature = part.split(".")
+            # The whole JWT starts with a public header: never let a fragment match it.
+            batch.tokens.discard(part)
+            for segment in (claims + "." + signature, signature):
+                _add_text(segment, batch.forms, batch.passwords, batch.tokens)
+        elif len(part) >= _MIN_CASE_VARIANT and _looks_like_token(part):
+            batch.forms.update(v for v in (part.lower(), part.upper()) if v != part)
+
+
+def _joined_pair(identifier: str, secret: str, batch: Registration) -> None:
+    """`identifier:secret` as written, percent-encoded and in each encoding (HTTP Basic)."""
+    for pair in {
+        identifier + ":" + secret,
+        quote(identifier, safe="") + ":" + quote(secret, safe=""),
+    }:
+        encodings = {pair.encode("utf-8", errors="surrogatepass")}
+        try:
+            encodings.add(pair.encode("latin-1"))
+        except UnicodeError:
+            pass
+        for data in encodings:
+            batch.forms.update(_encoded(data))
+
+
+def _credential_pair(value: str | bytes, batch: Registration) -> None:
+    """Mask the secret half and the forms that join both halves. The identifier stays visible."""
+    if not isinstance(value, str):
+        return
+    identifier, _, secret = value.partition(":")
+    _literal(secret, batch)
+    _joined_pair(identifier, secret, batch)
+
+
+GENERIC = Profile((_binary_envelopes, _literal, _url_parts))
+MNEMONIC = Profile((_phrase_runs, _binary_envelopes, _literal, _url_parts))
+KEY = Profile((_key_envelopes, _literal, _url_parts), fragments=False)
+SEED = Profile((_seed_envelopes, _literal, _url_parts), fragments=False)
+DSN = Profile((_binary_envelopes, _literal, _url_parts, _connection_properties))
+TOKEN = Profile((_binary_envelopes, _literal, _url_parts, _token_variants))
+CREDENTIALS = Profile((_credential_pair,))
+
+# Looked up along the secret's method resolution order: the most specific kind wins.
+PROFILES: dict[type, Profile] = {
+    SecretSeed: SEED,
+    SecretKey: KEY,
+    SecretMnemonic: MNEMONIC,
+    SecretDSN: DSN,
+    SecretToken: TOKEN,
+    SecretCredentials: CREDENTIALS,
+}
+
+
+def profile_for(secret: object) -> Profile:
+    for cls in type(secret).__mro__:
+        if profile := PROFILES.get(cls):
+            return profile
+    return GENERIC
+
+
+def add_secret(secret: SupportedSecret, batch: Registration) -> None:
+    if not isinstance(secret, (SecretStr, SecretBytes, Secret)):
+        raise TypeError("Expected a Pydantic secret wrapper")
+    if isinstance(secret, _Guarded):
+        batch.forms.update(alias for alias in _aliases(secret) if alias)
+    value = secret.get_secret_value()
+    if isinstance(value, AnyUrl):
+        value = str(value)
+    if not isinstance(value, (str, bytes)):
+        raise TypeError("Register an explicit text or bytes representation for this secret")
+    profile_for(secret).apply(value, batch)
