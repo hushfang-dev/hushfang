@@ -37,13 +37,14 @@ _BASIC = re.compile(
 _ESCAPE = re.compile(r"%[0-9A-F]{2}")
 _URL_OCTETS = re.compile(r"(?:%[0-9a-fA-F]{2})+")
 _QUOTED = re.compile(
-    r'"(?:[^"\\\x00-\x1f]++|\\.)*+"'
+    r'(?:(?<!\w)b)?"(?:[^"\\\x00-\x1f]++|\\.)*+"'
     r"|(?<!\w)b?'(?:[^'\\\x00-\x1f]++|\\.)*+'"
 )
 _QUOTED_ESCAPE = re.compile(
     r"\\u[dD][89aAbB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}"
     r"""|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|\\x[0-9a-fA-F]{2}|\\['"\\/bfnrt]"""
 )
+_BYTES_ESCAPE = re.compile(r"""(?:\\x[0-9a-fA-F]{2})+|\\['"\\bfnrt]""")
 _SECRET_PARAMETER = re.compile(r"key|token|secret|pass|auth|sig", re.IGNORECASE)
 _URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.\-]*://", re.IGNORECASE)
 _MIN_FRAGMENT = 10
@@ -290,9 +291,14 @@ def _escaped_units(text: str) -> Iterator[tuple[int, int, str]]:
         )
     if "\\" in text:
         for quoted in _QUOTED.finditer(text):
-            for match in _QUOTED_ESCAPE.finditer(text, quoted.start() + 1, quoted.end() - 1):
+            is_bytes = text[quoted.start()] == "b"
+            escapes = _BYTES_ESCAPE if is_bytes else _QUOTED_ESCAPE
+            for match in escapes.finditer(text, quoted.start() + 1, quoted.end() - 1):
                 unit = match[0]
-                if unit[1] in ("x", "U"):
+                if is_bytes and unit[1] == "x":
+                    octets = bytes.fromhex(unit.replace("\\x", ""))
+                    decoded = octets.decode("utf-8", "surrogateescape")
+                elif unit[1] in ("x", "U"):
                     ordinal = int(unit[2:], 16)
                     if ordinal > 0x10FFFF:
                         continue

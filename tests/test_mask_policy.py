@@ -104,3 +104,24 @@ class MaskTests(unittest.TestCase):
                 msg = "can't retry %s"
                 record = logging.makeLogRecord({"msg": msg, "args": ({"tokens": [value]},)})
                 self.assertEqual(fmt.format(record), msg % {"tokens": [safe]})
+
+    def test_bytes_repr_uses_utf8_neighbors(self):
+        registry = SecretRegistry()
+        registry.register(SecretBytes(b"prod"))
+        formatter = RedactingFormatter(registry)
+        for value, expected in (
+            ("prod—", "***—"),
+            ("—prod—", "—***—"),
+            ("'prod—", "'***—"),
+            ("éprod", "éprod"),
+            ("prodλ", "prodλ"),
+            ("prod\u0301", "prod\u0301"),
+            (r"prod\xe2", r"***\xe2"),
+        ):
+            with self.subTest(value=value):
+                payload = {"token": value.encode()}
+                record = logging.makeLogRecord({"msg": "%s", "args": (payload,)})
+                self.assertEqual(formatter.format(record), str({"token": expected.encode()}))
+        # A text literal's hex escapes denote separate Unicode characters.
+        public = r"{'text':'prod\xe2\x80\x94'}"
+        self.assertEqual(registry.redact(public), public)
