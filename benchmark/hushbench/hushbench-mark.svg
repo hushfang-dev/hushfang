@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>Hushbench</title>
+  <style>
+    .ink { fill: #211e1b; }
+    .tab { fill: #ab3827; }
+    @media (prefers-color-scheme: dark) {
+      .ink { fill: #f1ede4; }
+      .tab { fill: #e56b55; }
+    }
+  </style>
+  <path class="ink" fill-rule="evenodd" d="M5 4h24l10 8v7l-6 5 8 6v6l-10 8H5V4Zm13 8v8h9l4-3v-3l-3-2H18Zm0 16v8h11l4-3v-2l-4-3H18ZM8 11v3h3v-3H8Zm0 11v3h3v-3H8Zm0 11v3h3v-3H8Z"/>
+  <path class="tab" d="M29 4v8h10Z"/>
+</svg>

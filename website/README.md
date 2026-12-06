@@ -1,6 +1,6 @@
 # Building hushfang.dev
 
-GitHub Pages serves the static site produced by the Hushfang website workflow. The publishing branch is `main`. Each build measures that checkout with the seven Hushbench configurations, runs the offline HTTPX example, and renders the Markdown guides. The live report links to the measured commit and raw JSON. The PyPI package follows its own release workflow.
+GitHub Pages serves the static site produced by the Hushfang website workflow. The publishing branch is `main`. Each build measures that checkout with the seven Hushbench configurations, runs the offline HTTPX example, and renders the Markdown guides. The Pages build renders the measured JSON with the same renderer used for standalone reports. Each report links to the measured commit and raw JSON. The PyPI package follows its own release workflow.
 
 To preview the site from the repository root:
 
@@ -14,3 +14,8 @@ python -m http.server --bind 127.0.0.1 --directory hushbench-report/site 8000
 ```
 
 Open http://127.0.0.1:8000. The same output can be served from the domain root or a GitHub project subdirectory.
+
+
+## Hushbench navigation and identity
+
+The shared header keeps the Hushfang home link and the same destinations on guides and reports. The B-shaped mark in a report masthead links to the Hushbench index. Its punched edge and folded corner echo the paper illustration. Report section links sit below the title. Standalone HTML embeds both marks and links back to the public site.
