@@ -35,3 +35,11 @@ for (const group of document.querySelectorAll('.install-tabs')) {
   group.prepend(list);
   select(0);
 }
+
+const guideMenu = document.querySelector('.guide-menu');
+if (guideMenu) {
+  const narrow = window.matchMedia('(max-width: 780px)');
+  const fitGuideMenu = () => { guideMenu.open = !narrow.matches; };
+  fitGuideMenu();
+  narrow.addEventListener('change', fitGuideMenu);
+}

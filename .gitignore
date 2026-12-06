@@ -6,3 +6,7 @@ dist/
 evaluation-report.json
 /hushbench-report/
 /.venv-matrix/
+*.py[co]
+.ruff_cache/
+.DS_Store
+/Hushfang.zip

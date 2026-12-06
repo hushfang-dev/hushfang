@@ -1,0 +1,49 @@
+/* The website and standalone reports share the same print palette. */
+:root {
+  --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --serif: Georgia, "Times New Roman", serif;
+  color-scheme: light dark;
+  --ink: #211e1b;
+  --muted: #5d5851;
+  --paper: #faf8f2;
+  --white: #fffefb;
+  --line: #d4cec3;
+  --faint: #eeebe3;
+  --red: #ab3827;
+  --track: #e2ddd3;
+  --field-line: #968f83;
+  --pre-rule: #b9b1a6;
+  --ok: #28523c;
+  --ok-bg: #e3ede4;
+  --bad: #842818;
+  --bad-bg: #f6dbd3;
+  --warn: #69480e;
+  --warn-bg: #f0e4c5;
+  --neutral: #45423d;
+  --neutral-bg: #e8e6de;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f1ede4;
+    --muted: #a9a297;
+    --paper: #191715;
+    --white: #23201e;
+    --line: #3b3732;
+    --faint: #2a2724;
+    --red: #e56b55;
+    --track: #37332e;
+    --field-line: #7f786d;
+    --pre-rule: #57514a;
+    --ok: #9fd0b3;
+    --ok-bg: #1d3327;
+    --bad: #f2a898;
+    --bad-bg: #4a211a;
+    --warn: #e6c680;
+    --warn-bg: #3e3010;
+    --neutral: #d2cdc3;
+    --neutral-bg: #35322e;
+  }
+  .brand img { background: var(--ink); }
+}
