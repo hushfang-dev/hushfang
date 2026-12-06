@@ -64,22 +64,32 @@ with ThreadingHTTPServer(
             page.get_by_role("navigation", name="Report sections").get_by_text("Cases").click()
             expect(page).to_have_url(origin + "/hushbench/#cases")
         page.goto(origin + "/docs/libraries/")
-        matrices = page.locator("h3 + .table-wrap")
-        expect(matrices).to_have_count(5)
-        for width in (320, 390, 1280):
+        tables = page.locator(".table-wrap").filter(has=page.get_by_role("table"))
+        expect(tables).to_have_count(8)
+        for width in (320, 390, 430, 820, 1280):
             page.set_viewport_size({"width": width, "height": 844})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            for matrix in matrices.all():
-                expect(matrix.get_by_role("columnheader")).to_have_count(3)
-                assert matrix.evaluate("el => el.scrollWidth <= el.clientWidth")
-                row = matrix.get_by_role("row").nth(1)
-                library = row.get_by_role("rowheader").bounding_box()
+            for table in tables.all():
+                expect(table.get_by_role("columnheader")).to_have_count(3)
+                assert table.evaluate("el => el.scrollWidth <= el.clientWidth")
+                row = table.get_by_role("row").nth(1)
+                label = row.get_by_role("rowheader").bounding_box()
                 result = row.get_by_role("cell").last.bounding_box()
-                if width < 600:
-                    assert result["y"] >= library["y"] + library["height"]
+                if width <= 430 or width == 820:
+                    assert result["y"] >= label["y"] + label["height"]
                 else:
-                    assert result["x"] >= library["x"] + library["width"]
-        expect(page.get_by_role("link", name="Test source · test_databases.py")).to_have_count(1)
+                    assert result["x"] >= label["x"] + label["width"]
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.get_by_text("Jump to a section", exact=True).click()
+        section_link = page.get_by_role("navigation", name="On this page").get_by_role(
+            "link", name="Databases", exact=True
+        )
+        assert section_link.bounding_box()["height"] >= 44
+        section_link.click()
+        expect(page).to_have_url(origin + "/docs/libraries/#databases")
+        expect(page.locator("#databases")).to_be_in_viewport()
+        source_link = page.get_by_role("link", name="Test source · test_databases.py")
+        assert source_link.bounding_box()["height"] >= 44
         for route in ("hushbench", "hushbench/http", "hushbench/precision"):
             page.goto(f"{origin}/{route}/")
             assert (

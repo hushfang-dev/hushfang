@@ -130,9 +130,12 @@ class CompatibilityTables(Treeprocessor):
     def run(self, root):
         for table in root.iter("table"):
             headers = table.findall("thead/tr/th")
-            if len(headers) != 3 or headers[0].text != "Library":
+            if not headers:
                 continue
-            table.set("class", "compatibility-table")
+            classes = "compatibility-table"
+            if headers[0].text == "Library":
+                classes += " library-matrix"
+            table.set("class", classes)
             table.set("role", "table")
             for group in table:
                 group.set("role", "rowgroup")
@@ -150,14 +153,24 @@ class CompatibilityTables(Treeprocessor):
 
 
 def render_md(source, page, text, revision):
+    compatibility = source == "docs/library-compatibility.md"
     renderer = markdown.Markdown(
         extensions=["fenced_code", "tables", "toc", "sane_lists", "codehilite"],
-        extension_configs={"codehilite": {"guess_lang": False}},
+        extension_configs={
+            "codehilite": {"guess_lang": False},
+            "toc": {"toc_depth": "2-3" if compatibility else "1-6"},
+        },
     )
 
-    if source == "docs/library-compatibility.md":
+    if compatibility:
         renderer.treeprocessors.register(CompatibilityTables(renderer), "compatibility-tables", 5)
     body = renderer.convert(text)
+    if compatibility:
+        contents = (
+            '<details class="guide-contents"><summary>Jump to a section</summary>'
+            f'<nav aria-label="On this page">{renderer.toc}</nav></details>'
+        )
+        body = body.replace("<h2 ", contents + "<h2 ", 1)
 
     def rewrite(match):
         attr, target = match.groups()
