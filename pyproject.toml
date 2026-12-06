@@ -15,6 +15,14 @@ dependencies = ["pydantic>=2.14,<3"]
 [project.optional-dependencies]
 structlog = ["structlog>=24.1"]
 loguru = ["loguru>=0.7"]
+sentry = ["sentry-sdk>=2.20"]
+opentelemetry = ["opentelemetry-sdk>=1.22"]
+elasticapm = ["elastic-apm>=6.20"]
+logfire = ["logfire>=6.0"]
+datadog = ["ddtrace>=3.10"]
+rollbar = ["rollbar>=1.0"]
+bugsnag = ["bugsnag>=4.7"]
+honeybadger = ["honeybadger>=1.0"]
 evaluation = ["pydantic==2.14.4", "logmask==0.1.5; python_version >= '3.12'", "loggingredactor==0.0.7"]
 
 [project.urls]
@@ -52,6 +60,15 @@ include = ["src", "benchmark/hushbench", "demo.py", "tests", "benchmark/tests", 
 members = ["benchmark"]
 
 [[tool.ty.overrides]]
-# Library compatibility tests import optional packages that the locked environment omits.
-include = ["tests/compat/**"]
+# Library compatibility tests and destination hooks import optional packages that the locked
+# environment omits.
+include = [
+    "tests/compat/**",
+    "src/hushfang/bugsnag.py",
+    "src/hushfang/datadog.py",
+    "src/hushfang/elasticapm.py",
+    "src/hushfang/logfire.py",
+    "src/hushfang/opentelemetry.py",
+    "src/hushfang/sentry.py",
+]
 rules = { import-not-found = "ignore" }
