@@ -256,6 +256,43 @@ nav a {
 .article th {
   background: var(--faint);
 }
+.table-wrap:has(> .compatibility-table) { margin-bottom: .55rem; }
+.compatibility-table { table-layout: fixed; }
+.compatibility-table thead th:first-child { width: 21%; }
+.compatibility-table thead th:nth-child(2) { width: 45%; }
+.article .compatibility-table tbody th {
+  background: transparent;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .compatibility-table, .compatibility-table tbody { display: block; }
+  .compatibility-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .compatibility-table tbody tr {
+    display: grid;
+    padding: .85rem 0;
+    gap: .5rem;
+    border-top: 1px solid var(--line);
+  }
+  .compatibility-table tbody tr:last-child { border-bottom: 1px solid var(--line); }
+  .article .compatibility-table tbody :is(th, td) {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .compatibility-table td::before {
+    content: attr(data-label) / "";
+    display: block;
+    font: 600 .75rem/1.5 var(--sans);
+    color: var(--muted);
+  }
+}
 .article img {
   display: block;
   margin: 18px auto;

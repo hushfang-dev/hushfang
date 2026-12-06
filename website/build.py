@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import markdown
+from markdown.treeprocessors import Treeprocessor
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import PythonLexer
@@ -123,12 +124,40 @@ def doc_html(page, heading, article):
     )
 
 
+class CompatibilityTables(Treeprocessor):
+    """Keep header associations when the matrix rows stack on narrow screens."""
+
+    def run(self, root):
+        for table in root.iter("table"):
+            headers = table.findall("thead/tr/th")
+            if len(headers) != 3 or headers[0].text != "Library":
+                continue
+            table.set("class", "compatibility-table")
+            table.set("role", "table")
+            for group in table:
+                group.set("role", "rowgroup")
+                for row in group:
+                    row.set("role", "row")
+                    for index, cell in enumerate(row):
+                        if group.tag == "thead":
+                            cell.attrib.update(scope="col", role="columnheader")
+                        elif index == 0:
+                            cell.tag = "th"
+                            cell.attrib.update(scope="row", role="rowheader")
+                        else:
+                            cell.set("role", "cell")
+                            cell.set("data-label", headers[index].text)
+
+
 def render_md(source, page, text, revision):
-    body = markdown.markdown(
-        text,
+    renderer = markdown.Markdown(
         extensions=["fenced_code", "tables", "toc", "sane_lists", "codehilite"],
         extension_configs={"codehilite": {"guess_lang": False}},
     )
+
+    if source == "docs/library-compatibility.md":
+        renderer.treeprocessors.register(CompatibilityTables(renderer), "compatibility-tables", 5)
+    body = renderer.convert(text)
 
     def rewrite(match):
         attr, target = match.groups()
@@ -149,7 +178,7 @@ def render_md(source, page, text, revision):
         return f'{attr}="{escape(destination, quote=True)}"'
 
     body = re.sub(r'\b(href|src)="([^"]*)"', rewrite, body)
-    return body.replace("<table>", '<div class="table-wrap"><table>').replace(
+    return re.sub(r"<table\b", '<div class="table-wrap"><table', body).replace(
         "</table>", "</table></div>"
     )
 

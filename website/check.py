@@ -63,6 +63,23 @@ with ThreadingHTTPServer(
             expect(page).to_have_url(origin + "/hushbench/")
             page.get_by_role("navigation", name="Report sections").get_by_text("Cases").click()
             expect(page).to_have_url(origin + "/hushbench/#cases")
+        page.goto(origin + "/docs/libraries/")
+        matrices = page.locator("h3 + .table-wrap")
+        expect(matrices).to_have_count(5)
+        for width in (320, 390, 1280):
+            page.set_viewport_size({"width": width, "height": 844})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            for matrix in matrices.all():
+                expect(matrix.get_by_role("columnheader")).to_have_count(3)
+                assert matrix.evaluate("el => el.scrollWidth <= el.clientWidth")
+                row = matrix.get_by_role("row").nth(1)
+                library = row.get_by_role("rowheader").bounding_box()
+                result = row.get_by_role("cell").last.bounding_box()
+                if width < 600:
+                    assert result["y"] >= library["y"] + library["height"]
+                else:
+                    assert result["x"] >= library["x"] + library["width"]
+        expect(page.get_by_role("link", name="Test source · test_databases.py")).to_have_count(1)
         for route in ("hushbench", "hushbench/http", "hushbench/precision"):
             page.goto(f"{origin}/{route}/")
             assert (
