@@ -252,10 +252,20 @@ def add_secret(secret: SupportedSecret, batch: Registration) -> None:
     elif ":" in authority and "@" in rest:
         # A raw delimiter can split a malformed password across URL components.
         candidates.add(rest.rpartition("@")[0])
-    first_at, last_at = rest.find("@"), rest.rfind("@")
-    if first_at < last_at and ":" in rest[:first_at] and "?" not in rest[:last_at]:
-        # An unescaped @ or # in the password: parsers disagree on where the host starts.
-        candidates.add(rest[:last_at])
+    # A second @ in a legal URL path, query or fragment is not part of userinfo.
+    # Recover an ambiguous database password only for the malformed forms drivers report.
+    scheme = value.partition(":")[0].lower()
+    prefix = rest.rpartition("@")[0]
+    if "@" in authority and len(prefix) > len(authority) and "?" not in prefix:
+        userinfo, _, endpoint = authority.rpartition("@")
+        delimiter = rest[len(authority)]
+        mongo_fragment = scheme in {"mongodb", "mongodb+srv"} and delimiter == "#"
+        # libpq URIs have no fragment, so a # after the authority is part of the password.
+        invalid_pg_host = scheme in {"postgres", "postgresql"} and (
+            delimiter == "#" or re.search(r"[^\w.:%\[\]-]", endpoint)
+        )
+        if ":" in userinfo and (mongo_fragment or invalid_pg_host):
+            candidates.add(prefix)
     for candidate in candidates:
         _add_userinfo(candidate, forms, passwords, tokens)
         forms.update(_delimited_pieces(candidate.partition(":")[2]))

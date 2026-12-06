@@ -119,6 +119,24 @@ class UnescapedUrlPasswords(unittest.TestCase):
         registry.register(SecretStr("Zr9!xK2/wq8Lm-Pf3"))
         self.assertEqual(registry.redact("port 'Zr9!xK2' is invalid"), "port '***' is invalid")
 
+    def test_at_in_url_path_preserves_the_public_hostname(self):
+        secret = "sample-only"
+        for scheme in ("https", "postgresql", "mongodb"):
+            for suffix in ("/releases@nightly", "/status?contact=ops@example.org"):
+                with self.subTest(scheme=scheme, suffix=suffix):
+                    registry = SecretRegistry()
+                    url = f"{scheme}://app:{secret}@eu-West7.example{suffix}"
+                    registry.register(SecretURL(url))
+                    diagnostic = f"host=eu-west7.example path={suffix} password={secret}"
+                    expected = f"host=eu-west7.example path={suffix} password=***"
+                    self.assertEqual(registry.redact(diagnostic), expected)
+
+    def test_hash_in_a_postgres_password_masks_every_parsed_piece(self):
+        registry = SecretRegistry()
+        registry.register(SecretURL("postgresql://app:Qx7@kL9#mPz2vW8@db/orders"))
+        message = "Engine(postgresql://app:***@kL9#mPz2vW8@db/orders)"
+        self.assertEqual(registry.redact(message), "Engine(postgresql://app:***@***@db/orders)")
+
     def test_public_parts_stay_visible(self):
         registry = SecretRegistry()
         registry.register(SecretURL("redis://:Zr9!xK2/wq8Lm-Pf3@cache.internal:6379/0"))
