@@ -57,6 +57,14 @@ class CorpusTests(unittest.TestCase):
         suite = Path(__file__).resolve().parents[1] / "supplemental-wallet"
         self.assertEqual({case.category for case in load_corpus(suite)}, {"wallet"})
 
+    def test_library_suite_loads_and_hushfang_matches_it(self):
+        suite = Path(__file__).resolve().parents[1] / "supplemental-libraries"
+        cases = load_corpus(suite)
+        self.assertEqual({case.category for case in cases}, {"libraries"})
+        self.assertTrue(any(not case.forbidden for case in cases), "keep a public control")
+        report = evaluate(1, 1, cases, ["hushfang"])
+        self.assertEqual(report["results"]["hushfang"]["totals"]["exact"], len(cases))
+
     def test_balanced_score_weights_categories_equally(self):
         corpus = load_corpus()
         report = evaluate(1, 1, corpus, ["stdlib"])

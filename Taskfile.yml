@@ -34,6 +34,11 @@ tasks:
       - '{{.UV_RUN}} python -m unittest discover -s tests'
       - '{{.UV_RUN}} python -m unittest discover -s benchmark/tests'
 
+  test:libraries:
+    desc: Run the library compatibility tests against pinned HTTP, database, cloud, broker and signing clients
+    cmds:
+      - '{{.UV_RUN}} --with-requirements tests/compat/requirements.txt python -m unittest discover -s tests -v'
+
   bench:
     desc: Compare adapters and write the HTML, Markdown and JSON reports
     cmds:
@@ -50,6 +55,12 @@ tasks:
     cmds:
       - '{{.UV_RUN}} hushbench --corpus benchmark/supplemental-wallet --output "{{.REPORT_DIR}}/wallet"'
       - echo "Report written to {{.REPORT_DIR}}/wallet/results.html"
+
+  bench:libraries:
+    desc: Compare adapters on output captured from popular client and signing libraries
+    cmds:
+      - '{{.UV_RUN}} hushbench --corpus benchmark/supplemental-libraries --output "{{.REPORT_DIR}}/libraries"'
+      - echo "Report written to {{.REPORT_DIR}}/libraries/results.html"
 
   bench:password:
     desc: Compare field-name and value-based masking on one password

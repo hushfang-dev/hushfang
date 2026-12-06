@@ -26,6 +26,7 @@ DOCS = {
     "docs/field-masking.md": ("docs/fields/", "Field-only logging"),
     "docs/runtime-registry.md": ("docs/registry/", "Runtime registry"),
     "docs/secret-handling.md": ("docs/secrets/", "Secret types"),
+    "docs/library-compatibility.md": ("docs/libraries/", "Library compatibility"),
     "docs/design-principles.md": ("docs/design/", "Design principles"),
     "benchmark/LATENCY.md": ("docs/latency/", "Registry latency"),
     "benchmark/SOURCES.md": ("docs/data/", "Test data"),

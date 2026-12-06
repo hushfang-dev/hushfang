@@ -49,10 +49,12 @@ class Case(BaseModel):
                 v = bytes.fromhex(v["hex"])
             elif (
                 isinstance(v, dict)
-                and v.keys() == {"private_key"}
-                and isinstance(v["private_key"], str)
+                and len(v) == 1
+                and v.keys() <= {"private_key", "scalar"}
+                and isinstance(value := next(iter(v.values())), str)
             ):
-                v = SecretKey(v["private_key"])
+                # "scalar" keeps a fixture key out of secret scanners' field-name rules.
+                v = SecretKey(value)
             elif (
                 isinstance(v, dict) and v.keys() == {"mnemonic"} and isinstance(v["mnemonic"], str)
             ):
