@@ -15,7 +15,7 @@ Hushfang 0.2.1 matched all 134 expected lines with the default registry. Before 
 | Interior fragment | `detail=dXhz7LK9qT4mR6sX` | `detail=***` |
 | Public substring collision | `deploy to ***uction` | `deploy to production` |
 
-All 18 public controls survived. A separate [precision suite](https://hushfang.dev/hushbench/precision/) contains five sensitive cases and seven public controls. The default matched 12/12; explicit delimited mode matched 8/12. Its four differences were public text. The [password matrix](#password-field) also exercises the formatter with no registry.
+All 18 public controls survived. A separate [precision suite](https://hushfang.dev/hushbench/precision/) contains eight sensitive cases and ten public controls, including short credentials next to JSON, Python and URL escapes. The default matched 18/18. Explicit delimited mode matched 14/18 and changed four public lines. The [password matrix](#password-field) also exercises the formatter with no registry.
 
 GitHub's runner recognizes XML escapes. Its behavior motivated a separate four-case XML and HTML suite with three credential renderings and a public control. Hushfang 0.1.0 matched one expected line, and 0.2.0 matched all four. The runner matched two, including the public control. This supplement stays outside the shared score. [Markup fixtures](supplemental/markup.json)
 

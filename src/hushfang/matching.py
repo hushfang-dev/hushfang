@@ -36,10 +36,13 @@ _BASIC = re.compile(
 )
 _ESCAPE = re.compile(r"%[0-9A-F]{2}")
 _URL_OCTETS = re.compile(r"(?:%[0-9a-fA-F]{2})+")
-_QUOTED = re.compile(r'"(?:[^"\\\x00-\x1f]++|\\.)*+"')
-_JSON_ESCAPE = re.compile(
+_QUOTED = re.compile(
+    r'"(?:[^"\\\x00-\x1f]++|\\.)*+"'
+    r"|(?<!\w)b?'(?:[^'\\\x00-\x1f]++|\\.)*+'"
+)
+_QUOTED_ESCAPE = re.compile(
     r"\\u[dD][89aAbB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}"
-    r'|\\u[0-9a-fA-F]{4}|\\["\\/bfnrt]'
+    r"""|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|\\x[0-9a-fA-F]{2}|\\['"\\/bfnrt]"""
 )
 _SECRET_PARAMETER = re.compile(r"key|token|secret|pass|auth|sig", re.IGNORECASE)
 _URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.\-]*://", re.IGNORECASE)
@@ -287,8 +290,18 @@ def _escaped_units(text: str) -> Iterator[tuple[int, int, str]]:
         )
     if "\\" in text:
         for quoted in _QUOTED.finditer(text):
-            for match in _JSON_ESCAPE.finditer(text, quoted.start() + 1, quoted.end() - 1):
-                yield match.start(), match.end(), json.loads('"' + match[0] + '"')
+            for match in _QUOTED_ESCAPE.finditer(text, quoted.start() + 1, quoted.end() - 1):
+                unit = match[0]
+                if unit[1] in ("x", "U"):
+                    ordinal = int(unit[2:], 16)
+                    if ordinal > 0x10FFFF:
+                        continue
+                    decoded = chr(ordinal)
+                elif unit == "\\'":
+                    decoded = "'"
+                else:
+                    decoded = json.loads('"' + unit + '"')
+                yield match.start(), match.end(), decoded
 
 
 def _word_neighbor(
@@ -304,7 +317,9 @@ def _word_neighbor(
     return _word_char(text[offset])
 
 
-def _short_word_spans(text: str, short: list[tuple[int, int]]) -> Iterator[tuple[int, int]]:
+def _short_word_spans(
+    text: str, short: list[tuple[int, int]], *, join: bool
+) -> Iterator[tuple[int, int]]:
     if not short:
         return
     units = sorted(_escaped_units(text)) if "%" in text or "\\" in text else []
@@ -317,7 +332,7 @@ def _short_word_spans(text: str, short: list[tuple[int, int]]) -> Iterator[tuple
             if i == 0 or units[i - 1][1] <= start:
                 literals.append((start, end))
         short = literals
-    for start, end in merged_spans(short):
+    for start, end in merged_spans(short) if join else short:
         if not units:
             if _bounded(text, start, end):
                 yield start, end
@@ -414,14 +429,11 @@ class Matcher:
         short = []
         for start, end in self._literal_spans(text):
             if mode != "exact" and end - start <= 4 and text[start:end].isalpha():
-                if mode == "auto":
-                    short.append((start, end))
-                    continue
-                if not _bounded(text, start, end):
-                    continue
+                short.append((start, end))
+                continue
             yield start, end
         # Two overlapping short credentials can cover an entire identifier together.
-        yield from _short_word_spans(text, short)
+        yield from _short_word_spans(text, short, join=mode == "auto")
         if self.prefixes:
             for token in _TOKEN.finditer(text):
                 value = token[0]

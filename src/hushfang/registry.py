@@ -132,7 +132,7 @@ class SecretRegistry:
             spans.extend((offsets[left], offsets[right]) for left, right in rendered)
         for raw in matcher.passwords:
             # Valid UTF-8 secrets are already matched in the text pass with word boundaries.
-            if self._mode == "auto":
+            if self._mode != "exact":
                 try:
                     decoded = raw.decode("utf-8")
                 except UnicodeDecodeError:

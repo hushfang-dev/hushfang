@@ -86,3 +86,21 @@ class MaskTests(unittest.TestCase):
         registry = SecretRegistry()
         registry.register(SecretStr("n"))
         self.assertEqual(registry.redact(r'{"value":"\nn"}'), r'{"value":"\n***"}')
+
+    def test_short_secret_in_python_container_repr(self):
+        registry = SecretRegistry()
+        registry.register(SecretStr("prod"))
+        fmt = RedactingFormatter(registry)
+        for value, safe in (
+            ("\nprod", "\n***"),
+            ("\0prod\t", "\0***\t"),
+            ("\u2003prod", "\u2003***"),
+            (b"\x01prod", b"\x01***"),
+            ("'\nprod", "'\n***"),
+            (r"\nprod", r"\nprod"),
+            ("\nproduction", "\nproduction"),
+        ):
+            with self.subTest(value=value):
+                msg = "can't retry %s"
+                record = logging.makeLogRecord({"msg": msg, "args": ({"tokens": [value]},)})
+                self.assertEqual(fmt.format(record), msg % {"tokens": [safe]})

@@ -138,8 +138,8 @@
       "secrets": [
         "zx78-12aK7M9qH4"
       ],
-      "msg": "route=\u00e912aK7M9qH4",
-      "expected": "route=\u00e912aK7M9qH4",
+      "msg": "route=é12aK7M9qH4",
+      "expected": "route=é12aK7M9qH4",
       "forbidden": []
     },
     {
@@ -155,6 +155,84 @@
       "forbidden": [
         "prod"
       ]
+    },
+    {
+      "id": "precision-json-escaped-delimiter",
+      "name": "Short credential after a JSON newline",
+      "purpose": "An SDK repeats a token on a second line of a JSON string.",
+      "scope": "supported",
+      "secrets": [
+        "prod"
+      ],
+      "msg": "{\"note\": \"\\nprod\"}",
+      "expected": "{\"note\": \"\\n***\"}",
+      "forbidden": [
+        "prod"
+      ]
+    },
+    {
+      "id": "precision-url-escaped-delimiter",
+      "name": "Short credential after an encoded URL slash",
+      "purpose": "The path separator is encoded in the client log.",
+      "scope": "supported",
+      "secrets": [
+        "prod"
+      ],
+      "msg": "path=%2Fprod",
+      "expected": "path=%2F***",
+      "forbidden": [
+        "prod"
+      ]
+    },
+    {
+      "id": "precision-repr-escaped-delimiter",
+      "name": "Short credential in a Python dictionary representation",
+      "purpose": "The logging formatter interpolates a dictionary containing a newline.",
+      "scope": "supported",
+      "secrets": [
+        "prod"
+      ],
+      "msg": "{'note': '\\nprod'}",
+      "expected": "{'note': '\\n***'}",
+      "forbidden": [
+        "prod"
+      ]
+    },
+    {
+      "id": "precision-json-literal-backslash",
+      "name": "Public JSON string with a literal backslash",
+      "purpose": "The decoded word starts with an ordinary n.",
+      "scope": "supported",
+      "secrets": [
+        "prod"
+      ],
+      "msg": "{\"note\": \"\\\\nprod\"}",
+      "expected": "{\"note\": \"\\\\nprod\"}",
+      "forbidden": []
+    },
+    {
+      "id": "precision-url-escaped-continuation",
+      "name": "Public word with a percent-encoded letter",
+      "purpose": "The decoded URL label spells production.",
+      "scope": "supported",
+      "secrets": [
+        "prod"
+      ],
+      "msg": "path=prod%75ction",
+      "expected": "path=prod%75ction",
+      "forbidden": []
+    },
+    {
+      "id": "precision-repr-public-continuation",
+      "name": "Public word in a Python list representation",
+      "purpose": "A newline precedes a complete deployment label.",
+      "scope": "supported",
+      "secrets": [
+        "prod"
+      ],
+      "msg": "['\\nproduction']",
+      "expected": "['\\nproduction']",
+      "forbidden": []
     }
   ]
 }
