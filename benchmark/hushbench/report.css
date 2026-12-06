@@ -19,8 +19,13 @@ a:hover { color: var(--red); }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 [hidden] { display: none !important; }
 
-.bench-brand { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; color: var(--ink); font: 720 25px/1 "Helvetica Neue", Arial, sans-serif; text-decoration: none; letter-spacing: -.055em; }
-.bench-brand img { width: 36px; height: 36px; }
+.bench-brand {
+  display: block;
+  width: clamp(216px, 21vw, 260px);
+  max-width: 100%;
+  margin-bottom: 18px;
+}
+.bench-brand img { display: block; width: 100%; height: auto; }
 .report-nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 22px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .report-nav span { color: var(--muted); font: .75rem var(--mono); }
 .report-nav a { font-size: .9rem; font-weight: 600; }

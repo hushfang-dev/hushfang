@@ -171,9 +171,9 @@ def page(
     art = b64encode(assets.joinpath("report-paper.jpg").read_bytes()).decode("ascii")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="{mark_url}"><title>{escape(title)} | Hushbench</title><style>{css}</style></head><body>
+<link rel="icon" type="image/svg+xml" href="{mark_url}#head"><title>{escape(title)} | Hushbench</title><style>{css}</style></head><body>
 {header}
-<main id="main" class="wrap"><div class="mast"><div><a class="bench-brand" href="{escape(site_root, quote=True)}hushbench/" aria-label="Hushbench reports"><img src="{mark_url}" width="36" height="36" alt="">Hushbench</a><h1>{escape(title)}</h1><p class="sub">{escape(subtitle)}</p></div><img class="art" src="data:image/jpeg;base64,{art}" alt=""></div>{sections}{body}</main>
+<main id="main" class="wrap"><div class="mast"><div><a class="bench-brand" href="{escape(site_root, quote=True)}hushbench/" aria-label="Hushbench reports"><img src="{mark_url}" width="1265" height="374" alt="Hushbench"></a><h1>{escape(title)}</h1><p class="sub">{escape(subtitle)}</p></div><img class="art" src="data:image/jpeg;base64,{art}" alt=""></div>{sections}{body}</main>
 <footer class="wrap">Hushbench &nbsp; / &nbsp; Synthetic log redaction tests</footer><script>{js}</script></body></html>"""
 
 

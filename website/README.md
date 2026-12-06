@@ -18,4 +18,4 @@ Open http://127.0.0.1:8000. The same output can be served from the domain root o
 
 ## Hushbench navigation and identity
 
-The shared header keeps the Hushfang home link and the same destinations on guides and reports. The B-shaped mark in a report masthead links to the Hushbench index. Its punched edge and folded corner echo the paper illustration. Report section links sit below the title. Standalone HTML embeds both marks and links back to the public site.
+The shared header keeps the Hushfang home link and the same destinations on guides and reports. The Hushbench wordmark in the report masthead links to the benchmark index. The snake swallows a credential, and seven peaks along its back form a chart. The favicon uses the head from the same artwork. Report section links sit below the title. Standalone HTML embeds both marks and links back to the public site.
