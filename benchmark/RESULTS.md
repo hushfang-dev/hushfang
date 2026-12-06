@@ -204,4 +204,4 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 | logmask | 3.65 | 26.62 | 119.95 |
 | loggingredactor | 6.74 | 8.08 | 12.85 |
 
-The [registry latency study](https://github.com/yupasik/hushfang/blob/codex/hushfang-0.2.0/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.
+The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.
