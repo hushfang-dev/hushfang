@@ -9,6 +9,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from html import escape
+from operator import itemgetter
 from typing import Literal
 from urllib.parse import parse_qsl, quote_from_bytes, unquote_to_bytes, urlsplit
 
@@ -30,9 +31,16 @@ SupportedSecret = SecretStr | SecretBytes | Secret[AnyUrl] | SecretKey
 
 _TOKEN = re.compile(r"[A-Za-z0-9_-]+")
 _BASIC = re.compile(
-    r"(?<![\w-])Basic[ \t]+([A-Za-z0-9+/]+={0,2})(?![\w+/=_-])", re.ASCII | re.IGNORECASE
+    r"(?<![\w-])Basic[ \t]+([A-Za-z0-9+/]+={0,2})(?![\w+/=_-])",
+    re.ASCII | re.IGNORECASE,
 )
 _ESCAPE = re.compile(r"%[0-9A-F]{2}")
+_URL_OCTETS = re.compile(r"(?:%[0-9a-fA-F]{2})+")
+_QUOTED = re.compile(r'"(?:[^"\\\x00-\x1f]++|\\.)*+"')
+_JSON_ESCAPE = re.compile(
+    r"\\u[dD][89aAbB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}"
+    r'|\\u[0-9a-fA-F]{4}|\\["\\/bfnrt]'
+)
 _SECRET_PARAMETER = re.compile(r"key|token|secret|pass|auth|sig", re.IGNORECASE)
 _URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.\-]*://", re.IGNORECASE)
 _MIN_FRAGMENT = 10
@@ -211,7 +219,10 @@ def add_secret(secret: SupportedSecret, batch: Registration) -> None:
             or _looks_like_token(component)
         ):
             _add_bytes(
-                component.encode("utf-8", errors="surrogateescape"), forms, passwords, tokens
+                component.encode("utf-8", errors="surrogateescape"),
+                forms,
+                passwords,
+                tokens,
             )
 
 
@@ -265,6 +276,55 @@ def _bounded(text: str, start: int, end: int) -> bool:
     return (not start or not _word_char(text[start - 1])) and (
         end == len(text) or not _word_char(text[end])
     )
+
+
+def _escaped_units(text: str) -> Iterator[tuple[int, int, str]]:
+    for match in _URL_OCTETS.finditer(text):
+        yield (
+            match.start(),
+            match.end(),
+            unquote_to_bytes(match[0]).decode("utf-8", "surrogateescape"),
+        )
+    if "\\" in text:
+        for quoted in _QUOTED.finditer(text):
+            for match in _JSON_ESCAPE.finditer(text, quoted.start() + 1, quoted.end() - 1):
+                yield match.start(), match.end(), json.loads('"' + match[0] + '"')
+
+
+def _word_neighbor(
+    text: str, offset: int, *, left: bool, units: list[tuple[int, int, str]]
+) -> bool:
+    if offset < 0 or offset >= len(text):
+        return False
+    i = bisect_right(units, offset, key=itemgetter(0)) - 1
+    if i >= 0:
+        _, end, decoded = units[i]
+        if offset < end:
+            return _word_char(decoded[-1] if left else decoded[0])
+    return _word_char(text[offset])
+
+
+def _short_word_spans(text: str, short: list[tuple[int, int]]) -> Iterator[tuple[int, int]]:
+    if not short:
+        return
+    units = sorted(_escaped_units(text)) if "%" in text or "\\" in text else []
+    if units:
+        # Escape syntax can contain a registered letter (e.g. n in a JSON newline).
+        # Exclude it before joining adjacent literal credentials.
+        literals = []
+        for start, end in short:
+            i = bisect_left(units, end, key=itemgetter(0))
+            if i == 0 or units[i - 1][1] <= start:
+                literals.append((start, end))
+        short = literals
+    for start, end in merged_spans(short):
+        if not units:
+            if _bounded(text, start, end):
+                yield start, end
+        elif not _word_neighbor(text, start - 1, left=True, units=units) and not _word_neighbor(
+            text, end, left=False, units=units
+        ):
+            yield start, end
 
 
 def _cut_word(values: tuple[str, ...], prefix: str) -> bool:
@@ -361,9 +421,7 @@ class Matcher:
                     continue
             yield start, end
         # Two overlapping short credentials can cover an entire identifier together.
-        for start, end in merged_spans(short):
-            if _bounded(text, start, end):
-                yield start, end
+        yield from _short_word_spans(text, short)
         if self.prefixes:
             for token in _TOKEN.finditer(text):
                 value = token[0]

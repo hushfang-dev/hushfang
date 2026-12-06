@@ -25,13 +25,16 @@ class MaskTests(unittest.TestCase):
         self.assertEqual(json.loads(fmt.format(record)), expected)
         alternate = RedactingFormatter(registry, mask_extra={"password"}, mask="")
         self.assertEqual(
-            json.loads(alternate.format(record)), {**expected, "password": "", "ctx": [""]}
+            json.loads(alternate.format(record)),
+            {**expected, "password": "", "ctx": [""]},
         )
 
     def test_name_only_retains_no_registry_or_values(self):
         with patch.object(SecretRegistry, "__init__", side_effect=AssertionError):
             fmt = RedactingFormatter(
-                fmt="%(message)s | %(password)s", mask_extra={"password"}, mask="<hidden>"
+                fmt="%(message)s | %(password)s",
+                mask_extra={"password"},
+                mask="<hidden>",
             )
             payload = {"password": "synthetic-only", "attempt": 2}
             for msg, expected in (
@@ -40,7 +43,11 @@ class MaskTests(unittest.TestCase):
                 ("rejected synthetic-only", "rejected synthetic-only"),
             ):
                 record = logging.makeLogRecord(
-                    {"msg": msg, "args": (payload,) if "%s" in msg else (), "password": "other"}
+                    {
+                        "msg": msg,
+                        "args": (payload,) if "%s" in msg else (),
+                        "password": "other",
+                    }
                 )
                 self.assertEqual(fmt.format(record), expected + " | <hidden>")
             self.assertEqual(payload["password"], "synthetic-only")
@@ -51,8 +58,31 @@ class MaskTests(unittest.TestCase):
             registry.register(SecretStr("prod"))
             self.assertEqual(registry.redact("production prod"), expected)
             self.assertEqual(
-                registry.redact_bytes(b"production prod\xff"), expected.encode() + b"\xff"
+                registry.redact_bytes(b"production prod\xff"),
+                expected.encode() + b"\xff",
             )
         registry = SecretRegistry()
         registry.register(SecretStr("7391"))
         self.assertEqual(registry.redact("job7391west"), "job***west")
+
+    def test_short_secret_at_serialized_word_boundaries(self):
+        registry = SecretRegistry()
+        registry.register(SecretStr("prod"))
+        for text, expected in (
+            (r'{"token":"\nprod"}', r'{"token":"\n***"}'),
+            (r'{"token":"\u002fprod\t"}', r'{"token":"\u002f***\t"}'),
+            ("path=%2Fprod%2f", "path=%2F***%2f"),
+            ("path=%e2%80%94prod", "path=%e2%80%94***"),
+            ("path=%61prod prod%75ction", "path=%61prod prod%75ction"),
+            (r'{"public":"prod\u0075ction"}', r'{"public":"prod\u0075ction"}'),
+            (r'{"public":"\\nprod"}', r'{"public":"\\nprod"}'),
+            (r"public=C:\nprod", r"public=C:\nprod"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(registry.redact(text), expected)
+                self.assertEqual(registry.redact_bytes(text.encode()), expected.encode())
+
+    def test_short_secret_does_not_split_an_escape(self):
+        registry = SecretRegistry()
+        registry.register(SecretStr("n"))
+        self.assertEqual(registry.redact(r'{"value":"\nn"}'), r'{"value":"\n***"}')
