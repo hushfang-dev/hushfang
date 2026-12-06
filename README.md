@@ -24,6 +24,8 @@ To install it with pip in your active environment, run
 python -m pip install hushfang
 ```
 
+The structlog and loguru integrations ship in the same package and import nothing extra. The `hushfang[structlog]` and `hushfang[loguru]` extras only pin a tested version of each library. [Logging libraries](#logging-libraries)
+
 Keep each secret wrapped until an integration consumes its raw value. [Copy the ast-grep policy into your project](https://hushfang.dev/docs/reveal-policy/) to flag disclosure outside your chosen Python modules.
 
 ## Mask by field name
@@ -114,6 +116,30 @@ The registry can recognize only what its matching rules cover. For example, an u
 - Pass `mask_extra={"password"}` to the formatter to replace that top-level log-record field even if its value is unknown. The same rule applies to nested mapping keys in messages, arguments and extras. In this checkout it also masks matching members inside complete JSON objects in the rendered line. It preserves the spelling, order and spacing of other members. Field names are case-sensitive. Malformed JSON has no field-level guarantee; registered-value masking still applies to rendered text.
 - Install the formatter on each text handler that needs masking. Direct writes, separate telemetry exporters, validation failures before registration and logs emitted before registration are outside its coverage. A formatting failure emits a fixed diagnostic so the logging error path cannot echo the bad arguments.
 
+### Logging libraries
+
+The same registry protects the final line of other logging stacks. Each integration masks text after the library has rendered the message, its fields and any traceback.
+
+```python
+# Any stdlib formatter, for example python-json-logger
+handler.setFormatter(RedactingFormatter.wrap(registry, JsonFormatter(), mask_extra={"password"}))
+
+# structlog: last processor, after the renderer
+from hushfang.structlog import RedactingProcessor
+
+structlog.configure(
+    processors=[..., structlog.processors.JSONRenderer(), RedactingProcessor(registry)]
+)
+
+# loguru: wrap the sink and remove the default stderr handler
+from hushfang.loguru import RedactingSink
+
+logger.remove()
+logger.add(RedactingSink(registry, sys.stderr), serialize=True)
+```
+
+[Integration guide, placement rules and limits](https://github.com/yupasik/hushfang/blob/main/docs/integrations.md)
+
 ### Credentials in URLs and HTTP headers
 
 A failed request can repeat a credential in the client log, an authorization header and the exception message. Register the private URL components and header tokens before constructing the request. Register the username too when it is confidential. Install the formatter on every text handler receiving application or client records.
@@ -146,7 +172,9 @@ The CI artifact includes a second report from **1,630 public cryptographic test 
 
 ### How does Hushfang compare?
 
-On the same 134 text-registration cases, the 0.2.1 default and delimited policy both produced 134 exact lines. Published 0.2.0 produced 129 and 133 respectively. The 0.2.1 default handles the unregistered password in serialized JSON and the three credential fragment cases. All 18 public controls survived. The corpus includes 78 wallet cases. [Current comparison](https://hushfang.dev/hushbench/) · [Published 0.2.0 snapshot](https://github.com/yupasik/hushfang/blob/v0.2.0/benchmark/RUNTIMES.md)
+The Hushfang maintainer writes Hushbench, so read it as evidence of behavior on Hushfang's own contract rather than as an independent ranking. Earlier versions of the default corpus were 56% wallet cases that only a typed key or recovery phrase can match. Those 78 cases now form a separate opt-in suite (`task bench:wallet`). The default corpus covers 12 categories, including structured payloads, values an SDK read without registering them, and cases where competitors do better.
+
+On the 82 shared text-registration cases, both Hushfang policies produced 76 exact lines (85.4% averaged per category). Logmask produced 44 (48.7%), the GitHub Actions runner 40 (48.5%), loggingredactor 38 (44.6%) and the Airflow filter 32 (37.2%). Hushfang failed all six exploratory cases: three credentials an SDK read from the environment, header names in lowercase or in a list of pairs, and a credential the client lowercased. Logmask was the only configuration to mask the lowercased credential, and it also changed the paired public catalog slug. In this run the Airflow filter and loggingredactor formatted a record faster than Hushfang with 1, 32 and 128 registered values, and logmask was faster with one. [Runtime comparison and methodology](https://github.com/yupasik/hushfang/blob/main/benchmark/RUNTIMES.md) · [Current comparison](https://hushfang.dev/hushbench/)
 
 ## How much latency does Hushfang add?
 
@@ -156,7 +184,7 @@ The test formatted a 66-byte record without I/O, using the default exact policy.
 
 ## Development roadmap
 
-The next experiments measure rotation and memory costs, test credentials across queue boundaries, and follow structured events into structlog and telemetry exporters. Each milestone has a paired public control and a destination-level acceptance test. [Research and roadmap](https://hushfang.dev/docs/roadmap/)
+The next experiments measure rotation and memory costs, test credentials across queue boundaries, and follow structured events into telemetry exporters. Each milestone has a paired public control and a destination-level acceptance test. [Research and roadmap](https://hushfang.dev/docs/roadmap/)
 
 ## Packaging
 
@@ -172,3 +200,7 @@ An unsuccessful model validation can include the original input before a secret 
 Install uv and Gitleaks, run `task setup`, then `task hooks`. The staged hook runs Gitleaks, Ruff, ty and Bandit. Run `uv run --locked prek run --all-files` to check the whole checkout.
 
 Every pull request runs the required **Quality gate**. It checks the Git history for secrets, scans the uv lockfile for high and critical vulnerabilities with Trivy, installs the wheel and source distribution in isolation, exercises the consumer ast-grep rule, and tests the library on Python 3.11–3.15. Chromium exercises the report navigation and filters. Hushbench compares whole log lines, including public fields, against the expected output. [CI workflow](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
+
+## License
+
+Hushfang and Hushbench are released under the [MIT License](LICENSE). Test vectors in `benchmark/licenses` keep their original licenses.

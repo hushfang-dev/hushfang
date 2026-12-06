@@ -38,7 +38,7 @@ with ThreadingHTTPServer(
         page.keyboard.press("ArrowDown")
         page.keyboard.press("End")
         page.keyboard.press("Enter")
-        expect(page.locator("#category-trigger")).to_contain_text("wallet")
+        expect(page.locator("#category-trigger")).to_contain_text("unregistered")
         page.locator("#exposed-trigger").click()
         page.keyboard.press("Escape")
         expect(page.locator("#exposed-trigger")).to_be_focused()

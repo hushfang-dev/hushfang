@@ -15,10 +15,10 @@ regexes = [
 ]
 
 [[rules.allowlists]]
-description = "Exact public benchmark examples in benchmark/hushbench/corpus/wallet.json"
+description = "Exact public benchmark examples in the wallet suite, before and after it left the default corpus"
 condition = "AND"
 regexTarget = "line"
-paths = ["^benchmark/hushbench/corpus/wallet\\.json$"]
+paths = ["^benchmark/(hushbench/corpus|supplemental-wallet)/wallet\\.json$"]
 regexes = [
   "^\\s*\"private_key\": \"4y1PDEYZmvBvM3YLgjmpcPy5x5SNpTmsfaw5dmuu4a4aYfzTEACxtzpAd1LiMGAoFffJJfExjHGY1gHBKFxh21nT\"\\s*$",
   "^\\s*\"private_key\": \"5K3i8S7yKk74NxwVj4nAQUqEJaLZxnfPKb5J26DxKiSqLFBoSFy\"\\s*$",
@@ -43,7 +43,7 @@ regexes = [
 description = "Exact public benchmark examples in benchmark/supplemental-http/http.json"
 condition = "AND"
 regexTarget = "line"
-paths = ["^benchmark/supplemental-http/http\\.json$"]
+paths = ["^benchmark/(supplemental-http|hushbench/corpus)/http\\.json$"]
 regexes = [
   "^\\s*\"msg\": \"GET https://api\\.example\\.invalid/files\\?access_token=cedar%2F47%2Bmint&page=2&access_token=cedar%2F47%2Bmint\",\\s*$",
 ]

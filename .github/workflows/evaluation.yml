@@ -49,13 +49,9 @@ jobs:
               python -m hushbench.runtime_comparison --cache "$RUNNER_TEMP/cache" "$@"
           }
           compare --output "$RUNNER_TEMP/runtimes"
-          compare --corpus benchmark/supplemental --output "$RUNNER_TEMP/runtimes/markup"
-          compare --corpus benchmark/supplemental-http --output "$RUNNER_TEMP/runtimes/http"
+          compare --corpus benchmark/hushbench/corpus/http.json --output "$RUNNER_TEMP/runtimes/http"
           compare --corpus benchmark/supplemental-precision --output "$RUNNER_TEMP/runtimes/precision"
-          compare --corpus benchmark/supplemental-casefold --output "$RUNNER_TEMP/runtimes/casefold"
           head -n 16 "$RUNNER_TEMP/runtimes/results.md" >> "$GITHUB_STEP_SUMMARY"
-          printf '\n### XML and HTML fixtures\n\n' >> "$GITHUB_STEP_SUMMARY"
-          sed -n '6,14p' "$RUNNER_TEMP/runtimes/markup/results.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Exercise the published report layout
         run: |
           uv run --with-editable . --script examples/httpx_failure.py > "$RUNNER_TEMP/httpx.log"
@@ -88,6 +84,8 @@ jobs:
       - run: uv run --no-sync python -m unittest discover -s benchmark/tests -v
       - name: Compare adapters
         run: uv run --no-sync hushbench --output "$RUNNER_TEMP/report"
+      - name: Run the opt-in wallet suite
+        run: uv run --no-sync hushbench --corpus benchmark/supplemental-wallet --output "$RUNNER_TEMP/report/wallet" > /dev/null
       - name: Exercise public cryptographic vectors
         run: |
           uv run --no-sync python -m hushbench.vectors --download --cache "$RUNNER_TEMP/vectors" --output "$RUNNER_TEMP/vector-cases"

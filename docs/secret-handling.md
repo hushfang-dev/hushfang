@@ -30,7 +30,7 @@ Install a `RedactingFormatter` on each text handler as shown in the [quick start
 
 ## Text representations and cost
 
-Registering text prepares literal and encoded forms, including XML text and common quoted XML/HTML attributes. A public string that only resembles a stored value should survive unchanged. The formatter selects between searching for the spellings and looking up candidate substrings by length. The fast path reuses the existing set and respects overlaps and short-word boundaries. [Markup fixtures](../benchmark/supplemental/markup.json) · [Registry latency and memory](../benchmark/LATENCY.md)
+Registering text prepares literal and encoded forms, including XML text and common quoted XML/HTML attributes. A public string that only resembles a stored value should survive unchanged. The formatter selects between searching for the spellings and looking up candidate substrings by length. The fast path reuses the existing set and respects overlaps and short-word boundaries. [Markup fixtures](../benchmark/hushbench/corpus/markup.json) · [Registry latency and memory](../benchmark/LATENCY.md)
 
 ## Matching keys and phrases
 
