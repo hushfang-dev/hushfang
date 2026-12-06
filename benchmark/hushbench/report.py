@@ -3,6 +3,7 @@
 import json
 import math
 from base64 import b64encode
+from collections import Counter
 from html import escape
 from importlib.resources import files
 from pathlib import Path
@@ -190,7 +191,7 @@ def quality_table(report) -> str:
         leaks = totals["observed_leaks"]
         errors = totals["setup_errors"] + totals["render_errors"]
         leak_cell = (
-            f'<a href="#cases" data-exposed="{escape(name)}" title="Find exposed cases for {escape(name)}">{leaks}</a>'
+            f'<a href="#cases" data-exposed="{escape(name)}" aria-label="Show {leaks} cases with visible canaries for {escape(name)}">{leaks}</a>'
             if leaks
             else "0"
         )
@@ -209,7 +210,7 @@ def quality_table(report) -> str:
         '<th scope="col">Errors</th><th scope="col">Drops</th></tr></thead>'
         f"<tbody>{''.join(rows)}</tbody></table></div>"
         '<p class="table-note">Exact output counts full-record matches. Visible canaries count '
-        "sensitive cases with an exposed marker. Errors and drops produce no observed output.</p>"
+        "sensitive cases with an exposed marker. Errors and drops count as failed cases.</p>"
     )
 
 
@@ -273,7 +274,17 @@ def html_report(report) -> str:
     versions = " &nbsp; / &nbsp; ".join(
         f"{escape(k)} {escape(v)}" for k, v in report["versions"].items()
     )
-    cohort = f'<p class="notice">{escape(report["cohort"])}</p>' if "cohort" in report else ""
+    cohort = ""
+    if "cohort" in report:
+        mix = Counter(case["category"] for case in corpus)
+        composition = ""
+        if len(mix) > 1:
+            category, count = mix.most_common(1)[0]
+            composition = (
+                f" Each case has equal weight. The largest category, {escape(category)}, "
+                f"supplies {count} of {len(corpus)} cases."
+            )
+        cohort = f'<p class="notice">{escape(report["cohort"])}{composition}</p>'
     quality = quality_table(report)
     reference = reference_run()
     body = f"""<section id="quality"><h2>Output quality</h2>{quality}{cohort}{unavailable}</section>
