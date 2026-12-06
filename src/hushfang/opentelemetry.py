@@ -118,8 +118,8 @@ class RedactingLogRecordProcessor:
     ``exception.stacktrace`` and every ``extra`` field into attributes, and uses a formatter, if
     one is set, only for the body. This processor redacts the body, including mappings and
     sequences, and every attribute value, in place. Add it before any processor that exports, or
-    pass that processor to it. If redaction fails, the body is replaced by a fixed text and the
-    attributes are removed.
+    pass that processor to it. If redaction fails, the body is replaced by a fixed text, and the
+    attributes and the event name are removed.
     """
 
     def __init__(self, registry: SecretRegistry, processor: Any | None = None) -> None:
@@ -142,6 +142,8 @@ class RedactingLogRecordProcessor:
         except Exception:  # noqa: BLE001 - never export the unredacted record
             record.body = _LOG_OMITTED
             self._replace_attributes(record, {})
+            if hasattr(record, "event_name"):
+                record.event_name = None
         if self._forward is not None:
             self._forward(log_record)
 

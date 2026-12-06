@@ -183,6 +183,42 @@ class OpenTelemetryTests(DestinationCase):
         )
         self.assertIn("/v1/reset/***", safe)
 
+    def test_failed_redaction_clears_body_attributes_and_event_name(self):
+        from opentelemetry.sdk._logs import LoggerProvider
+
+        from hushfang.opentelemetry import RedactingLogRecordProcessor
+
+        secrets = registry()
+        seen: list = []
+
+        class Keep:
+            def on_emit(self, log_record):
+                seen.append(getattr(log_record, "log_record", log_record))
+
+            emit = on_emit
+
+            def shutdown(self):
+                pass
+
+            def force_flush(self, timeout_millis=30000):
+                return True
+
+        provider = LoggerProvider()
+        provider.add_log_record_processor(RedactingLogRecordProcessor(secrets, Keep()))
+        with mock.patch.object(secrets, "redact_data", side_effect=RuntimeError("boom")):
+            logger = provider.get_logger("compat")
+            from opentelemetry._logs import LogRecord
+
+            record = LogRecord(body=f"retry {TOKEN}", attributes={"dsn": DSN})
+            if hasattr(record, "event_name"):
+                record.event_name = f"retry.{TOKEN}"
+            logger.emit(record)
+        provider.shutdown()
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0].body, "[log record omitted: redaction failed]")
+        self.assertFalse(seen[0].attributes)
+        self.assertFalse(getattr(seen[0], "event_name", None))
+
     def test_a_formatter_alone_leaves_exception_attributes(self):
         body_only = self.capture(redacted=True, processor=False)
         self.assertIn(PASSWORD, body_only)  # exception.message, exception.stacktrace and extra
@@ -300,6 +336,26 @@ class PythonLogstashTests(DestinationCase):
                 handler.setFormatter(RedactingFormatter.wrap(registry(), handler.formatter))
             _emit_failure(handler, "hushfang.compat.logstash")
             return sink.text(lambda text: text.endswith("\n"))
+
+    def test_formatting_failure_does_not_dump_credentials_to_stderr(self):
+        import logstash
+
+        handler = logstash.TCPLogstashHandler("127.0.0.1", 1, version=1)
+        handler.setFormatter(RedactingFormatter.wrap(registry(), handler.formatter))
+        record = logging.makeLogRecord({"msg": "%d", "args": (PASSWORD,), "levelno": 40})
+        stderr = io.StringIO()
+        try:
+            with (
+                mock.patch("sys.stderr", stderr),
+                mock.patch.object(logging, "raiseExceptions", True),
+                mock.patch.object(handler, "send") as send,
+            ):
+                handler.handle(record)
+        finally:
+            handler.close()
+        self.assertNotIn(PASSWORD, stderr.getvalue())
+        self.assertNotIn("Logging error", stderr.getvalue())
+        send.assert_called_once_with(b"[log record omitted: formatting failed]\n")
 
     def test_tcp_handler_bytes_stay_json(self):
         safe = self.capture(redacted=True)

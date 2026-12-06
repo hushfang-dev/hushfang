@@ -88,7 +88,7 @@ tcp = logstash.TCPLogstashHandler("logstash.internal", 5959, version=1)
 tcp.setFormatter(RedactingFormatter.wrap(registry, tcp.formatter))
 ```
 
-A value inside a JSON string is matched in its escaped form, so each line stays one valid document, with `error.stack_trace` masked. python-logstash formatters return bytes, and the wrapper returns bytes too. For python-logstash-async, wrap the `LogstashFormatter` you pass to `AsynchronousLogstashHandler`. For structlog with `ecs_logging.StructlogFormatter()`, put `RedactingProcessor` after it, as for any renderer.
+A value inside a JSON string is matched in its escaped form, so each line stays one valid document, with `error.stack_trace` masked. python-logstash formatters return bytes, and the wrapper returns bytes too, including the fixed line that replaces a record that failed to format. A `str` there would make the handler fail and print the original record, with its arguments, to stderr. The wrapper detects python-logstash formatters; pass `binary=True` to `wrap` for another formatter that returns bytes. For python-logstash-async, wrap the `LogstashFormatter` you pass to `AsynchronousLogstashHandler`. For structlog with `ecs_logging.StructlogFormatter()`, put `RedactingProcessor` after it, as for any renderer.
 
 ## Logfire
 
@@ -149,7 +149,7 @@ from hushfang.honeybadger import HoneybadgerRedactor
 honeybadger.configure(**HoneybadgerRedactor(registry).options(api_key=HONEYBADGER_KEY))
 ```
 
-`before_notify` masks the whole notice: the message, backtrace, context, request data and, with `report_local_variables=True`, the variables of the failing frame. Honeybadger sends `repr()` of objects it cannot encode as JSON, so the redactor renders them the same way first. `before_event` masks the events you pass to `honeybadger.event`. Context you set with `set_event_context` is merged in after the callback and is not covered.
+`before_notify` masks the whole notice: the message, backtrace, context, request data and, with `report_local_variables=True`, the variables of the failing frame. Honeybadger sends `repr()` of objects it cannot encode as JSON, so the redactor renders them the same way first. `before_event` masks the events you pass to `honeybadger.event`, also when your own `before_event` edits the event in place and returns `None`. If your own callback raises, the notice or event is dropped, because Honeybadger would otherwise send the original. Context you set with `set_event_context` is merged in after the callback and is not covered.
 
 ## Limits
 

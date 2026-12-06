@@ -233,6 +233,7 @@ class RedactingFormatter(logging.Formatter):
         # Field names match regardless of case, like HTTP header names.
         self._mask_extra = names
         self._inner: logging.Formatter | None = None
+        self._binary = False
 
     @classmethod
     def wrap(
@@ -242,20 +243,28 @@ class RedactingFormatter(logging.Formatter):
         *,
         mask_extra: Collection[str] = (),
         mask: str | None = None,
+        binary: bool | None = None,
     ) -> "RedactingFormatter":
         """Redact the output of another formatter, such as a JSON or structlog formatter.
 
         The wrapped formatter renders a copy of each record, so its cached exception text
         never reaches the record that other handlers see.
+
+        A formatter that returns bytes, such as python-logstash's, gets bytes back, including
+        the fixed line that replaces a record that failed to format. Its handler would raise on
+        a ``str`` and print the original record to stderr. ``binary=None`` detects
+        python-logstash formatters; pass ``binary=True`` for another formatter that returns bytes.
         """
         if not isinstance(formatter, logging.Formatter):
             raise TypeError("Expected a logging.Formatter")
         wrapper = cls(registry, mask_extra=mask_extra, mask=mask)
         wrapper._inner = formatter
+        if binary is None:
+            binary = type(formatter).__module__.split(".")[0] == "logstash"
+        wrapper._binary = bool(binary)
         return wrapper
 
     def format(self, record: logging.LogRecord) -> str:
-        binary = False
         try:
             # Formatter caches the unredacted exception text on the record it receives.
             local_record = copy.copy(record)
@@ -273,13 +282,13 @@ class RedactingFormatter(logging.Formatter):
                 rendered = self._inner.format(local_record)
             if isinstance(rendered, (bytes, bytearray)):
                 # python-logstash formatters return UTF-8 JSON bytes, which the handler sends as is.
-                binary = True
+                self._binary = True
                 text = bytes(rendered).decode("utf-8", "surrogateescape")
                 return self._redact_rendered(text).encode("utf-8", "surrogateescape")  # ty: ignore[invalid-explicit-return]
             return self._redact_rendered(rendered)
         except Exception:  # noqa: BLE001 - omit the entire record on a formatting failure
             # StreamHandler.handleError can otherwise echo the original message and args.
-            if binary:
+            if self._binary:
                 return b"[log record omitted: formatting failed]"  # ty: ignore[invalid-explicit-return]
             return "[log record omitted: formatting failed]"
 

@@ -57,16 +57,25 @@ class HoneybadgerRedactor:
         for name in ("before_notify", "before_event"):
             ours = getattr(self, name)
             own = result.get(name)
-            result[name] = ours if own is None else _chain(own, ours)
+            result[name] = (
+                ours if own is None else _chain(own, ours, keep_none=name == "before_event")
+            )
         return result
 
     def __repr__(self) -> str:
         return "HoneybadgerRedactor()"
 
 
-def _chain(first: Any, then: Any) -> Any:
+def _chain(first: Any, then: Any, *, keep_none: bool = False) -> Any:
+    # before_notify drops a notice on None. before_event drops an event on False and treats None
+    # as an in-place edit of its input, which must then be redacted too.
     def callback(item: Any) -> Any:
-        result = first(item)
+        try:
+            result = first(item)
+        except Exception:  # noqa: BLE001 - the SDK would send the original input
+            return False if keep_none else None
+        if result is None and keep_none:
+            result = item
         if result is None or result is False:
             return result
         return then(result)

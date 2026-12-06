@@ -190,6 +190,24 @@ class HoneybadgerTests(LeakCheck):
         self.assertIsNone(HoneybadgerRedactor(broken_registry()).before_notify(notice))
         self.assertIs(HoneybadgerRedactor(broken_registry()).before_event({}), False)
 
+    def test_event_hook_edited_in_place_is_still_redacted(self):
+        def add_request_id(event):
+            event["request_id"] = "req-4711"  # edits in place and returns None
+
+        options = HoneybadgerRedactor(registry()).options(before_event=add_request_id)
+        sent = options["before_event"]({"detail": f"retrying with {TOKEN}"})
+        self.assertEqual(sent, {"detail": "retrying with ***", "request_id": "req-4711"})
+
+    def test_failing_user_hooks_drop_instead_of_sending_the_input(self):
+        def broken(item):
+            raise ValueError("user hook")
+
+        options = HoneybadgerRedactor(registry()).options(before_notify=broken, before_event=broken)
+        self.assertIsNone(options["before_notify"](Mock()))
+        self.assertIs(options["before_event"]({"detail": TOKEN}), False)
+        dropped = HoneybadgerRedactor(registry()).options(before_notify=lambda notice: None)
+        self.assertIsNone(dropped["before_notify"](Mock()))
+
     def test_options_chain(self):
         options = HoneybadgerRedactor(registry()).options(
             api_key="k", before_event=lambda e: {**e, "note": TOKEN}
@@ -236,6 +254,18 @@ class BinaryFormatterTests(unittest.TestCase):
         line = RedactingFormatter.wrap(registry(), BytesJson()).format(record)
         self.assertIsInstance(line, bytes)
         self.assertEqual(json.loads(line), {"message": "retry *** request_id=req-4711"})
+
+    def test_failure_before_the_first_bytes_output_with_binary_option(self):
+        class Broken(logging.Formatter):
+            def format(self, record):
+                raise TypeError("%d format: a real number is required")
+
+        line = RedactingFormatter.wrap(registry(), Broken(), binary=True).format(
+            logging.makeLogRecord({})
+        )
+        self.assertEqual(line, b"[log record omitted: formatting failed]")
+        line = RedactingFormatter.wrap(registry(), Broken()).format(logging.makeLogRecord({}))
+        self.assertEqual(line, "[log record omitted: formatting failed]")
 
     def test_failure_keeps_the_output_type(self):
         class BytesJson(logging.Formatter):
