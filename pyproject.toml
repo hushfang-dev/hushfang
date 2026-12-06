@@ -7,6 +7,8 @@ name = "hushfang"
 version = "0.2.1"
 description = "Redact registered Pydantic secret values in formatted Python logs"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2.14,<3"]
 
