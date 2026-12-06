@@ -63,9 +63,9 @@ def page_html(page, title, content):
     )
     brand = f'<a class="brand" href="{local("")}"><img src="{local("assets/snake.png")}" alt="">Hushfang</a>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf8f2">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <title>{escape(title)} · Hushfang</title><link rel="icon" href="{local("assets/snake.png")}">
-<link rel="stylesheet" href="{local("assets/style.css")}"><link rel="stylesheet" href="{local("assets/snippets.css")}">
+<link rel="stylesheet" href="{local("assets/theme.css")}"><link rel="stylesheet" href="{local("assets/style.css")}"><link rel="stylesheet" href="{local("assets/snippets.css")}">
 <script defer src="{local("assets/tabs.js")}"></script><script defer src="{local("assets/snippets.js")}"></script></head><body>
 <a class="skip" href="#main">Skip to content</a><header class="top"><div class="wrap">{brand}
 <nav aria-label="Main">{nav}{anchor(REPO, "GitHub ↗")}</nav></div></header>
@@ -140,26 +140,39 @@ def installation(version):
 
 
 def home(report, http):
-    tokens = report["results"]["hushfang"]["totals"]
-    configs = len(report["results"])
+    totals = report["results"]["hushfang"]["totals"]
+    measures = (
+        ("Exact log lines", totals["exact"], totals["records"]),
+        ("Records with a visible secret", totals["observed_leaks"], totals["sensitive_records"]),
+        ("Public controls intact", totals["public_controls_intact"], totals["public_controls"]),
+    )
+    readings = "".join(
+        f"<div><dt>{label}</dt><dd>{count}<small> / {total}</small></dd></div>"
+        for label, count, total in measures
+    )
     return page_html(
         "",
         "Secret redaction for Python logs",
         f"""
-<section class="hero"><div><p class="eyebrow">Hushfang / Python logging</p>
-<h1>Secret redaction<br>for <em>Python logs.</em></h1>
-<p class="lead">Register a credential when your application loads it. Mask it when an SDK repeats it in a log, while keeping the request ID, status and traceback.</p>
-<div class="actions"><a class="button" href="docs/">Get started →</a><a class="arrow" href="hushbench/">Explore Hushbench ↗</a></div></div>
-<figure class="plate"><img src="assets/paper.jpg" width="680" height="453" alt="Folded continuous-feed paper with a red masking strip">
-<figcaption>request=r-17 &nbsp;status=403<br>Authorization: Bearer <b>***</b></figcaption></figure></section>
-<section class="feature"><div><p class="eyebrow">Hushbench / Runtime comparison</p><h2>What survives the log?</h2>
-<p>Inspect the original event, expected line and actual output from every configuration.</p>
-<div class="actions"><a class="arrow" href="hushbench/">Open the interactive report →</a></div></div>
-<div class="score"><div class="scoreline">{tokens["exact"]}<small>/ {tokens["records"]} exact lines</small></div>
-<p>Hushfang with default settings on the shared text corpus. {configs} configurations ran on the same inputs. The report links to the exact source used for this run.</p></div></section>
-<div class="resource-grid"><a href="docs/registry/"><h3>Runtime registry ↗</h3><p>Follow a secret from typed settings through a client to a text handler.</p></a>
-<a href="httpx/"><h3>An HTTPX 403 ↗</h3><p>See what remains in console and file output when a credential-bearing request fails.</p></a>
-<a href="hushbench/http/"><h3>URL and header cases ↗</h3><p>Compare userinfo, query and path tokens, Basic and Bearer headers across {len(http["corpus"])} events.</p></a></div>""",
+<section class="hero" aria-labelledby="home-title">
+<div><p class="eyebrow">Hushfang / Python logging</p>
+<h1 id="home-title">Keep the traceback.<br>Mask the credential.</h1>
+<p class="lead">When a client repeats an API key in a failed request, keep the status, request ID and traceback in the log. Hushfang masks the credential at the handler.</p>
+<div class="actions"><a class="button" href="docs/">Get started →</a><a class="arrow" href="httpx/">Follow an HTTPX failure</a></div></div>
+<figure class="plate"><img src="assets/paper.jpg" width="680" height="453" alt="">
+<figcaption><span class="caption-label">Example handler output</span>
+<samp>request=r-17 &nbsp;status=403<br>Authorization: Bearer <span class="redaction"><span aria-hidden="true" class="sample-token">demo-token</span><span class="mask">***</span></span></samp>
+</figcaption></figure></section>
+<section class="feature" aria-labelledby="results-title"><div class="section-heading"><div>
+<p class="eyebrow">Hushbench / Runtime comparison</p><h2 id="results-title">What survives the log?</h2></div>
+<a class="arrow" href="hushbench/">Explore the report →</a></div>
+<dl class="readings">{readings}</dl>
+<p class="measure-note">Default Hushfang settings · Shared text corpus · {len(report["results"])} configurations tested. Inspect the inputs, expected lines and actual output in the report.</p></section>
+<section class="reading-list" aria-labelledby="guides-title"><h2 id="guides-title">Field guides</h2>
+<a href="docs/fields/"><h3>Mask by field name</h3><p>Redact selected fields when the event still carries its structure.</p></a>
+<a href="docs/registry/"><h3>Follow a registered secret</h3><p>Trace a credential from settings to an SDK diagnostic.</p></a>
+<a href="docs/reveal-policy/"><h3>Set reveal boundaries with ast-grep</h3><p>Choose which Python modules can unwrap a credential.</p></a>
+<a href="hushbench/http/"><h3>Inspect URL and header cases</h3><p>Compare userinfo, tokens and headers across {len(http["corpus"])} HTTP events.</p></a></section>""",
     )
 
 
@@ -186,6 +199,7 @@ def main():
         ("benchmark/hushbench/snippets.js", "snippets.js"),
         ("benchmark/hushbench/snippets.css", "snippets.css"),
         ("website/style.css", "style.css"),
+        ("benchmark/hushbench/theme.css", "theme.css"),
         ("benchmark/hushbench/hushfang-icon.png", "snake.png"),
         ("benchmark/hushbench/report-paper.jpg", "paper.jpg"),
         ("docs/registry-flow.svg", "registry-flow.svg"),

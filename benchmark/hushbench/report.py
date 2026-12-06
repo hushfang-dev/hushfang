@@ -136,7 +136,8 @@ def latency_html(run) -> str:
 
 def page(title: str, subtitle: str, body: str, nav: str = "") -> str:
     assets = files(__name__.rpartition(".")[0])
-    css = assets.joinpath("report.css").read_text(encoding="utf-8")
+    css = assets.joinpath("theme.css").read_text(encoding="utf-8")
+    css += assets.joinpath("report.css").read_text(encoding="utf-8")
     css += assets.joinpath("snippets.css").read_text(encoding="utf-8")
     js = assets.joinpath("report.js").read_text(encoding="utf-8")
     js += assets.joinpath("snippets.js").read_text(encoding="utf-8")

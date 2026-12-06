@@ -23,8 +23,20 @@ with ThreadingHTTPServer(
         page = browser.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
+        page.emulate_media(reduced_motion="reduce", color_scheme="dark")
+        page.goto(origin)
+        expect(page.locator(".redaction .mask")).to_be_visible()
+        expect(page.locator(".sample-token")).to_be_hidden()
+        expect(page.locator(".readings dt")).to_have_count(3)
+        for width in (390, 768, 1280):
+            page.set_viewport_size({"width": width, "height": 844})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         for route in ("hushbench", "hushbench/http", "hushbench/precision"):
             page.goto(f"{origin}/{route}/")
+            assert (
+                page.locator("body").evaluate("body => getComputedStyle(body).backgroundColor")
+                == "rgb(25, 23, 21)"
+            )
             expect(
                 page.get_by_role("navigation", name="Report sections").get_by_text("Raw JSON")
             ).to_have_count(0)
