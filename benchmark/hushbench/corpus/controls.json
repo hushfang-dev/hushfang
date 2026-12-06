@@ -100,6 +100,30 @@
       "cause": "status 429",
       "expected": "retry=2\nRuntimeError: status 429\n\nThe above exception was the direct cause of the following exception:\n\nValueError: request failed",
       "forbidden": []
+    },
+    {
+      "id": "controls-public-identifiers",
+      "name": "Public UUID and commit hash beside a registry",
+      "purpose": "Long random-looking public identifiers must survive while an unrelated credential is registered.",
+      "scope": "supported",
+      "secrets": [
+        "harbor-quartz-5521"
+      ],
+      "msg": "request_id=0b7e2c64-1f7d-4b9a-9d55-3c1e8f2a7b10 commit=9fceb02d0ae598e95dc970b74767f19372d61af8 status=503",
+      "expected": "request_id=0b7e2c64-1f7d-4b9a-9d55-3c1e8f2a7b10 commit=9fceb02d0ae598e95dc970b74767f19372d61af8 status=503",
+      "forbidden": []
+    },
+    {
+      "id": "controls-public-base64-payload",
+      "name": "Public Base64 payload beside a registry",
+      "purpose": "An encoded public payload must survive while an unrelated credential is registered.",
+      "scope": "supported",
+      "secrets": [
+        "harbor-quartz-5521"
+      ],
+      "msg": "payload=eyJyZXF1ZXN0IjoicjEiLCJhdHRlbXB0IjoyfQ== attempt=2",
+      "expected": "payload=eyJyZXF1ZXN0IjoicjEiLCJhdHRlbXB0IjoyfQ== attempt=2",
+      "forbidden": []
     }
   ]
 }

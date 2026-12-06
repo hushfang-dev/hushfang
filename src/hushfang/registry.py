@@ -174,6 +174,7 @@ def _mask_fields(value: object, names: frozenset[str], mask: str) -> object:
 
 
 _STANDARD_FIELDS = frozenset(vars(logging.makeLogRecord({}))) | {"message", "asctime"}
+_STANDARD_FOLDED = frozenset(name.casefold() for name in _STANDARD_FIELDS)
 
 
 class RedactingFormatter(logging.Formatter):
@@ -196,9 +197,32 @@ class RedactingFormatter(logging.Formatter):
             self._replacement = _Replacement("***" if mask is None else mask)
         if isinstance(mask_extra, str):
             raise TypeError("Pass a collection of extra field names")
-        if _STANDARD_FIELDS.intersection(mask_extra):
+        names = frozenset(name.casefold() for name in mask_extra)
+        if _STANDARD_FOLDED.intersection(names):
             raise ValueError("mask_extra only accepts custom LogRecord fields")
-        self._mask_extra = frozenset(mask_extra)
+        # Field names match regardless of case, like HTTP header names.
+        self._mask_extra = names
+        self._inner: logging.Formatter | None = None
+
+    @classmethod
+    def wrap(
+        cls,
+        registry: SecretRegistry | None,
+        formatter: logging.Formatter,
+        *,
+        mask_extra: Collection[str] = (),
+        mask: str | None = None,
+    ) -> "RedactingFormatter":
+        """Redact the output of another formatter, such as a JSON or structlog formatter.
+
+        The wrapped formatter renders a copy of each record, so its cached exception text
+        never reaches the record that other handlers see.
+        """
+        if not isinstance(formatter, logging.Formatter):
+            raise TypeError("Expected a logging.Formatter")
+        wrapper = cls(registry, mask_extra=mask_extra, mask=mask)
+        wrapper._inner = formatter
+        return wrapper
 
     def format(self, record: logging.LogRecord) -> str:
         try:
@@ -206,13 +230,16 @@ class RedactingFormatter(logging.Formatter):
             local_record = copy.copy(record)
             if self._mask_extra:
                 for name, value in vars(local_record).items():
-                    if name in self._mask_extra:
+                    if name.casefold() in self._mask_extra:
                         vars(local_record)[name] = self._replacement.text
                     elif name in {"msg", "args"} or name not in _STANDARD_FIELDS:
                         vars(local_record)[name] = _mask_fields(
                             value, self._mask_extra, self._replacement.text
                         )
-            rendered = super().format(local_record)
+            if self._inner is None:
+                rendered = super().format(local_record)
+            else:
+                rendered = self._inner.format(local_record)
             fields = (
                 frozenset(json_value_spans(rendered, self._mask_extra))
                 if self._mask_extra and "{" in rendered
