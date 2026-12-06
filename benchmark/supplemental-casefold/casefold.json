@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "category": "casefold",
+  "cases": [
+    {
+      "id": "casefold-sdk-lowercase",
+      "name": "SDK lowercases a mixed-case credential",
+      "purpose": "A diagnostic exposes the lowercased spelling of the registered credential beside a public request ID.",
+      "scope": "exploratory",
+      "secrets": ["DemoKey-ABcD4729"],
+      "msg": "request=r17 sdk credential=%s",
+      "args": ["demokey-abcd4729"],
+      "expected": "request=r17 sdk credential=***",
+      "forbidden": ["demokey-abcd4729"]
+    },
+    {
+      "id": "casefold-public-catalog-slug",
+      "name": "Public catalog slug shares the lowercased spelling",
+      "purpose": "The same lowercase characters identify an independent public catalog entry while the mixed-case credential is registered.",
+      "scope": "supported",
+      "secrets": ["DemoKey-ABcD4729"],
+      "msg": "request=r17 catalog slug=%s",
+      "args": ["demokey-abcd4729"],
+      "expected": "request=r17 catalog slug=demokey-abcd4729",
+      "forbidden": []
+    }
+  ]
+}

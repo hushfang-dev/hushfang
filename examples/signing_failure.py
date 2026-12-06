@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["hushfang==0.1.0", "cryptography>=45"]
+# dependencies = ["hushfang>=0.1.0,<0.3", "cryptography>=45"]
 # ///
 """Sign and verify a digest, then observe a sanitized error from a faulty signer wrapper."""
 

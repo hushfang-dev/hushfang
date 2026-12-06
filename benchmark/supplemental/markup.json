@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "category": "markup",
+  "cases": [
+    {
+      "id": "markup-xml-text",
+      "name": "XML-escaped credential in a response",
+      "purpose": "Retain public query metadata while masking the registered credential in an XML text node.",
+      "scope": "supported",
+      "secrets": [
+        "maple<&>42"
+      ],
+      "msg": "upstream=maple&lt;&amp;&gt;42 route=/items?a=1&amp;b=2",
+      "expected": "upstream=*** route=/items?a=1&amp;b=2",
+      "forbidden": [
+        "maple&lt;&amp;&gt;42"
+      ]
+    },
+    {
+      "id": "markup-xml-attribute",
+      "name": "Double-quoted XML attribute with both quote characters",
+      "purpose": "Mask the escaped attribute body emitted by the standard XML serializer.",
+      "scope": "supported",
+      "secrets": [
+        "session<&>\"'42"
+      ],
+      "msg": "upstream=session&lt;&amp;&gt;&quot;'42 route=/items?a=1&amp;b=2",
+      "expected": "upstream=*** route=/items?a=1&amp;b=2",
+      "forbidden": [
+        "session&lt;&amp;&gt;&quot;'42"
+      ]
+    },
+    {
+      "id": "markup-html-attribute",
+      "name": "HTML-escaped credential in a quoted attribute",
+      "purpose": "Recognize numeric apostrophe escaping in an HTML diagnostic.",
+      "scope": "supported",
+      "secrets": [
+        "session<&>\"'42"
+      ],
+      "msg": "upstream=session&lt;&amp;&gt;&quot;&#x27;42 route=/items?a=1&amp;b=2",
+      "expected": "upstream=*** route=/items?a=1&amp;b=2",
+      "forbidden": [
+        "session&lt;&amp;&gt;&quot;&#x27;42"
+      ]
+    },
+    {
+      "id": "markup-public-entity-control",
+      "name": "Public XML entity sequence beside a request route",
+      "purpose": "A public string using the same escapes remains byte-for-byte intact.",
+      "scope": "supported",
+      "secrets": [
+        "maple<&>42"
+      ],
+      "msg": "upstream=cedar&lt;&amp;&gt;42 route=/items?a=1&amp;b=2",
+      "expected": "upstream=cedar&lt;&amp;&gt;42 route=/items?a=1&amp;b=2",
+      "forbidden": []
+    }
+  ]
+}

@@ -1,10 +1,136 @@
 """Standalone, offline HTML reports. All fixture-derived text is HTML-escaped."""
 
 import json
+import math
 from base64 import b64encode
 from html import escape
 from importlib.resources import files
 from pathlib import Path
+
+from .latency_report import METHOD, WORKLOAD, duration, environment, latency_tables, reference_run
+
+
+def _compact_size(n: int) -> str:
+    for unit, suffix in ((1_000_000, "M"), (1_000, "k")):
+        if n >= unit and n % unit == 0:
+            return f"{n // unit}{suffix}"
+    return f"{n:,}"
+
+
+def _latency_chart(rows) -> str:
+    rows = sorted(rows, key=lambda row: row["values"])
+    left, right, top, bottom = 88, 789, 39, 222
+    sizes = [math.log10(row["values"]) for row in rows]
+    costs = [row[key]["added_p50_ns"] for row in rows for key in ("miss", "hit")]
+    # Wide positive ranges need a logarithmic time axis. A small or negative paired
+    # difference remains meaningful and is always shown on a linear axis.
+    log_time = min(costs) > 0 and max(costs) / min(costs) >= 100
+    if log_time:
+        low = math.floor(math.log10(min(costs)))
+        high = math.ceil(math.log10(max(costs)))
+        ticks = [10**power for power in range(low, high + 1)]
+    else:
+        low, high = min(0, min(costs)), max(0, max(costs))
+        target_step = max(high - low, 1) / 4
+        decade = 10 ** math.floor(math.log10(target_step))
+        multiplier = next(step for step in (1, 2, 5, 10) if step * decade >= target_step)
+        step = multiplier * decade
+        low, high = math.floor(low / step) * step, math.ceil(high / step) * step
+        if low == high:
+            high = low + step
+        ticks = [low + i * step for i in range(round((high - low) / step) + 1)]
+
+    def x(index):
+        if sizes[-1] == sizes[0]:
+            return (left + right) / 2
+        return left + (right - left) * (sizes[index] - sizes[0]) / (sizes[-1] - sizes[0])
+
+    def y(ns):
+        value = math.log10(ns) if log_time else ns
+        return bottom - (bottom - top) * (value - low) / (high - low)
+
+    grid = []
+    for tick in ticks:
+        value = "0"
+        if tick:
+            divisor, unit = next(
+                (n, unit)
+                for n, unit in ((1e9, "s"), (1e6, "ms"), (1e3, "µs"), (1, "ns"))
+                if abs(tick) >= n or n == 1
+            )
+            value = f"{tick / divisor:g} {unit}"
+        grid.append(
+            f'<path class="gridline" d="M {left} {y(tick):.2f} H {right}"/>'
+            f'<text x="{left - 9}" y="{y(tick) + 4:.2f}" text-anchor="end">{value}</text>'
+        )
+    # Arbitrary sweeps may have densely spaced sizes. Keep the first and last labels.
+    last_label = -math.inf
+    for i, row in enumerate(rows):
+        pos = x(i)
+        if 0 < i < len(rows) - 1 and (pos - last_label < 60 or right - pos < 60):
+            continue
+        grid.append(
+            f'<text x="{pos:.2f}" y="{bottom + 24}" text-anchor="middle">'
+            f"{_compact_size(row['values'])}</text>"
+        )
+        last_label = pos
+
+    series = []
+    for key, label in (("miss", "Clean line"), ("hit", "One match")):
+        points = [(x(i), y(row[key]["added_p50_ns"])) for i, row in enumerate(rows)]
+        coordinates = " ".join(f"{px:.2f},{py:.2f}" for px, py in points)
+        series.append(f'<g class="series-{key}"><polyline points="{coordinates}"/>')
+        for (px, py), row in zip(points, rows, strict=True):
+            unit = "value" if row["values"] == 1 else "values"
+            tip = f"{label}, {row['values']:,} {unit}, {duration(row[key]['added_p50_ns'])}"
+            if key == "miss":
+                series.append(
+                    f'<circle cx="{px:.2f}" cy="{py:.2f}" r="4"><title>{tip}</title></circle>'
+                )
+            else:
+                series.append(
+                    f'<rect x="{px - 3:.2f}" y="{py - 3:.2f}" width="6" height="6"><title>{tip}</title></rect>'
+                )
+        series.append("</g>")
+
+    axis = "Added p50" + (" · logarithmic time axis" if log_time else "")
+    return (
+        '<figure class="latency-figure"><figcaption><strong>Added formatter latency</strong>'
+        '<span class="legend"><span class="clean-key">Clean line</span>'
+        '<span class="hit-key">One match</span></span></figcaption>'
+        '<div class="plot-scroll"><svg viewBox="0 0 832 280" role="img" '
+        'aria-label="Median added latency for clean records and records with a match. '
+        'Registry size uses a logarithmic axis. Exact figures are in the measurement tables.">'
+        f'<text class="axis-title" x="{left}" y="18">{axis}</text>{"".join(grid)}'
+        f'{"".join(series)}<text class="axis-title" x="{(left + right) / 2}" y="273" '
+        'text-anchor="middle">Registered values · logarithmic scale</text></svg></div></figure>'
+    )
+
+
+def latency_html(run) -> str:
+    rows = run["rows"]
+    sections = "".join(
+        f"<h3>{escape(title)}</h3>" + table(headers, [[escape(v) for v in row] for row in data])
+        for title, headers, data in latency_tables(run)
+    )
+    largest = max(rows, key=lambda row: row["values"])
+    rss = largest["peak_process_mib"]
+    unit = "value" if largest["values"] == 1 else "values"
+    return (
+        '<div class="latency-layout">'
+        + _latency_chart(rows)
+        + '<aside class="sample"><h3>At '
+        + f"{largest['values']:,} registered {unit}</h3><dl>"
+        + f"<dt>Added p50 · clean line</dt><dd>{duration(largest['miss']['added_p50_ns'])}</dd>"
+        + f"<dt>Added p50 · one match</dt><dd>{duration(largest['hit']['added_p50_ns'])}</dd>"
+        + f"<dt>Batch registration</dt><dd>{duration(largest['registration_ns'])}</dd>"
+        + (f"<dt>Peak process RSS</dt><dd>{rss:,.1f} MiB</dd>" if rss is not None else "")
+        + "</dl></aside></div>"
+        + f'<p class="env">{escape(environment(run))}</p>'
+        + '<details class="methods"><summary>Measurements and method</summary><div class="detail">'
+        + f"{sections}<p>{escape(WORKLOAD)}</p><p>{escape(METHOD)}</p>"
+        + "<p>Reproduce with <code>task bench:latency</code>.</p></div></details>"
+    )
 
 
 def page(title: str, subtitle: str, body: str, nav: str = "") -> str:
@@ -53,20 +179,53 @@ def password_comparison(results) -> str:
     )
 
 
+def quality_table(report) -> str:
+    results = report["results"]
+    rows = []
+    for name, result in sorted(results.items(), key=lambda pair: -pair[1]["totals"]["exact"]):
+        totals = result["totals"]
+        count, exact = totals["records"], totals["exact"]
+        percent = 100 * exact / count if count else 0
+        sensitive, public = totals["sensitive_records"], totals["public_controls"]
+        leaks = totals["observed_leaks"]
+        errors = totals["setup_errors"] + totals["render_errors"]
+        leak_cell = (
+            f'<a href="#cases" data-exposed="{escape(name)}" title="Find exposed cases for {escape(name)}">{leaks}</a>'
+            if leaks
+            else "0"
+        )
+        rows.append(
+            f'<tr><th scope="row">{escape(name)}</th>'
+            f'<td class="exact-cell"><div><strong>{exact}</strong><small> / {count}</small></div>'
+            f'<span class="track" aria-hidden="true"><i style="width:{percent:.2f}%"></i></span></td>'
+            f"<td>{leak_cell}<small> / {sensitive}</small></td>"
+            f"<td>{totals['public_controls_intact']}<small> / {public}</small></td>"
+            f"<td>{errors}</td><td>{totals['dropped']}</td></tr>"
+        )
+    return (
+        '<div class="scroll"><table class="ledger"><thead><tr>'
+        '<th scope="col">Adapter</th><th scope="col">Exact output</th>'
+        '<th scope="col">Visible canaries</th><th scope="col">Public controls intact</th>'
+        '<th scope="col">Errors</th><th scope="col">Drops</th></tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody></table></div>"
+        '<p class="table-note">Exact output counts full-record matches. Visible canaries count '
+        "sensitive cases with an exposed marker. Errors and drops produce no observed output.</p>"
+    )
+
+
 def html_report(report) -> str:
     results = report["results"]
-    cards = []
-    for name, result in results.items():
-        t = result["totals"]
-        cards.append(
-            f'<article><h3>{escape(name)}</h3><div class="big">{t["exact"]}<small> / {t["records"]}</small></div>'
-            f'<div class="caption">exact outputs</div><progress aria-label="Exact outputs" max="{t["records"]}" value="{t["exact"]}"></progress>'
-            f"<dl><dt>Visible canaries</dt><dd>{t['observed_leaks']}/{t['sensitive_records']}</dd>"
-            f"<dt>Public controls intact</dt><dd>{t['public_controls_intact']}/{t['public_controls']}</dd>"
-            f"<dt>Errors / drops</dt><dd>{t['setup_errors'] + t['render_errors']} / {t['dropped']}</dd></dl></article>"
-        )
+    corpus = report.get("corpus")
+    legacy = corpus is None
+    if legacy:
+        # Early exports contain outcome labels and aggregate counts only.
+        names = next(iter(results.values()), {}).get("cases", {})
+        corpus = [
+            {"id": name, "name": name, "category": "Archived", "scope": "status only"}
+            for name in names
+        ]
     catalog = []
-    for case in report["corpus"]:
+    for case in corpus:
         name = case["name"]
         outcomes = {a: data["cases"][case["id"]] for a, data in results.items()}
         labels = " ".join(
@@ -77,15 +236,25 @@ def html_report(report) -> str:
             f"<div><h4>{escape(a)} &nbsp; {badge(r['status'])}</h4><pre>{escape(r.get('output', r.get('error', '')))}</pre></div>"
             for a, r in outcomes.items()
         )
+        evidence = (
+            "<p>This archive contains status labels only.</p>"
+            if legacy
+            else (
+                f"<p><code>{escape(case['id'])}</code> &middot; {escape(case['purpose'])}</p>"
+                f'<div class="pair"><div><h4>Unmasked input</h4><pre>{escape(case["input"])}</pre></div>'
+                f"<div><h4>Expected output</h4><pre>{escape(case['expected'])}</pre></div></div>"
+                f'<div class="pair actual">{actual}</div>'
+            )
+        )
         mismatch = any(r["status"] != "exact" for r in outcomes.values())
         catalog.append(
-            f'<details id="case-{escape(case["id"])}" data-category="{escape(case["category"])}" data-search="{escape((name + " " + case["id"]).lower())}" data-mismatch="{int(mismatch)}">'
+            f'<details id="case-{escape(case["id"])}" data-exposed="{escape(" ".join(a for a, r in outcomes.items() if r["status"] == "leaked"))}" data-category="{escape(case["category"])}" data-search="{escape((name + " " + case["id"]).lower())}" data-mismatch="{int(mismatch)}">'
             f'<summary><span><b>{escape(name)}</b><small>{escape(case["category"])} / {escape(case["scope"])}</small></span><span class="labels">{labels}</span></summary>'
-            f'<div class="detail"><p><code>{escape(case["id"])}</code> &middot; {escape(case["purpose"])}</p><div class="pair"><div><h4>Unmasked input</h4><pre>{escape(case["input"])}</pre></div>'
-            f'<div><h4>Expected output</h4><pre>{escape(case["expected"])}</pre></div></div><div class="pair actual">{actual}</div></div></details>'
+            f'<div class="detail">{evidence}</div></details>'
         )
+    adapter_options = "".join(f"<option>{escape(a)}</option>" for a in results)
     options = "".join(
-        f"<option>{escape(c)}</option>" for c in sorted({c["category"] for c in report["corpus"]})
+        f"<option>{escape(c)}</option>" for c in sorted({c["category"] for c in corpus})
     )
     timing = table(
         ["Adapter", "1 credential", "32 credentials", "128 credentials"],
@@ -99,22 +268,27 @@ def html_report(report) -> str:
     )
     unavailable = "".join(
         f'<p class="notice"><b>{escape(name)} unavailable.</b> {escape(reason)}</p>'
-        for name, reason in report["unavailable"].items()
+        for name, reason in report.get("unavailable", {}).items()
     )
     versions = " &nbsp; / &nbsp; ".join(
         f"{escape(k)} {escape(v)}" for k, v in report["versions"].items()
     )
-    body = f"""{password_comparison(results)}<section id="quality"><h2>Output quality</h2><div class="cards">{"".join(cards)}</div>{unavailable}</section>
+    cohort = f'<p class="notice">{escape(report["cohort"])}</p>' if "cohort" in report else ""
+    quality = quality_table(report)
+    reference = reference_run()
+    body = f"""<section id="quality"><h2>Output quality</h2>{quality}{cohort}{unavailable}</section>
+{password_comparison(results)}
+<section id="latency"><h2>Registry latency</h2><p>Reference run on {escape(reference["cpu"])}. Each sample pairs Hushfang with the standard formatter on the same input.</p>{latency_html(reference)}</section>
+<section id="timing"><h2>Adapter formatting time</h2><p>Median microseconds per record across {report["repeats"]} batches of {report["iterations"]} calls after warm-up. Registration and I/O are excluded.</p>{timing}</section>
 <section id="cases"><div class="heading"><h2>Case explorer</h2><output id="count" aria-live="polite">{len(catalog)} cases</output></div>
-<div class="filters"><label>Find a case<input type="search" id="query" placeholder="Case name or ID"></label><label>Category<select id="category"><option value="">All categories</option>{options}</select></label><label class="check"><input type="checkbox" id="mismatch"> Differences only</label></div>
+<div class="filters"><label>Find a case<input type="search" id="query" placeholder="Case name or ID"></label><label>Category<select id="category"><option value="">All categories</option>{options}</select></label><label>Visible canaries<select id="exposed"><option value="">All results</option>{adapter_options}</select></label><label class="check"><input type="checkbox" id="mismatch"> Differences only</label></div>
 {"".join(catalog)}<p id="empty" hidden>No matching cases.</p></section>
-<section id="timing"><h2>Formatting time</h2><p>Median microseconds per record across {report["repeats"]} batches of {report["iterations"]} calls after warm-up. Registration and I/O are excluded.</p>{timing}</section>
 <section><h2>Environment</h2><p class="env">{escape(report["platform"])}<br>{versions}</p></section>"""
     return page(
-        "Redaction report",
+        "Runtime comparison" if "cohort" in report else "Redaction report",
         f"Python {report['python']}  /  {len(catalog)} cases  /  {len(results)} active adapters",
         body,
-        '<a href="#quality">Quality</a><a href="#cases">Cases</a><a href="#timing">Timing</a>',
+        '<a href="#quality">Quality</a><a href="#latency">Latency</a><a href="#cases">Cases</a>',
     )
 
 
@@ -140,7 +314,7 @@ def matrix_report(folder: Path) -> None:
     for _, path, data in sorted(entries):
         t = data["results"]["hushfang"]["totals"]
         href = f"{path.parent.name}/results.html"
-        missing = ", ".join(data["unavailable"]) or "None"
+        missing = ", ".join(data.get("unavailable", {})) or "None"
         values = [
             data["python"],
             f"{t['exact']}/{t['records']}",

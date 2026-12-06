@@ -11,6 +11,7 @@ from itertools import groupby
 from operator import itemgetter
 
 from .adapters import ADAPTERS
+from .platforms import PLATFORMS, load_platform
 from .scenarios import Case, load_corpus
 
 
@@ -91,11 +92,18 @@ def evaluate(iterations, repeats, corpus=None, adapters=None):
     selected = list(ADAPTERS) if adapters is None else adapters
     unavailable = {}
     results = {}
+    versions = {"hushbench": version("hushbench"), "pydantic": version("pydantic")}
     for name in selected:
         if name == "logmask" and sys.version_info < (3, 12):
             unavailable[name] = "logmask 0.1.5 requires Python 3.12 or newer"
             continue
-        build = ADAPTERS[name]
+        if name in PLATFORMS:
+            build, versions[name] = load_platform(name)
+        else:
+            build = ADAPTERS[name]
+            if name != "stdlib":
+                package = "hushfang" if name == "hushfang-tokens" else name
+                versions[package] = version(package)
         cases = {case.id: score(build, case) for case in corpus}
         results[name] = {
             "cases": cases,
@@ -106,13 +114,7 @@ def evaluate(iterations, repeats, corpus=None, adapters=None):
         "python": platform.python_version(),
         "platform": platform.platform(),
         "schema_version": 1,
-        "versions": {
-            pkg: version(pkg)
-            for pkg in dict.fromkeys(
-                ["pydantic", *("hushfang" if a == "hushfang-tokens" else a for a in results)]
-            )
-            if pkg != "stdlib"
-        },
+        "versions": versions,
         "unavailable": unavailable,
         "corpus": [
             {
@@ -154,6 +156,8 @@ def markdown(report):
             "Errors and drops fail exact output and produce no observed leak. Read these columns together.",
         ]
     )
+    if "cohort" in report:
+        lines.extend(["", report["cohort"]])
     by_category = itemgetter("category")
     for category, cases in groupby(sorted(report["corpus"], key=by_category), key=by_category):
         lines.extend(
@@ -186,6 +190,12 @@ def markdown(report):
             + " | ".join(str(v) for v in result["median_us_per_record"].values())
             + " |"
         )
+    lines.extend(
+        [
+            "",
+            "The [registry latency study](https://github.com/yupasik/hushfang/blob/codex/hushfang-0.2.0/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.",
+        ]
+    )
     for adapter, reason in report["unavailable"].items():
         lines.extend(["", f"Unavailable: {adapter} ({reason})."])
     return "\n".join(lines) + "\n"

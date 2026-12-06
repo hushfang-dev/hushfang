@@ -20,6 +20,35 @@ jobs:
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync ty check
 
+  runtimes:
+    name: Platform masking engines
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+      - name: Compare Airflow, Actions Runner and Python formatters
+        run: |
+          compare() {
+            uv run --locked --all-packages --python 3.12 --with apache-airflow-task-sdk==1.4.0 --with pythonnet==3.2.1 \
+              python -m hushbench.runtime_comparison --cache "$RUNNER_TEMP/cache" "$@"
+          }
+          compare --output "$RUNNER_TEMP/runtimes"
+          compare --corpus benchmark/supplemental --output "$RUNNER_TEMP/runtimes/markup"
+          compare --corpus benchmark/supplemental-casefold --output "$RUNNER_TEMP/runtimes/casefold"
+          head -n 16 "$RUNNER_TEMP/runtimes/results.md" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n### XML and HTML fixtures\n\n' >> "$GITHUB_STEP_SUMMARY"
+          sed -n '6,14p' "$RUNNER_TEMP/runtimes/markup/results.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: hushbench-runtime-comparison
+          path: ${{ runner.temp }}/runtimes/
+          if-no-files-found: error
+
   evaluate:
     name: Python ${{ matrix.python }}
     runs-on: ubuntu-latest

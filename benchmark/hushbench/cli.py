@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from .adapters import ADAPTERS
+from .platforms import PLATFORMS, accepts_text
 from .report import html_report, matrix_report
 from .run import evaluate, markdown
 from .scenarios import load_corpus
@@ -19,7 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--category", help="Run one category")
     parser.add_argument(
         "--adapter",
-        choices=list(ADAPTERS),
+        choices=[*ADAPTERS, *PLATFORMS],
         action="append",
         help="Select an adapter; repeat to compare",
     )
@@ -35,6 +36,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--iterations", type=int, default=250)
     parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument(
+        "--runtimes",
+        action="store_true",
+        help="Compare platform maskers on the common text-registration cohort",
+    )
     args = parser.parse_args(argv)
     if args.matrix:
         try:
@@ -50,13 +56,35 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(str(exc))
     if args.category:
         cases = [c for c in cases if c.category == args.category]
+    selected = args.adapter
+    compare_runtimes = args.runtimes or any(name in PLATFORMS for name in selected or ())
+    omitted = 0
+    if compare_runtimes:
+        selected = selected or [*ADAPTERS, *PLATFORMS]
+        total = len(cases)
+        cases = [case for case in cases if accepts_text(case.secrets)]
+        omitted = total - len(cases)
     if not cases:
         parser.error("No cases matched the selected category")
     if args.list:
         for case in cases:
             print(f"{case.category:15} {case.scope:12} {case.id}")
         return 0
-    report = evaluate(args.iterations, args.repeats, cases, args.adapter)
+    try:
+        report = evaluate(args.iterations, args.repeats, cases, selected)
+    except ImportError as exc:
+        if compare_runtimes:
+            parser.error(f"{exc}. Install the comparison dependencies with 'task bench:runtimes'.")
+        parser.error(str(exc))
+    except (OSError, RuntimeError, ValueError) as exc:
+        parser.error(str(exc))
+    if compare_runtimes:
+        report["cohort"] = (
+            f"Shared text-registration cohort. All adapters received the same {len(cases)} cases. "
+            f"{omitted} cases requiring binary registration were excluded for every adapter. "
+            "Airflow uses its stdlib filter. Actions Runner receives the rendered text via "
+            "Python.NET. Runner timings include interop."
+        )
     md = markdown(report)
     encoded = json.dumps(report, indent=2, ensure_ascii=True) + "\n"
     if args.output:

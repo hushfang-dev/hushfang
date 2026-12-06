@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["hushfang==0.1.0"]
+# dependencies = ["hushfang>=0.1.0,<0.3"]
 # ///
 """Read a password from TOML and replay an SDK diagnostic without making a network call."""
 

@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "hushfang"
-version = "0.1.0"
+version = "0.2.0"
 description = "Redact registered Pydantic secret values in formatted Python logs"
 readme = "README.md"
 requires-python = ">=3.11"

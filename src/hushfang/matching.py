@@ -5,9 +5,10 @@ import binascii
 import json
 import re
 import unicodedata
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from html import escape
 from urllib.parse import parse_qsl, quote_from_bytes, unquote_to_bytes, urlsplit
 
 from pydantic import AnyUrl, Secret, SecretBytes, SecretStr
@@ -73,6 +74,19 @@ def _add_text(text: str, forms: set[str], passwords: set[bytes], tokens: set[str
                 json.dumps(value, ensure_ascii=False)[1:-1],
             )
         )
+        markup = escape(value, quote=False)
+        if markup != value or '"' in value or "'" in value:
+            # Text nodes leave quotes alone. Attribute serializers can escape either or both.
+            html_attr = escape(value)
+            forms.update(
+                (
+                    markup,
+                    markup.replace('"', "&quot;"),
+                    markup.replace("'", "&apos;"),
+                    html_attr,
+                    html_attr.replace("&#x27;", "&apos;"),
+                )
+            )
         encodings = {value.encode("utf-8", errors="surrogatepass")}
         if all(ord(char) <= 255 for char in value):
             encodings.add(value.encode("latin-1"))
@@ -239,6 +253,8 @@ class Matcher:
     phrases: frozenset[Triple] = frozenset()
     han: bool = False
 
+    form_lengths: tuple[int, ...] = ()
+
     def extend(self, batch: Registration, delimited: bool) -> "Matcher":
         prefixes = tuple(sorted(set(self.prefixes).union(batch.tokens))) if delimited else ()
         anchors = self.anchors.copy()
@@ -263,25 +279,39 @@ class Matcher:
             anchors,
             self.phrases.union(batch.phrases),
             self.han or batch.han,
+            tuple(sorted(set(self.form_lengths).union(map(len, batch.forms)))),
         )
 
-    def spans(self, text: str, delimited: bool) -> Iterator[tuple[int, int]]:
+    def _literal_spans(self, text: str) -> Iterator[tuple[int, int]]:
+        size = len(text)
+        if not self.form_lengths or size < self.form_lengths[0]:
+            return
+        # Compare candidate lookups with full scans. A long form that cannot fit in this
+        # record should never send a large registry back to scanning every spelling.
+        if len(self.forms) >= size:
+            stop = bisect_right(self.form_lengths, size)
+            widest = self.form_lengths[stop - 1]
+            # Hashing a substring also costs bytes. Favor native find on wide, varied inputs.
+            if size * stop * (1 + widest // 64) <= len(self.forms):
+                for width in self.form_lengths[:stop]:
+                    for start in range(size - width + 1):
+                        if text[start : start + width] in self.forms:
+                            yield start, start + width
+                return
         for form in self.forms:
             pos = text.find(form)
             while pos != -1:
-                end = pos + len(form)
-                embedded = (
-                    delimited
-                    and len(form) <= 4
-                    and form.isalpha()
-                    and (
-                        (pos > 0 and (text[pos - 1].isalnum() or text[pos - 1] == "_"))
-                        or (end < len(text) and (text[end].isalnum() or text[end] == "_"))
-                    )
-                )
-                if not embedded:
-                    yield pos, end
+                yield pos, pos + len(form)
                 pos = text.find(form, pos + 1)
+
+    def spans(self, text: str, delimited: bool) -> Iterator[tuple[int, int]]:
+        for start, end in self._literal_spans(text):
+            if delimited and end - start <= 4 and text[start:end].isalpha():
+                if (start > 0 and (text[start - 1].isalnum() or text[start - 1] == "_")) or (
+                    end < len(text) and (text[end].isalnum() or text[end] == "_")
+                ):
+                    continue
+            yield start, end
         if self.prefixes:
             for token in _TOKEN.finditer(text):
                 value = token[0]

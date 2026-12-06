@@ -23,7 +23,7 @@ wheels = [
 
 [[package]]
 name = "hushbench"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "benchmark" }
 dependencies = [
     { name = "hushfang" },
@@ -42,7 +42,7 @@ requires-dist = [
 
 [[package]]
 name = "hushfang"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "pydantic" },

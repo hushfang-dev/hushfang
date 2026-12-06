@@ -4,11 +4,11 @@ build-backend = "uv_build"
 
 [project]
 name = "hushbench"
-version = "0.1.0"
+version = "0.2.0"
 description = "A reproducible test corpus and report generator for Python log redaction"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["hushfang==0.1.0", "pydantic==2.14.4", "loggingredactor==0.0.7", "logmask==0.1.5; python_version >= '3.12'"]
+dependencies = ["hushfang==0.2.0", "pydantic==2.14.4", "loggingredactor==0.0.7", "logmask==0.1.5; python_version >= '3.12'"]
 
 [project.scripts]
 hushbench = "hushbench.cli:main"

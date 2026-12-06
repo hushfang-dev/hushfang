@@ -2,6 +2,7 @@ const query = document.querySelector('#query');
 if (query) {
   const category = document.querySelector('#category');
   const mismatch = document.querySelector('#mismatch');
+  const exposed = document.querySelector('#exposed');
   const rows = [...document.querySelectorAll('details[data-category]')];
   function filterCases() {
     const term = query.value.trim().toLowerCase();
@@ -9,6 +10,7 @@ if (query) {
     for (const row of rows) {
       row.hidden = !row.dataset.search.includes(term)
         || (category.value !== '' && category.value !== row.dataset.category)
+        || (exposed.value !== '' && !row.dataset.exposed.split(' ').includes(exposed.value))
         || (mismatch.checked && row.dataset.mismatch !== '1');
       if (!row.hidden) visible += 1;
     }
@@ -18,6 +20,16 @@ if (query) {
   query.addEventListener('input', filterCases);
   category.addEventListener('change', filterCases);
   mismatch.addEventListener('change', filterCases);
+  exposed.addEventListener('change', filterCases);
+  for (const link of document.querySelectorAll('.ledger a[data-exposed]')) {
+    link.addEventListener('click', () => {
+      query.value = '';
+      category.value = '';
+      mismatch.checked = false;
+      exposed.value = link.dataset.exposed;
+      filterCases();
+    });
+  }
 }
 
 function openLinkedCase() {
@@ -27,6 +39,7 @@ function openLinkedCase() {
     query.value = '';
     document.querySelector('#category').value = '';
     document.querySelector('#mismatch').checked = false;
+    document.querySelector('#exposed').value = '';
     query.dispatchEvent(new Event('input'));
   }
   item.open = true;

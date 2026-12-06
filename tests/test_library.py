@@ -4,6 +4,8 @@ import logging
 import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from html import escape
+from xml.sax.saxutils import quoteattr
 
 from pydantic import (
     BaseModel,
@@ -36,6 +38,22 @@ class LibraryTests(unittest.TestCase):
         registry.register(SecretStr("aba"), SecretStr("bab"))
         self.assertEqual(registry.redact("at ababab and aba!"), "at *** and ***!")
 
+    def test_large_registry_matches_the_small_registry_across_rotations(self):
+        for mode in ("exact", "delimited"):
+            small = SecretRegistry(token_mode=mode)
+            large = SecretRegistry(token_mode=mode)
+            large.register(*(SecretStr(f"irrelevant-token-{i:06}") for i in range(1000)))
+            for secrets in (("aba", "bab", "prod", "北風"), ("x" * 300, "needle")):
+                for registry in (small, large):
+                    registry.register(*(SecretStr(s) for s in secrets))
+                for text in ("ababa prod production 北風", "needle", "x" * 301, "", "OK"):
+                    self.assertEqual(large.redact(text), small.redact(text))
+                    self.assertEqual(
+                        large.redact_bytes(text.encode()), small.redact_bytes(text.encode())
+                    )
+            large.clear()
+            self.assertEqual(large.redact("needle"), "needle")
+
     def test_binary_unicode_and_empty(self):
         registry = SecretRegistry()
         registry.register(SecretBytes(b"\x00\xfb\xff"), SecretStr("caf\u00e9"), SecretStr(""))
@@ -43,6 +61,22 @@ class LibraryTests(unittest.TestCase):
             with self.subTest(form=form):
                 self.assertEqual(registry.redact("v=" + form), "v=***")
         self.assertEqual(registry.redact("ready"), "ready")
+
+    def test_markup_masks_the_complete_value_in_text_and_attributes(self):
+        registry = SecretRegistry()
+        value = """session<&>"'42"""
+        registry.register(SecretStr(value))
+        public = "/items?a=1&amp;b=2"
+        for form in (
+            escape(value, quote=False),
+            escape(value),
+            quoteattr(value)[1:-1],
+            escape(value).replace("&#x27;", "&apos;"),
+        ):
+            self.assertEqual(
+                registry.redact(f"value={form} route={public}"), f"value=*** route={public}"
+            )
+        self.assertEqual(registry.redact(public), public)
 
     def test_excluded_extra_and_cycle(self):
         class Settings(BaseModel):

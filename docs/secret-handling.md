@@ -28,6 +28,10 @@ Install a `RedactingFormatter` on each text handler as shown in the [quick start
 | Registry lifetime | Registrations are atomic and scoped to the registry. Readers see an immutable matching snapshot. A POSIX child retains registered values and can register after a multithreaded fork. Call `clear()` or discard the registry when its scope ends. |
 | Log emission | Values are matched on the final formatted text. Named-field rules also cover nested built-in containers in messages, arguments and extra fields. The formatter works on a copy of the record. Use `redact_bytes` on a binary channel. |
 
+## Text representations and cost
+
+Registering text prepares literal and encoded forms, including XML text and common quoted XML/HTML attributes. A public string that only resembles a stored value should survive unchanged. The formatter selects between searching for the spellings and looking up candidate substrings by length. The fast path reuses the existing set and respects overlaps and short-word boundaries. [Markup fixtures](../benchmark/supplemental/markup.json) · [Registry latency and memory](../benchmark/LATENCY.md)
+
 ## Matching keys and phrases
 
 - `SecretKey` accepts bytes or text. It recognizes raw and prefixed hexadecimal, checked WIF, raw Base58, standard BIP-32 xprv/tprv, Ed25519 seed-plus-public keypairs, JSON byte arrays and a complete PEM private-key envelope. WIF versions covered by the fixtures are `80`, `ef`, `b0`, `9e`, `cc` and `f1` in hexadecimal, with and without the compression marker. Invalid extended keys retain their literal mask. Public extended-key data does not supply private scalar aliases.

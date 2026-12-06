@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "date_utc": "2026-12-06",
+  "python": "3.14.10",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "cpu": "Apple M1 Max",
+  "hushfang": "0.2.0",
+  "matcher_sha256": "adee2559430200508fb1ffe1063d024a8d985771ba6aed59bdd876c89ae3d03f",
+  "pydantic": "2.14.4",
+  "samples": 31,
+  "message_bytes": 66,
+  "rows": [
+    {
+      "values": 1,
+      "registration_ns": 118583,
+      "peak_process_mib": 39.6,
+      "miss": {
+        "stdlib_p50_ns": 583,
+        "hushfang_p50_ns": 3666,
+        "hushfang_p95_ns": 7542,
+        "added_p50_ns": 3042
+      },
+      "hit": {
+        "stdlib_p50_ns": 584,
+        "hushfang_p50_ns": 4125,
+        "hushfang_p95_ns": 18958,
+        "added_p50_ns": 3583
+      }
+    },
+    {
+      "values": 10,
+      "registration_ns": 224167,
+      "peak_process_mib": 39.8,
+      "miss": {
+        "stdlib_p50_ns": 583,
+        "hushfang_p50_ns": 7750,
+        "hushfang_p95_ns": 11334,
+        "added_p50_ns": 7166
+      },
+      "hit": {
+        "stdlib_p50_ns": 583,
+        "hushfang_p50_ns": 7292,
+        "hushfang_p95_ns": 8292,
+        "added_p50_ns": 6749
+      }
+    },
+    {
+      "values": 100,
+      "registration_ns": 1161417,
+      "peak_process_mib": 39.6,
+      "miss": {
+        "stdlib_p50_ns": 667,
+        "hushfang_p50_ns": 53667,
+        "hushfang_p95_ns": 58958,
+        "added_p50_ns": 53000
+      },
+      "hit": {
+        "stdlib_p50_ns": 625,
+        "hushfang_p50_ns": 45917,
+        "hushfang_p95_ns": 48167,
+        "added_p50_ns": 45292
+      }
+    },
+    {
+      "values": 1000,
+      "registration_ns": 10808500,
+      "peak_process_mib": 40.7,
+      "miss": {
+        "stdlib_p50_ns": 583,
+        "hushfang_p50_ns": 14542,
+        "hushfang_p95_ns": 18750,
+        "added_p50_ns": 13959
+      },
+      "hit": {
+        "stdlib_p50_ns": 584,
+        "hushfang_p50_ns": 14792,
+        "hushfang_p95_ns": 17792,
+        "added_p50_ns": 14167
+      }
+    },
+    {
+      "values": 10000,
+      "registration_ns": 111881958,
+      "peak_process_mib": 53.7,
+      "miss": {
+        "stdlib_p50_ns": 625,
+        "hushfang_p50_ns": 14125,
+        "hushfang_p95_ns": 19667,
+        "added_p50_ns": 13500
+      },
+      "hit": {
+        "stdlib_p50_ns": 584,
+        "hushfang_p50_ns": 14750,
+        "hushfang_p95_ns": 16166,
+        "added_p50_ns": 14125
+      }
+    },
+    {
+      "values": 100000,
+      "registration_ns": 1172570333,
+      "peak_process_mib": 189.3,
+      "miss": {
+        "stdlib_p50_ns": 584,
+        "hushfang_p50_ns": 13375,
+        "hushfang_p95_ns": 17583,
+        "added_p50_ns": 12791
+      },
+      "hit": {
+        "stdlib_p50_ns": 542,
+        "hushfang_p50_ns": 13708,
+        "hushfang_p95_ns": 15625,
+        "added_p50_ns": 13166
+      }
+    },
+    {
+      "values": 1000000,
+      "registration_ns": 12428018292,
+      "peak_process_mib": 1536.6,
+      "miss": {
+        "stdlib_p50_ns": 625,
+        "hushfang_p50_ns": 14625,
+        "hushfang_p95_ns": 18791,
+        "added_p50_ns": 13958
+      },
+      "hit": {
+        "stdlib_p50_ns": 625,
+        "hushfang_p50_ns": 15208,
+        "hushfang_p95_ns": 18291,
+        "added_p50_ns": 14583
+      }
+    }
+  ]
+}

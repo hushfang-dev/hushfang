@@ -1,7 +1,7 @@
 # Hushbench | Redaction Suite
 
 Python 3.14.10 on macOS-27.2.1-arm64-arm-64bit-Mach-O.
-pydantic 2.14.4, hushfang 0.1.0, logmask 0.1.5, loggingredactor 0.0.7.
+pydantic 2.14.4, hushfang 0.2.0, logmask 0.1.5, loggingredactor 0.0.7.
 
 | Adapter | Exact / all | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -198,8 +198,10 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 2.32 | 2.25 | 2.3 |
-| hushfang | 9.33 | 20.33 | 56.49 |
-| hushfang-tokens | 10.77 | 20.55 | 57.8 |
-| logmask | 4.31 | 28.65 | 128.15 |
-| loggingredactor | 7.07 | 9.48 | 14.78 |
+| stdlib | 2.33 | 2.23 | 2.28 |
+| hushfang | 9.6 | 13.11 | 12.8 |
+| hushfang-tokens | 10.32 | 14.26 | 14.35 |
+| logmask | 3.65 | 26.62 | 119.95 |
+| loggingredactor | 6.74 | 8.08 | 12.85 |
+
+The [registry latency study](https://github.com/yupasik/hushfang/blob/codex/hushfang-0.2.0/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.

@@ -36,6 +36,14 @@ uv run --no-sync hushbench --corpus path/to/fixtures --output hushbench-report
 
 CI runs on CPython 3.11 through 3.15. Download the **hushbench-python-matrix** artifact and open `index.html` to browse all five runs. Each interpreter also has its own artifact. The Python 3.11 report marks logmask 0.1.5 unavailable because that package requires Python 3.12 or later.
 
+## Runtime maskers
+
+`task bench:runtimes` runs the same text-registration cases through Hushfang, logmask, loggingredactor, Python's standard formatter, the Airflow Task SDK logging filter and the GitHub Actions runner's native masking assembly. The runner receives formatted text. Airflow receives the log record. Binary registrations are excluded from every column in this comparison. The regular `task bench` includes them. [Runtime results and configurations](RUNTIMES.md) · [Runtime registry research](../docs/runtime-registry.md)
+
+## Registry latency
+
+`task bench:latency` measures the incremental time spent inside the formatter with 1, 10, 100, 1,000, 10,000, 100,000 and 1,000,000 distinct values. This separate sweep runs one worker per registry size. It measures a clean line and a match, checks the output first, and reports registration time and peak worker RSS separately. For a quick local check, run `task bench:latency -- --sizes 1 1000`. The report opens at `hushbench-report/latency/results.html`. [Reference run and methodology](LATENCY.md) · [Machine-readable measurements](hushbench/latency-reference.json)
+
 ## Reading the results
 
 | Metric | What it measures |

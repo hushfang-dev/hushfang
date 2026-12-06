@@ -41,6 +41,21 @@ tasks:
       - '{{.UV_RUN}} hushbench --category password-field --output "{{.REPORT_DIR}}/password-field"'
       - echo "Report written to {{.REPORT_DIR}}/password-field/results.html"
 
+  bench:latency:
+    desc: Measure formatter overhead and registration cost from one to a million values
+    cmds:
+      - '{{.UV_RUN}} python -m hushbench.latency --output "{{.REPORT_DIR}}/latency" {{.CLI_ARGS}}'
+
+  bench:runtimes:
+    desc: Compare the Airflow and Actions runner engines on a shared text-secret cohort
+    env:
+      UV_PROJECT_ENVIRONMENT: .venv-matrix/3.12
+    cmds:
+      - >-
+        {{.UV_RUN}} --python 3.12 --with apache-airflow-task-sdk==1.4.0 --with pythonnet==3.2.1
+        python -m hushbench.runtime_comparison --cache "{{.REPORT_DIR}}/cache"
+        --output "{{.REPORT_DIR}}/runtimes" {{.CLI_ARGS}}
+
   bench:matrix:
     desc: Compare adapters on CPython 3.11 through 3.15 and build the index
     cmds:
@@ -52,12 +67,12 @@ tasks:
   demo:retry:
     desc: Replay the offline TOML and HTTP retry example
     cmds:
-      - uv run --script examples/config_retry.py
+      - uv run --with-editable . --script examples/config_retry.py
 
   demo:sign:
     desc: Generate a P-256 key and inspect a sanitized signing failure
     cmds:
-      - uv run --script examples/signing_failure.py
+      - uv run --with-editable . --script examples/signing_failure.py
 
   build:
     desc: Build the Hushfang wheel and source distribution
