@@ -34,6 +34,7 @@ GUIDE_GROUPS = {
     ),
     "Advanced usage": (
         ("docs/secret-handling.md", "docs/secrets/", "Secret types"),
+        ("docs/library-compatibility.md", "docs/libraries/", "Library compatibility"),
         ("docs/runtime-registry.md", "docs/registry/", "Runtime registry"),
         ("benchmark/LATENCY.md", "docs/latency/", "Registry latency"),
     ),

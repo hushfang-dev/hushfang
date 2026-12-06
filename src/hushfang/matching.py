@@ -34,6 +34,9 @@ _QUOTED_ESCAPE = re.compile(
 )
 _BYTES_ESCAPE = re.compile(r"""(?:\\x[0-9a-fA-F]{2})+|\\['"\\bfnrt]""")
 _MIN_FRAGMENT = 10
+_BASE64ISH = re.compile(r"[A-Za-z0-9+/_-]+={0,2}")
+_URL_DELIMITERS = re.compile(r"[/?#@:]")
+_MIN_PIECE = 6
 
 
 def _encoded(data: bytes) -> set[str]:
@@ -63,6 +66,16 @@ def _add_text(text: str, forms: set[str], passwords: set[bytes], tokens: set[str
         return
     if len(text) > _MIN_FRAGMENT and not any(char.isspace() for char in text):
         tokens.add(text)
+        if _BASE64ISH.fullmatch(text):
+            # Base64 keys (cloud account keys, AWS secret keys) contain + / and padding, which
+            # end a token. Learn the unpadded value and its long runs for truncated output.
+            trimmed = text.rstrip("=")
+            tokens.add(trimmed)
+            tokens.update(run for run in re.split(r"[+/]", trimmed) if len(run) > _MIN_FRAGMENT)
+    if "'" in text or "\\" in text:
+        # libpq conninfo strings (psycopg make_conninfo, conn.info.dsn) escape both characters.
+        conninfo = text.replace("\\", "\\\\").replace("'", "\\'")
+        forms.update((conninfo, repr(conninfo)[1:-1], json.dumps(conninfo)[1:-1]))
     for value in {unicodedata.normalize(mode, text) for mode in ("NFC", "NFD", "NFKC", "NFKD")} | {
         text
     }:
@@ -115,6 +128,36 @@ class Registration:
     key_forms: set[str] = field(default_factory=set)
     phrases: set[Triple] = field(default_factory=set)
     han: bool = False
+
+
+def _random_piece(text: str) -> bool:
+    return (
+        len(text) >= _MIN_PIECE
+        and any(c.isdigit() for c in text)
+        and any(c.isalpha() for c in text)
+        and (
+            (any(c.islower() for c in text) and any(c.isupper() for c in text))
+            or not text.isalnum()
+        )
+        and not any(c.isspace() for c in text)
+    )
+
+
+def _delimited_pieces(password: str) -> set[str]:
+    """Pieces that a URL parser reports as a host, port or path when a password is not escaped.
+
+    redis-py puts the text after an unescaped slash into a port error, and SQLAlchemy and
+    pymongo report the text after an unescaped # or @ as the host, which urlsplit lower-cases.
+    """
+    cuts = [m.start() for m in _URL_DELIMITERS.finditer(password)]
+    if not cuts:
+        return set()
+    bounds = [-1, *cuts, len(password)]
+    # Each run between delimiters, and each prefix or suffix ending at a delimiter.
+    parts = {password[left + 1 : right] for left, right in zip(bounds, bounds[1:], strict=False)}
+    parts.update(password[:cut] for cut in cuts)
+    parts.update(password[cut + 1 :] for cut in cuts)
+    return {form for part in parts if _random_piece(part) for form in (part, part.lower())}
 
 
 def _looks_like_token(text: str) -> bool:

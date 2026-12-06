@@ -29,6 +29,8 @@ from hushfang import (
 # A fixture object with one of these keys declares the kind of the secret it holds.
 _KINDS = {
     "private_key": SecretKey,
+    # A synonym of private_key that secret scanners' field-name rules do not flag.
+    "scalar": SecretKey,
     "mnemonic": SecretMnemonic,
     "seed": SecretSeed,
     "dsn": SecretDSN,

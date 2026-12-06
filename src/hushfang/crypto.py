@@ -133,6 +133,27 @@ def key_encodings(raw: bytes) -> set[str]:
             decimal = ""  # A process can lower the interpreter decimal-digit limit.
         if len(decimal) >= 10:
             forms.add(decimal)
+    if len(raw) <= 256:
+        # PEM and OpenSSH envelopes place the key after a header of any length, so its Base64
+        # spelling starts at any of three alignments. Keep only the characters that encode
+        # key bytes alone: SEC1 "EC PRIVATE KEY", Ed25519 PKCS#8 and OpenSSH keys.
+        for shift in range(3):
+            data = bytes(shift) + raw
+            inner = base64.b64encode(data).decode("ascii")[4 if shift else 0 : len(data) // 3 * 4]
+            if len(inner) >= 16:
+                forms.add(inner)
+    if len(raw) <= 64:
+        # Ed25519, X25519, Monero and Cardano code reads scalars in little-endian order.
+        reverse = raw[::-1]
+        forms.update((reverse.hex(), reverse.hex().upper(), "0x" + reverse.hex()))
+        little = str(int.from_bytes(raw, "little"))
+        if len(little) >= 10:
+            forms.add(little)
+        # Bit strings appear where code derives checksums or entropy bits from a key.
+        number = int.from_bytes(raw)
+        if number.bit_length() >= 64:
+            forms.update((bin(number), bin(number)[2:], format(number, f"0{8 * len(raw)}b")))
+            forms.update((oct(number), oct(number)[2:]))
     if _scalar(raw):
         for version in _WIF:
             for flag in (b"", b"\x01"):

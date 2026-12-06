@@ -152,6 +152,17 @@ outbound https://***:***@api.example.invalid/files/***?access_token=***&page=2 A
 
 Run `task demo:httpx` from this checkout. The second request exercises a Bearer header. A separate exporter, reverse proxy or handler that bypasses the formatter needs its own redaction. [HTTP fixtures and public controls](https://hushfang.dev/hushbench/http/)
 
+### Library compatibility
+
+Hushfang is tested with 25 libraries that take credentials: requests, httpx, aiohttp and urllib3; psycopg, asyncpg, SQLAlchemy, PyMySQL, redis-py and PyMongo; boto3, minio, azure-storage-blob and google-auth; kafka-python, confluent-kafka and pika; cryptography, PyNaCl, ecdsa, coincurve, eth-account, web3, bip-utils and PyJWT. Each test makes the real client fail against a loopback endpoint or with broken input. It proves the credential reaches a log line, an exception, the frame locals that structlog, rich or Sentry print, loguru's `diagnose` output or an object's `repr()`. Then it proves Hushfang masks it and keeps the request ID or error reason.
+
+The tests found spellings that earlier releases missed. A password with an unescaped `/` or `#` that redis-py or PyMongo reports as a port or host is now masked, as are libpq's escaped conninfo, a truncated Base64 account key, the lines of an RSA service-account key, and a private key inside a SEC1, PKCS#8 or OpenSSH envelope. Little-endian integers and bit strings of a key are masked too. Derived secrets, such as a seed computed from a recovery phrase, still need their own registration. [Compatibility matrix, transformations and known gaps](https://github.com/yupasik/hushfang/blob/main/docs/library-compatibility.md)
+
+```sh
+task test:libraries   # real clients, pinned in tests/compat/requirements.txt
+task bench:libraries  # 16 lines captured from these libraries, all adapters
+```
+
 ## Test and compare
 
 With [Task](https://taskfile.dev/) and uv installed, run `task` to list commands, `task bench` for the full comparison or `task bench:password` for the four password cases. Open `hushbench-report/results.html` after the full run.

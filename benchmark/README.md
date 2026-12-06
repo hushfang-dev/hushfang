@@ -12,7 +12,7 @@ Hushbench compares what Python logging adapters actually emit for the same synth
 
 The Hushfang maintainer writes and curates these fixtures, and the `supported` scope is Hushfang's own contract. Treat a comparison as evidence of how each adapter behaves on that contract, not as an independent ranking. To keep one domain from setting the headline:
 
-- Domain suites run separately. The 78 wallet fixtures, which only a typed key or recovery phrase can match, live in [supplemental-wallet](supplemental-wallet) and run with `task bench:wallet`.
+- Domain suites run separately. The 78 wallet fixtures, which only a typed key or recovery phrase can match, live in [supplemental-wallet](supplemental-wallet) and run with `task bench:wallet`. The 16 library fixtures in [supplemental-libraries](supplemental-libraries) run with `task bench:libraries`. Their messages were captured from the real clients in `tests/compat`, and the expected output was reviewed case by case after the fixes those tests motivated, so Hushfang matches all of them by construction. Read that suite as a regression record for those fixes, not as a comparison.
 - Reports show a category-balanced exact rate next to the raw count. Each category contributes equally, whatever its size.
 - The default corpus keeps exploratory cases that Hushfang fails by design, such as credentials an SDK read from its own configuration, and public controls that penalize over-masking. A test fails if one category exceeds 30% of the corpus or exploratory cases drop below five.
 - Hushfang and loggingredactor receive the same field names: `password`, `api_key` and `Authorization`. Hushfang ignores case and loggingredactor compares exactly. The Airflow filter keeps its default sensitive-field list, and logmask has no field rule.
@@ -25,6 +25,7 @@ From the repository root with Task and uv installed, run:
 task bench
 task bench:password
 task bench:wallet
+task bench:libraries
 task bench REPORT_DIR=hushbench-report/encodings -- --category encodings --adapter hushfang
 task bench:matrix
 ```
@@ -117,7 +118,7 @@ Use the permanent ID format `<category>-<behavior>`, lowercase with hyphens. The
 
 Add one distinct mechanism per case. When broad matching could destroy useful data, include a public control with the same event shape. The mapping-argument and chained-exception pairs show both sides. A regression from a real incident should be recreated with fresh synthetic values and only the minimum fields needed to reproduce the behavior.
 
-Use synthetic values throughout. Reports intentionally retain the unmasked input and each adapter's actual output. A public control has an empty `forbidden` list. The loader checks that each forbidden value occurs in the original event and is absent from the expected output. It also rejects duplicate names and IDs. Use `{"hex":"deadc0de"}` for binary secrets. The `private_key` and `mnemonic` objects declare a value’s role before it reaches the adapter. Fixtures can include format arguments, a named extra field, exception text, an explicit exception cause and stack information.
+Use synthetic values throughout. Reports intentionally retain the unmasked input and each adapter's actual output. A public control has an empty `forbidden` list. The loader checks that each forbidden value occurs in the original event and is absent from the expected output. It also rejects duplicate names and IDs. Use `{"hex":"deadc0de"}` for binary secrets. The `private_key` and `mnemonic` objects declare a value’s role before it reaches the adapter. `scalar` is a synonym of `private_key` whose field name secret scanners do not flag. Fixtures can include format arguments, a named extra field, exception text, an explicit exception cause and stack information.
 
 Use `supported` for the shared contract, `token-policy` for both fragment-aware policies, `default-policy` for the 0.2.1 default and `exploratory` for a target outside a contract. Every case counts toward each adapter’s totals. CI requires exact output for each Hushfang profile on its declared contract. An exploratory failure stays visible for comparison. Run `task bench:precision` for a separate corpus of public lookalikes, passphrases, URL credentials and XML-RPC header octets. To add an adapter, implement the builder in [adapters.py](hushbench/adapters.py), pin its dependency in [pyproject.toml](pyproject.toml) and refresh the workspace lock.
 

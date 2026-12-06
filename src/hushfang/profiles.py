@@ -14,7 +14,14 @@ from urllib.parse import parse_qsl, quote, unquote_to_bytes, urlsplit
 from pydantic import AnyUrl, Secret, SecretBytes, SecretStr
 
 from .crypto import key_encodings, key_material, phrase_triples
-from .matching import Registration, _add_bytes, _add_text, _encoded, _looks_like_token
+from .matching import (
+    Registration,
+    _add_bytes,
+    _add_text,
+    _delimited_pieces,
+    _encoded,
+    _looks_like_token,
+)
 from .types import (
     SecretCredentials,
     SecretDSN,
@@ -45,6 +52,7 @@ _SECRET_PROPERTY = re.compile(
 _USER_PROPERTY = frozenset({"user", "uid", "username", "userid"})
 _JWT = re.compile(r"[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}")
 _MIN_CASE_VARIANT = 16
+_MAX_INDEXED_ENVELOPE = 16384
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +101,15 @@ def _literal(value: str | bytes, batch: Registration) -> None:
             _add_text(part, batch.forms, batch.passwords, batch.tokens)
 
 
+def _password_pieces(value: str | bytes, batch: Registration) -> None:
+    """A password used inside a URL reaches parser errors cut at a raw / ? # @ or :."""
+    if not isinstance(value, str) or _URL_SCHEME.match(value) or _JDBC.match(value):
+        return
+    stripped = value.strip()
+    if not any(char.isspace() for char in stripped):
+        batch.forms.update(_delimited_pieces(stripped))
+
+
 def _url_parts(value: str | bytes, batch: Registration) -> None:
     """Userinfo, token-like path segments and credential query parameters of a URL."""
     if not isinstance(value, str) or not _URL_SCHEME.match(value):
@@ -106,16 +123,32 @@ def _url_parts(value: str | bytes, batch: Registration) -> None:
     elif ":" in authority and "@" in rest:
         # A raw delimiter can split a malformed password across URL components.
         candidates.add(rest.rpartition("@")[0])
+    # A second @ in a legal URL path, query or fragment is not part of userinfo.
+    # Recover an ambiguous database password only for the malformed forms drivers report.
+    scheme = value.partition(":")[0].lower()
+    prefix = rest.rpartition("@")[0]
+    if "@" in authority and len(prefix) > len(authority) and "?" not in prefix:
+        userinfo, _, endpoint = authority.rpartition("@")
+        delimiter = rest[len(authority)]
+        mongo_fragment = scheme in {"mongodb", "mongodb+srv"} and delimiter == "#"
+        # libpq URIs have no fragment, so a # after the authority is part of the password.
+        invalid_pg_host = scheme in {"postgres", "postgresql"} and (
+            delimiter == "#" or re.search(r"[^\w.:%\[\]-]", endpoint)
+        )
+        if ":" in userinfo and (mongo_fragment or invalid_pg_host):
+            candidates.add(prefix)
     try:
         url = urlsplit(value)
-        if not url.hostname:
-            return
     except ValueError:
         if "@" in rest:
             candidates.add(rest.rpartition("@")[0])
         url = urlsplit("https://example.invalid" + rest[len(authority) :])
+    # Register userinfo before the host check: a malformed URL can still carry a password.
     for candidate in candidates:
         _add_userinfo(candidate, batch)
+        forms.update(_delimited_pieces(candidate.partition(":")[2]))
+    if not url.hostname:
+        return
     for segment in url.path.split("/"):
         decoded = unquote_to_bytes(segment)
         if _looks_like_token(decoded.decode("ascii", "ignore")):
@@ -180,8 +213,56 @@ def _key_envelopes(value: str | bytes, batch: Registration, *, whole: bool = Fal
             batch.forms.update(key_forms)
         if len(raw) <= 256:
             batch.key_forms.update(key_forms)
+        elif len(raw) <= _MAX_INDEXED_ENVELOPE and (start := _rsa_private_start(raw)):
+            # PEM lines, JSON service-account files and truncated locals show an RSA key
+            # in pieces. Index its Base64 from the private exponent on, at the alignment
+            # the PEM body uses: the header, modulus and exponent before it are public.
+            body = base64.b64encode(raw).decode("ascii")
+            batch.key_forms.add(body[-(-start // 3) * 4 :])
     if isinstance(value, str) and raw and len(raw) != 64 and len(value) <= 512:
         batch.key_forms.add(value)
+
+
+def _der_items(data: bytes, start: int, end: int) -> list[tuple[int, int, int, int]]:
+    """Tag, header offset, content offset and content end of each DER item in a range."""
+    items = []
+    pos = start
+    while pos < end:
+        if pos + 2 > end:
+            raise ValueError("truncated DER")
+        tag, length = data[pos], data[pos + 1]
+        content = pos + 2
+        if length & 0x80:
+            size = length & 0x7F
+            if not 0 < size <= 4 or content + size > end:
+                raise ValueError("unsupported DER length")
+            length = int.from_bytes(data[content : content + size])
+            content += size
+        if content + length > end:
+            raise ValueError("truncated DER")
+        items.append((tag, pos, content, content + length))
+        pos = content + length
+    return items
+
+
+def _rsa_private_start(raw: bytes) -> int | None:
+    """Offset of the private exponent in a PKCS#1 or PKCS#8 RSA private key, else None."""
+    try:
+        ((tag, _, content, end),) = _der_items(raw, 0, len(raw))
+        if tag != 0x30:
+            return None
+        fields = _der_items(raw, content, end)
+        if len(fields) >= 3 and fields[2][0] == 0x04:  # PKCS#8 wraps PKCS#1 in an OCTET STRING
+            ((tag, _, content, end),) = _der_items(raw, fields[2][2], fields[2][3])
+            if tag != 0x30:
+                return None
+            fields = _der_items(raw, content, end)
+    except ValueError:
+        return None
+    # RSAPrivateKey: version, modulus, publicExponent, privateExponent, primes, CRT values.
+    if len(fields) < 9 or any(tag != 0x02 for tag, *_ in fields[:9]):
+        return None
+    return fields[3][1]
 
 
 def _seed_envelopes(value: str | bytes, batch: Registration) -> None:
@@ -311,12 +392,12 @@ def _credential_pair(value: str | bytes, batch: Registration) -> None:
     _joined_pair(identifier, secret, batch)
 
 
-GENERIC = Profile((_binary_envelopes, _literal, _url_parts))
+GENERIC = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts))
 MNEMONIC = Profile((_phrase_runs, _binary_envelopes, _literal, _url_parts))
 KEY = Profile((_key_envelopes, _literal, _url_parts), fragments=False)
 SEED = Profile((_seed_envelopes, _literal, _url_parts), fragments=False)
-DSN = Profile((_binary_envelopes, _literal, _url_parts, _connection_properties))
-TOKEN = Profile((_binary_envelopes, _literal, _url_parts, _token_variants))
+DSN = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts, _connection_properties))
+TOKEN = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts, _token_variants))
 CREDENTIALS = Profile((_credential_pair,))
 
 # Looked up along the secret's method resolution order: the most specific kind wins.

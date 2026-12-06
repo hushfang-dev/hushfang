@@ -50,3 +50,8 @@ include = ["src", "benchmark/hushbench", "demo.py", "tests", "benchmark/tests", 
 
 [tool.uv.workspace]
 members = ["benchmark"]
+
+[[tool.ty.overrides]]
+# Library compatibility tests import optional packages that the locked environment omits.
+include = ["tests/compat/**"]
+rules = { import-not-found = "ignore" }
