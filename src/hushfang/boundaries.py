@@ -16,7 +16,7 @@ from pydantic import (
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema, ErrorType
 
-from .matching import SupportedSecret
+from .profiles import SupportedSecret
 from .registry import SecretRegistry
 from .structure import transform
 from .types import SecretBinary, SecretText

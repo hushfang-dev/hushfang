@@ -10,7 +10,8 @@ from threading import RLock
 from pydantic import BaseModel, Secret, SecretBytes, SecretStr
 
 from .json_fields import json_string_spans, json_value_spans
-from .matching import Matcher, Registration, SupportedSecret, TokenMode, add_secret, merged_spans
+from .matching import Matcher, Registration, TokenMode, merged_spans
+from .profiles import SupportedSecret, add_secret
 from .structure import transform
 
 

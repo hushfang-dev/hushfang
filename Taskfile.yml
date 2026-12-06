@@ -51,6 +51,11 @@ tasks:
       - '{{.UV_RUN}} hushbench --corpus benchmark/supplemental-wallet --output "{{.REPORT_DIR}}/wallet"'
       - echo "Report written to {{.REPORT_DIR}}/wallet/results.html"
 
+  bench:kinds:
+    desc: Compare masking of connection strings, tokens and credential pairs declared by kind
+    cmds:
+      - '{{.UV_RUN}} hushbench --corpus benchmark/supplemental-kinds --output "{{.REPORT_DIR}}/kinds"'
+
   bench:password:
     desc: Compare field-name and value-based masking on one password
     cmds:
