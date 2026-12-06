@@ -54,6 +54,19 @@ class ProfileTests(unittest.TestCase):
 
 
 class ConnectionStringTests(unittest.TestCase):
+    def test_unquoted_libpq_escapes_match_the_client_value(self):
+        raw = r"sky\ meadow\\west"
+        decoded = r"sky meadow\west"
+        public = "host=localhost user=app"
+        pair = base64.b64encode(f"app:{decoded}".encode()).decode()
+        for mode in MODES:
+            with self.subTest(mode=mode):
+                masks = registry(SecretDSN(f"{public} password={raw}"), mode)
+                for spelling in (raw, decoded, pair):
+                    self.assertEqual(
+                        masks.redact(f"{public} value={spelling}"), f"{public} value=***"
+                    )
+
     def test_libpq_properties_mask_the_password_and_keep_the_host(self):
         dsn = SecretDSN(
             "host=db.internal port=5432 dbname=orders user=app "

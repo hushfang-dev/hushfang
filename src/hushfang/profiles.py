@@ -32,9 +32,12 @@ Step = Callable[[str | bytes, Registration], None]
 _SECRET_PARAMETER = re.compile(r"key|token|secret|pass|auth|sig", re.IGNORECASE)
 _URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.\-]*://", re.IGNORECASE)
 _JDBC = re.compile(r"^jdbc:(?=[a-z][a-z0-9+.\-]*:)", re.IGNORECASE)
-# A libpq property: `name = value`, separated by whitespace. A quoted value may contain
-# spaces and backslash escapes. Each attempt fails within a few characters, so scans stay linear.
-_LIBPQ_PROPERTY = re.compile(r"(?<!\S)([A-Za-z_][\w.\-]*)\s*=\s*('(?:[^'\\]|\\.)*'|\S*)")
+# A libpq property: `name = value`, separated by whitespace. A backslash quotes the next
+# character in both value forms, whitespace included, and a quoted value may also contain
+# spaces. Each attempt fails within a few characters, so scans stay linear.
+_LIBPQ_PROPERTY = re.compile(
+    r"(?<!\S)([A-Za-z_][\w.\-]*)\s*=\s*('(?:[^'\\]|\\[\s\S])*'|(?:[^\s\\]|\\[\s\S])*)"
+)
 _SECRET_PROPERTY = re.compile(
     r"(?:password|passwd|pwd|pass|secret|token|accountkey|accesskey|secretkey"
     r"|sharedaccesskey|sharedaccesssignature|apikey|clientsecret)$"
@@ -185,8 +188,9 @@ def _seed_envelopes(value: str | bytes, batch: Registration) -> None:
     _key_envelopes(value, batch, whole=True)
 
 
-def _properties(value: str) -> list[tuple[str, str]]:
-    """Each property name with its value as written, in libpq or semicolon-separated syntax.
+def _properties(value: str) -> list[tuple[str, str, str]]:
+    """Each property name with its value as written and as the client decodes it, in libpq or
+    semicolon-separated syntax.
 
     ODBC, ADO.NET, Azure and JDBC strings separate properties with semicolons. A value can be
     braced (`}}` escapes a brace) or quoted (a doubled quote escapes it) to contain one.
@@ -201,7 +205,13 @@ def _properties(value: str) -> list[tuple[str, str]]:
         if char == ";" and not (span and span[0] <= i):
             break
     else:
-        return [(match[1], match[2]) for match in libpq]
+        properties = []
+        for match in libpq:
+            name, raw = match.groups()
+            text = raw[1:-1] if raw.startswith("'") and raw.endswith("'") else raw
+            decoded = re.sub(r"\\([\s\S])", r"\1", text)
+            properties.append((name, raw, decoded))
+        return properties
     segments, start, closing, previous = [], 0, "", ""
     i = 0
     while i < len(value):
@@ -222,7 +232,7 @@ def _properties(value: str) -> list[tuple[str, str]]:
         i += 1
     segments.append(value[start:])
     return [
-        (name.strip(), raw.strip())
+        (name.strip(), raw.strip(), _unquote_property(raw.strip()))
         for name, separator, raw in (segment.partition("=") for segment in segments)
         if separator
     ]
@@ -245,13 +255,13 @@ def _connection_properties(value: str | bytes, batch: Registration) -> None:
         return
     if jdbc := _JDBC.match(value):
         _url_parts(value[jdbc.end() :], batch)
-    properties = [(re.sub(r"[\s_.\-]", "", name).lower(), raw) for name, raw in _properties(value)]
-    user = next((_unquote_property(raw) for name, raw in properties if name in _USER_PROPERTY), "")
-    for name, raw in properties:
-        if not raw or not _SECRET_PROPERTY.search(name):
-            continue
-        secret = _unquote_property(raw)
-        if not secret:
+    properties = [
+        (re.sub(r"[\s_.\-]", "", name).lower(), raw, decoded)
+        for name, raw, decoded in _properties(value)
+    ]
+    user = next((decoded for name, _, decoded in properties if name in _USER_PROPERTY), "")
+    for name, raw, secret in properties:
+        if not secret or not _SECRET_PROPERTY.search(name):
             continue
         _literal(secret, batch)
         # Keep the spelling inside quotes or braces, escapes included, as the string wrote it.
