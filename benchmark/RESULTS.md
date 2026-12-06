@@ -1,14 +1,12 @@
 # Hushbench | Redaction Suite
 
-Measured with the post-0.2.0 working tree. The installed metadata below retains the release version.
-
-Python 3.15.2 on macOS-27.2.1-arm64-arm-64bit-Mach-O.
-hushbench 0.2.0, pydantic 2.14.4, hushfang 0.2.0, logmask 0.1.5, loggingredactor 0.0.7.
+Python 3.12.14 on macOS-27.2.1-arm64-arm-64bit.
+hushbench 0.2.1, pydantic 2.14.4, hushfang 0.2.1, logmask 0.1.5, loggingredactor 0.0.7.
 
 | Adapter | Exact / all | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | stdlib | 19/139 | 120/120 | 19/19 | 0 | 0 |
-| hushfang | 135/139 | 3/120 | 18/19 | 0 | 0 |
+| hushfang | 139/139 | 0/120 | 19/19 | 0 | 0 |
 | hushfang-tokens | 139/139 | 0/120 | 19/19 | 0 | 0 |
 | logmask | 43/139 | 60/120 | 16/19 | 30 | 0 |
 | loggingredactor | 35/139 | 102/120 | 18/19 | 0 | 0 |
@@ -19,10 +17,10 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 
 | Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor |
 | --- | --- | --- | --- | --- | --- | --- |
-| Truncated token in a message | token-policy | leaked | leaked | exact | leaked | leaked |
+| Truncated token in a message | token-policy | leaked | exact | exact | leaked | leaked |
 | Basic header with an unknown username | supported | leaked | exact | exact | changed | leaked |
 | Password field inside a nested payload | supported | leaked | exact | exact | leaked | exact |
-| Public word containing a registered value | token-policy | exact | changed | exact | changed | changed |
+| Public word containing a registered value | token-policy | exact | exact | exact | changed | changed |
 
 ## Controls
 
@@ -104,12 +102,12 @@ Errors and drops fail exact output and produce no observed leak. Read these colu
 | Lowercase percent escapes | supported | leaked | exact | exact | exact | leaked |
 | Token from a bearer configuration | supported | leaked | exact | exact | leaked | leaked |
 | Public capitalized word at the start of a credential | supported | exact | exact | exact | exact | exact |
-| Truncated token suffix | token-policy | leaked | leaked | exact | leaked | leaked |
+| Truncated token suffix | token-policy | leaked | exact | exact | leaked | leaked |
 | Short literal inside an identifier | supported | leaked | exact | exact | exact | exact |
 | Password in a database DSN | supported | leaked | exact | exact | exact | leaked |
 | Short URL signature | supported | leaked | exact | exact | leaked | leaked |
 | Unescaped delimiter in URL userinfo | supported | leaked | exact | exact | leaked | leaked |
-| Middle of a random token | token-policy | leaked | leaked | exact | leaked | leaked |
+| Middle of a random token | token-policy | leaked | exact | exact | leaked | leaked |
 
 ## Wallet
 
@@ -200,10 +198,10 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 2.25 | 2.24 | 2.25 |
-| hushfang | 9.57 | 12.03 | 12.11 |
-| hushfang-tokens | 10.68 | 13.18 | 13.66 |
-| logmask | 3.73 | 26.41 | 117.6 |
-| loggingredactor | 6.94 | 7.89 | 12.88 |
+| stdlib | 2.29 | 2.52 | 2.38 |
+| hushfang | 13.62 | 15.63 | 15.38 |
+| hushfang-tokens | 12.46 | 13.82 | 13.61 |
+| logmask | 3.77 | 26.4 | 115.07 |
+| loggingredactor | 7.57 | 8.9 | 13.56 |
 
 The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.

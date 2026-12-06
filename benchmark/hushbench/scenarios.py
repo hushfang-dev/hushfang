@@ -25,7 +25,7 @@ class Case(BaseModel):
     id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     name: str = Field(min_length=1)
     purpose: str = Field(min_length=1)
-    scope: Literal["supported", "token-policy", "exploratory"]
+    scope: Literal["supported", "token-policy", "default-policy", "exploratory"]
     secrets: list[str | bytes | InstanceOf[SecretKey] | InstanceOf[SecretMnemonic]]
     msg: str
     expected: str

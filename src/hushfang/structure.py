@@ -7,7 +7,9 @@ from typing import Any
 from pydantic import Secret, SecretBytes, SecretStr
 
 
-def transform(root: Any, leaf: Callable[[Any], Any], fields: frozenset[str] = frozenset()) -> Any:
+def transform(
+    root: Any, leaf: Callable[[Any], Any], fields: frozenset[str] = frozenset(), mask: str = "***"
+) -> Any:
     """Allocate mutable shells first so aliases and cycles survive tuple reconstruction."""
     copies: dict[int, Any] = {}
     children: dict[int, list[Any]] = {}
@@ -19,7 +21,7 @@ def transform(root: Any, leaf: Callable[[Any], Any], fields: frozenset[str] = fr
         if identity in copies or identity in containers:
             continue
         if isinstance(source, Mapping):
-            items = [item for k, v in source.items() for item in (k, "***" if k in fields else v)]
+            items = [item for k, v in source.items() for item in (k, mask if k in fields else v)]
             if isinstance(source, defaultdict):
                 copies[identity] = defaultdict(source.default_factory)
             elif isinstance(source, Counter):

@@ -30,3 +30,20 @@ def json_value_spans(text: str, names: frozenset[str]) -> Iterator[tuple[int, in
                 _, cursor = _DECODER.raw_decode(text, colon.end())
                 yield colon.end(), cursor
         cursor = end
+
+
+def json_string_spans(text: str) -> Iterator[tuple[int, int]]:
+    """Locate string interiors when a replacement needs JSON escaping."""
+    cursor = 0
+    for candidate in re.finditer(r"[\[{]", text):
+        if candidate.start() < cursor:
+            continue
+        try:
+            _, end = _DECODER.raw_decode(text, candidate.start())
+        except (JSONDecodeError, RecursionError):
+            continue
+        cursor = candidate.start() + 1
+        while (quote := text.find('"', cursor, end)) != -1:
+            _, cursor = _DECODER.raw_decode(text, quote)
+            yield quote + 1, cursor - 1
+        cursor = end

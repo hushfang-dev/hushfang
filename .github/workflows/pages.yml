@@ -2,7 +2,7 @@ name: Hushfang website
 
 on:
   push:
-    branches: [codex/hushfang-json-fields]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -30,6 +30,7 @@ jobs:
           }
           compare --output "$RUNNER_TEMP/runtime"
           compare --corpus benchmark/supplemental-http --output "$RUNNER_TEMP/runtime/http"
+          compare --corpus benchmark/supplemental-precision --output "$RUNNER_TEMP/runtime/precision"
           uv run --with-editable . --script examples/httpx_failure.py > "$RUNNER_TEMP/httpx.log"
       - name: Build the documentation and reports
         run: |

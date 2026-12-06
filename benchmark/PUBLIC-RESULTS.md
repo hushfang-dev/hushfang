@@ -1,7 +1,7 @@
 # Public cryptographic vector results
 
-Python 3.14.10 on macOS-27.2.1-arm64-arm-64bit-Mach-O.
-pydantic 2.14.4, hushfang 0.2.0, logmask 0.1.5, loggingredactor 0.0.7.
+Python 3.12.14 on macOS-27.2.1-arm64-arm-64bit.
+hushbench 0.2.1, pydantic 2.14.4, hushfang 0.2.1, logmask 0.1.5, loggingredactor 0.0.7.
 
 | Adapter | Exact / all | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |

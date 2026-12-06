@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "category": "precision",
+  "cases": [
+    {
+      "id": "precision-passphrase-complete",
+      "name": "Full passphrase in an SDK error",
+      "purpose": "Protect the full password while preserving the operation name.",
+      "scope": "supported",
+      "secrets": [
+        "lanterns beyond the frozen harbor"
+      ],
+      "msg": "sign refused: lanterns beyond the frozen harbor",
+      "expected": "sign refused: ***",
+      "forbidden": [
+        "lanterns beyond the frozen harbor"
+      ]
+    },
+    {
+      "id": "precision-passphrase-word",
+      "name": "Public word from a passphrase",
+      "purpose": "A weather warning uses one ordinary word from the password.",
+      "scope": "supported",
+      "secrets": [
+        "lanterns beyond the frozen harbor"
+      ],
+      "msg": "harbor forecast ready",
+      "expected": "harbor forecast ready",
+      "forbidden": []
+    },
+    {
+      "id": "precision-header-scheme",
+      "name": "Unrelated bearer challenge",
+      "purpose": "Authentication challenges share the scheme with a configured header.",
+      "scope": "supported",
+      "secrets": [
+        "Bearer trk84-MaP9kw2"
+      ],
+      "msg": "Bearer realm=staging",
+      "expected": "Bearer realm=staging",
+      "forbidden": []
+    },
+    {
+      "id": "precision-xmlrpc-raw-octets",
+      "name": "XML-RPC Basic header from non-UTF-8 userinfo",
+      "purpose": "The standard library passes the percent-decoded octets into the Basic header.",
+      "scope": "supported",
+      "secrets": [
+        "https://worker:frag%F6ment-57@fixture.invalid/rpc"
+      ],
+      "msg": "rpc status=403 Authorization: Basic d29ya2VyOmZyYWf2bWVudC01Nw==",
+      "expected": "rpc status=403 Authorization: Basic ***",
+      "forbidden": [
+        "d29ya2VyOmZyYWf2bWVudC01Nw=="
+      ]
+    },
+    {
+      "id": "precision-ordinary-username",
+      "name": "Public URL username",
+      "purpose": "A user label and RPC path are operational metadata.",
+      "scope": "supported",
+      "secrets": [
+        "https://worker:frag%F6ment-57@fixture.invalid/rpc"
+      ],
+      "msg": "user=worker path=/rpc",
+      "expected": "user=worker path=/rpc",
+      "forbidden": []
+    },
+    {
+      "id": "precision-colonless-token-user",
+      "name": "Token in a username without a password",
+      "purpose": "A transport extracts the token from userinfo before reporting an error.",
+      "scope": "supported",
+      "secrets": [
+        "https://Tx92uK31wF64pR09@fixture.invalid/"
+      ],
+      "msg": "denied Tx92uK31wF64pR09",
+      "expected": "denied ***",
+      "forbidden": [
+        "Tx92uK31wF64pR09"
+      ]
+    },
+    {
+      "id": "precision-rejected-url-query",
+      "name": "Query credential after malformed userinfo",
+      "purpose": "URL parsing rejects the authority before the client reports the query key.",
+      "scope": "supported",
+      "secrets": [
+        "https://worker:bad[pass@fixture.invalid/v1?api_key=B4yQ2pR8"
+      ],
+      "msg": "route=v1 key=B4yQ2pR8",
+      "expected": "route=v1 key=***",
+      "forbidden": [
+        "B4yQ2pR8"
+      ]
+    },
+    {
+      "id": "precision-public-edge-label",
+      "name": "Complete public service label",
+      "purpose": "The first hyphenated component of a longer credential is also a service name.",
+      "scope": "default-policy",
+      "secrets": [
+        "catalog-health-Z8q15"
+      ],
+      "msg": "service=catalog-health",
+      "expected": "service=catalog-health",
+      "forbidden": []
+    },
+    {
+      "id": "precision-public-embedded-fragment",
+      "name": "Longer public identifier around a fragment",
+      "purpose": "An otherwise distinctive interior match has public identifier characters on both sides.",
+      "scope": "default-policy",
+      "secrets": [
+        "idx-qR9aX47Kj6W8zH5m-end"
+      ],
+      "msg": "build=preqR9aX47Kj6W8zH5mpost",
+      "expected": "build=preqR9aX47Kj6W8zH5mpost",
+      "forbidden": []
+    },
+    {
+      "id": "precision-numeric-prefix",
+      "name": "Public numeric run",
+      "purpose": "A deployment number shares digits with a registered token.",
+      "scope": "default-policy",
+      "secrets": [
+        "202612070123-Xz77"
+      ],
+      "msg": "batch=202612070123",
+      "expected": "batch=202612070123",
+      "forbidden": []
+    },
+    {
+      "id": "precision-unicode-boundary",
+      "name": "Unicode letters adjacent to a fragment",
+      "purpose": "An ASCII substring is embedded in a longer Unicode label.",
+      "scope": "default-policy",
+      "secrets": [
+        "zx78-12aK7M9qH4"
+      ],
+      "msg": "route=\u00e912aK7M9qH4",
+      "expected": "route=\u00e912aK7M9qH4",
+      "forbidden": []
+    },
+    {
+      "id": "precision-short-token",
+      "name": "Standalone short word",
+      "purpose": "Keep a short credential private when it appears as an entire word.",
+      "scope": "supported",
+      "secrets": [
+        "prod"
+      ],
+      "msg": "env=prod!",
+      "expected": "env=***!",
+      "forbidden": [
+        "prod"
+      ]
+    }
+  ]
+}

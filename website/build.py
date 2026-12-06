@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = "https://github.com/yupasik/hushfang"
 DOCS = {
     "README.md": ("docs/", "Getting started"),
+    "integrations/ast-grep/README.md": ("docs/reveal-policy/", "Enforce reveal boundaries"),
+    "docs/field-masking.md": ("docs/fields/", "Field-only logging"),
     "docs/runtime-registry.md": ("docs/registry/", "Runtime registry"),
     "docs/secret-handling.md": ("docs/secrets/", "Secret types"),
     "docs/design-principles.md": ("docs/design/", "Design principles"),
@@ -107,7 +109,7 @@ def render_md(source, page, text, revision):
 
 
 def home(report, http):
-    tokens = report["results"]["hushfang-tokens"]["totals"]
+    tokens = report["results"]["hushfang"]["totals"]
     configs = len(report["results"])
     return page_html(
         "",
@@ -123,7 +125,7 @@ def home(report, http):
 <p>Inspect the original event, expected line and actual output from every configuration.</p>
 <div class="actions"><a class="arrow" href="hushbench/">Open the interactive report →</a></div></div>
 <div class="score"><div class="scoreline">{tokens["exact"]}<small>/ {tokens["records"]} exact lines</small></div>
-<p>Hushfang in delimited mode on the shared text corpus. {configs} configurations ran on the same inputs. This score is from the site checkout, which includes changes since the PyPI 0.2.0 release.</p></div></section>
+<p>Hushfang with default settings on the shared text corpus. {configs} configurations ran on the same inputs. The report links to the exact source used for this run.</p></div></section>
 <div class="resource-grid"><a href="docs/registry/"><h3>Runtime registry ↗</h3><p>Follow a secret from typed settings through a client to a text handler.</p></a>
 <a href="httpx/"><h3>An HTTPX 403 ↗</h3><p>See what remains in console and file output when a credential-bearing request fails.</p></a>
 <a href="hushbench/http/"><h3>URL and header cases ↗</h3><p>Compare userinfo, query and path tokens, Basic and Bearer headers across {len(http["corpus"])} events.</p></a></div>""",
@@ -158,22 +160,28 @@ def main():
         shutil.copyfile(ROOT / source, assets / name)
 
     measured = {}
-    for subdir, page in [("", "hushbench/"), ("http", "hushbench/http/")]:
+    for subdir, page in [
+        ("", "hushbench/"),
+        ("http", "hushbench/http/"),
+        ("precision", "hushbench/precision/"),
+    ]:
         folder = args.reports / subdir
         measured[subdir] = json.loads((folder / "results.json").read_text())
         report = (folder / "results.html").read_text()
-        links = (
-            '<div style="max-width:1216px;margin:1rem auto;padding:0 1rem;font:14px/1.6 system-ui">'
-            + anchor(site_link(page, ""), "← Hushfang")
-            + " · "
+        metadata = (
+            '<div class="run-links">'
             + anchor("results.json", "Raw JSON")
-            + " · "
-            + anchor(f"{REPO}/tree/{args.revision}", "Measured source " + args.revision[:7])
-            + " · Working tree after 0.2.0</div>"
+            + anchor(
+                site_link(page, "hushbench/precision/" if subdir != "precision" else "hushbench/"),
+                "Precision cases" if subdir != "precision" else "Full comparison",
+            )
+            + anchor(f"{REPO}/tree/{args.revision}", "Source at " + args.revision[:7])
+            + f"<span>Hushfang {escape(measured[subdir]['versions']['hushfang'])}</span></div>"
         )
-        if "<body>" not in report:
-            raise ValueError("Unsupported report layout")
-        write(page, report.replace("<body>", "<body>" + links, 1))
+        if "<!--run-metadata-->" not in report:
+            raise ValueError("Rebuild the benchmark report before building the site")
+        report = report.replace('href="https://hushfang.dev/"', f'href="{site_link(page, "")}"')
+        write(page, report.replace("<!--run-metadata-->", metadata, 1))
         shutil.copyfile(folder / "results.json", dest / page / "results.json")
     write("", home(measured[""], measured["http"]))
     for source, (page, title) in DOCS.items():
@@ -182,9 +190,26 @@ def main():
             install = text.split("## Installation\n", 1)[1].split("\n## ", 1)[0]
             example = text.split("## Run the example\n", 1)[1].split("\n```", 2)
             text = (
-                f"# Getting started\n\n## Installation\n{install}\n\n## Run the example\n\n"
+                "# Getting started\n\n"
+                "The call failed. You need the traceback. The last thing you need is the API key "
+                "that travelled with it. Hushfang helps you keep the evidence you need to fix an incident "
+                "while keeping credentials out of the logs you share.\n\n"
+                "Your application knows exactly what a secret is when it reads one from settings. "
+                "Register it there, while it still has a name and a type. Later, an SDK may receive "
+                "the plain string and repeat it in a retry. A formatter on your log handler uses that "
+                "same registry to recognize the value, even in supported encodings. The request ID, "
+                "HTTP status and traceback stay available to the person on call.\n\n"
+                "Keep credentials wrapped as they move through your application. Reveal a value at the call "
+                "that consumes it. [Enforce that boundary in your own project](integrations/ast-grep/README.md).\n\n"
+                "[Follow a failed HTTP request](examples/httpx_failure.py) or "
+                "[inspect the measured output](benchmark/RUNTIMES.md).\n\n"
+                f"## Installation\n{install}\n\n## Run the example\n\n"
                 f"```{example[1]}\n```\n\n[Explore Hushbench](benchmark/RUNTIMES.md) · "
                 "[Run the HTTPX example](examples/httpx_failure.py)\n\n"
+                "## Choose how to mask\n\nIf your event still carries a field name, start with "
+                "[field-only logging](docs/field-masking.md). The formatter accepts "
+                '`RedactingFormatter(mask_extra={"password"}, mask="[redacted]")` and keeps no registry. '
+                "Use a runtime registry when an SDK can repeat a known value in free text.\n\n"
                 "## How the registry works\n\n![Secret registration and redaction](docs/registry-flow.svg)\n\n"
                 "[Read the runtime registry guide](docs/runtime-registry.md)\n\n"
                 "## Coverage\n\nInstall the formatter on each text handler that needs masking. "

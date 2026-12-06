@@ -6,9 +6,16 @@ Hushbench registered the same synthetic credentials with seven configurations an
 
 ## Reading the results
 
-Published 0.2.0 produced 133 exact lines in delimited mode. On the same inputs the working tree produced 134/134. The configured password field is now masked when the SDK serializes its dictionary to JSON before logging. The default policy moved from 129 to 130. The other five configurations had identical per-case outcomes to their 0.2.0 comparison. [Four password cases](#password-field)
+Hushfang 0.2.1 matched all 134 expected lines with the default registry. Before the change, the previous site build matched 130: three credential fragments survived and one public word was altered. The four records below show exactly what changed. The original inputs and expected lines are unchanged.
 
-Airflow's default minimum secret length preserved the public word `production` when the application registered `prod`. Hushfang's default substring policy produced `***uction`. The delimited configuration preserved the word. Logmask was faster than Hushfang in this run with one registered value, and Airflow was faster at 128. [Full timing table](#median-microseconds-per-formatted-record)
+| Event | Previous output | Default output in 0.2.1 |
+| --- | --- | --- |
+| Truncated prefix | `observed example-tok` | `observed ***` |
+| Truncated suffix | `tail 7Hq-92M-5yXa` | `tail ***` |
+| Interior fragment | `detail=dXhz7LK9qT4mR6sX` | `detail=***` |
+| Public substring collision | `deploy to ***uction` | `deploy to production` |
+
+All 18 public controls survived. A separate [precision suite](https://hushfang.dev/hushbench/precision/) contains five sensitive cases and seven public controls. The default matched 12/12; explicit delimited mode matched 8/12. Its four differences were public text. The [password matrix](#password-field) also exercises the formatter with no registry.
 
 GitHub's runner recognizes XML escapes. Its behavior motivated a separate four-case XML and HTML suite with three credential renderings and a public control. Hushfang 0.1.0 matched one expected line, and 0.2.0 matched all four. The runner matched two, including the public control. This supplement stays outside the shared score. [Markup fixtures](supplemental/markup.json)
 
@@ -33,15 +40,13 @@ Open `hushbench-report/runtimes/results.html` to inspect the recorded input, exp
 
 ## Measured run
 
-Measured with the post-0.2.0 working tree. The installed metadata below retains the release version.
-
 Python 3.12.14 on macOS-27.2.1-arm64-arm-64bit.
-hushbench 0.2.0, pydantic 2.14.4, hushfang 0.2.0, logmask 0.1.5, loggingredactor 0.0.7, airflow 1.4.0, actions-runner 2.338.2.
+hushbench 0.2.1, pydantic 2.14.4, hushfang 0.2.1, logmask 0.1.5, loggingredactor 0.0.7, airflow 1.4.0, actions-runner 2.338.2.
 
 | Adapter | Exact / all | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | stdlib | 18/134 | 116/116 | 18/18 | 0 | 0 |
-| hushfang | 130/134 | 3/116 | 17/18 | 0 | 0 |
+| hushfang | 134/134 | 0/116 | 18/18 | 0 | 0 |
 | hushfang-tokens | 134/134 | 0/116 | 18/18 | 0 | 0 |
 | logmask | 39/134 | 60/116 | 15/18 | 30 | 0 |
 | loggingredactor | 33/134 | 99/116 | 17/18 | 0 | 0 |
@@ -56,10 +61,10 @@ Shared text-registration cohort. All adapters received the same 134 cases. 5 cas
 
 | Case | Scope | stdlib | hushfang | hushfang-tokens | logmask | loggingredactor | airflow | actions-runner |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Truncated token in a message | token-policy | leaked | leaked | exact | leaked | leaked | leaked | leaked |
+| Truncated token in a message | token-policy | leaked | exact | exact | leaked | leaked | leaked | leaked |
 | Basic header with an unknown username | supported | leaked | exact | exact | changed | leaked | leaked | changed |
 | Password field inside a nested payload | supported | leaked | exact | exact | leaked | exact | leaked | leaked |
-| Public word containing a registered value | token-policy | exact | changed | exact | changed | changed | exact | changed |
+| Public word containing a registered value | token-policy | exact | exact | exact | changed | changed | exact | changed |
 
 ## Controls
 
@@ -136,12 +141,12 @@ Shared text-registration cohort. All adapters received the same 134 cases. 5 cas
 | Lowercase percent escapes | supported | leaked | exact | exact | exact | leaked | leaked | leaked |
 | Token from a bearer configuration | supported | leaked | exact | exact | leaked | leaked | leaked | leaked |
 | Public capitalized word at the start of a credential | supported | exact | exact | exact | exact | exact | exact | exact |
-| Truncated token suffix | token-policy | leaked | leaked | exact | leaked | leaked | leaked | leaked |
+| Truncated token suffix | token-policy | leaked | exact | exact | leaked | leaked | leaked | leaked |
 | Short literal inside an identifier | supported | leaked | exact | exact | exact | exact | leaked | exact |
 | Password in a database DSN | supported | leaked | exact | exact | exact | leaked | leaked | leaked |
 | Short URL signature | supported | leaked | exact | exact | leaked | leaked | leaked | leaked |
 | Unescaped delimiter in URL userinfo | supported | leaked | exact | exact | leaked | leaked | leaked | leaked |
-| Middle of a random token | token-policy | leaked | leaked | exact | leaked | leaked | leaked | leaked |
+| Middle of a random token | token-policy | leaked | exact | exact | leaked | leaked | leaked | leaked |
 
 ## Wallet
 
@@ -232,12 +237,12 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 2.33 | 2.26 | 2.23 |
-| hushfang | 9.6 | 12.49 | 12.07 |
-| hushfang-tokens | 10.81 | 13.23 | 13.53 |
-| logmask | 3.85 | 26.2 | 115.18 |
-| loggingredactor | 7.73 | 9.05 | 13.35 |
-| airflow | 5.05 | 5.1 | 5.08 |
-| actions-runner | 9.43 | 18.73 | 44.67 |
+| stdlib | 2.33 | 2.33 | 2.23 |
+| hushfang | 12.27 | 14.88 | 15.19 |
+| hushfang-tokens | 11.13 | 13.53 | 13.64 |
+| logmask | 3.83 | 26.27 | 114.77 |
+| loggingredactor | 7.91 | 8.85 | 13.46 |
+| airflow | 4.95 | 5.05 | 5.44 |
+| actions-runner | 9.29 | 19.69 | 41.76 |
 
 The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.

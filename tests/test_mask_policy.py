@@ -1,0 +1,58 @@
+import json
+import logging
+import unittest
+from unittest.mock import patch
+
+from pydantic import SecretBytes, SecretStr
+
+from hushfang import RedactingFormatter, SecretRegistry
+
+
+class MaskTests(unittest.TestCase):
+    def test_custom_marker_at_each_sink(self):
+        marker = 'safe "λ"\\end'
+        registry = SecretRegistry(mask=marker)
+        registry.register(SecretStr("silk-road-71"), SecretBytes(b"\xff\x83"))
+        self.assertEqual(registry.redact("retry silk-road-71"), "retry " + marker)
+        self.assertEqual(registry.redact_bytes(b"retry \xff\x83"), b"retry " + marker.encode())
+        registry.clear()
+        self.assertEqual(registry.mask, marker)
+        registry.register(SecretStr("silk-road-71"))
+        fmt = RedactingFormatter(registry, mask_extra={"password"})
+        event = {"password": 17, "ctx": ["silk-road-71"], "id": "r-09"}
+        record = logging.makeLogRecord({"msg": json.dumps(event)})
+        expected = {"password": marker, "ctx": [marker], "id": "r-09"}
+        self.assertEqual(json.loads(fmt.format(record)), expected)
+        alternate = RedactingFormatter(registry, mask_extra={"password"}, mask="")
+        self.assertEqual(
+            json.loads(alternate.format(record)), {**expected, "password": "", "ctx": [""]}
+        )
+
+    def test_name_only_retains_no_registry_or_values(self):
+        with patch.object(SecretRegistry, "__init__", side_effect=AssertionError):
+            fmt = RedactingFormatter(
+                fmt="%(message)s | %(password)s", mask_extra={"password"}, mask="<hidden>"
+            )
+            payload = {"password": "synthetic-only", "attempt": 2}
+            for msg, expected in (
+                ("retry %s", "retry {'password': '<hidden>', 'attempt': 2}"),
+                (json.dumps(payload), '{"password": "<hidden>", "attempt": 2}'),
+                ("rejected synthetic-only", "rejected synthetic-only"),
+            ):
+                record = logging.makeLogRecord(
+                    {"msg": msg, "args": (payload,) if "%s" in msg else (), "password": "other"}
+                )
+                self.assertEqual(fmt.format(record), expected + " | <hidden>")
+            self.assertEqual(payload["password"], "synthetic-only")
+
+    def test_exact_compatibility_and_byte_boundaries(self):
+        for mode, expected in (("auto", "production ***"), ("exact", "***uction ***")):
+            registry = SecretRegistry(token_mode=mode)
+            registry.register(SecretStr("prod"))
+            self.assertEqual(registry.redact("production prod"), expected)
+            self.assertEqual(
+                registry.redact_bytes(b"production prod\xff"), expected.encode() + b"\xff"
+            )
+        registry = SecretRegistry()
+        registry.register(SecretStr("7391"))
+        self.assertEqual(registry.redact("job7391west"), "job***west")

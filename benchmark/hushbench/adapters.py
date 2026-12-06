@@ -29,6 +29,8 @@ def _wrap(value: Input):
 
 
 def registry(values: Sequence[Input], fmt: str) -> Render:
+    if not values:
+        return RedactingFormatter(fmt=fmt, mask_extra={"password"}).format
     secrets = SecretRegistry()
     secrets.register(*map(_wrap, values))
     return RedactingFormatter(secrets, fmt, mask_extra={"password"}).format

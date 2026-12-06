@@ -99,13 +99,13 @@ def main(argv: list[str] | None = None) -> int:
     print(md, end="")
     if not report["results"]:
         return 1
-    for adapter, scope in (("hushfang", "supported"), ("hushfang-tokens", "token-policy")):
+    contracts = {
+        "hushfang": {"supported", "token-policy", "default-policy"},
+        "hushfang-tokens": {"supported", "token-policy"},
+    }
+    for adapter, scopes in contracts.items():
         if adapter in report["results"]:
             outcomes = report["results"][adapter]["cases"]
-            if any(
-                outcomes[c.id]["status"] != "exact"
-                for c in cases
-                if c.scope in {"supported", scope}
-            ):
+            if any(outcomes[c.id]["status"] != "exact" for c in cases if c.scope in scopes):
                 return 1
     return 0

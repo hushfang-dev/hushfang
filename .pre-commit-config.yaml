@@ -1,0 +1,31 @@
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: Gitleaks staged changes
+        language: system
+        entry: gitleaks git --pre-commit --staged --redact=100 --no-banner
+        pass_filenames: false
+        always_run: true
+      - id: ruff
+        name: Ruff lint
+        language: system
+        entry: uv run --locked ruff check
+        types: [python]
+      - id: format
+        name: Ruff formatting
+        language: system
+        entry: uv run --locked ruff format --check
+        types: [python]
+      - id: ty
+        name: Python type checks
+        language: system
+        entry: uv run --locked ty check
+        types: [python]
+        pass_filenames: false
+      - id: bandit
+        name: Bandit library security checks
+        language: system
+        entry: uv run --locked bandit -q -r src/hushfang
+        files: ^src/hushfang/.*\.py$
+        pass_filenames: false

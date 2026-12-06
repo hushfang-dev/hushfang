@@ -23,6 +23,11 @@ tasks:
       - '{{.UV_RUN}} ruff format --check .'
       - '{{.UV_RUN}} ty check'
 
+  hooks:
+    desc: Install the project pre-commit hook (requires gitleaks on PATH)
+    cmds:
+      - '{{.UV_RUN}} prek install'
+
   test:
     desc: Run library and benchmark tests
     cmds:
@@ -34,6 +39,11 @@ tasks:
     cmds:
       - '{{.UV_RUN}} hushbench --output "{{.REPORT_DIR}}" {{.CLI_ARGS}}'
       - echo "Report written to {{.REPORT_DIR}}/results.html"
+
+  bench:precision:
+    desc: Compare token fragments, public lookalikes and transport credentials
+    cmds:
+      - '{{.UV_RUN}} hushbench --corpus benchmark/supplemental-precision --output "{{.REPORT_DIR}}/precision"'
 
   bench:password:
     desc: Compare field-name and value-based masking on one password

@@ -1,16 +1,16 @@
 import copy
+import json
 import logging
 import os
 import weakref
 from collections import deque
 from collections.abc import Collection, Iterator, Mapping
 from threading import RLock
-from typing import Literal
 
 from pydantic import BaseModel, Secret, SecretBytes, SecretStr
 
-from .json_fields import json_value_spans
-from .matching import Matcher, Registration, SupportedSecret, add_secret
+from .json_fields import json_string_spans, json_value_spans
+from .matching import Matcher, Registration, SupportedSecret, TokenMode, add_secret, merged_spans
 from .structure import transform
 
 
@@ -39,24 +39,62 @@ def _model_secrets(
                 pending.extend(item)
 
 
-class SecretRegistry:
-    """An application-owned set of exact spellings. Registration is atomic."""
+class _Replacement:
+    def __init__(self, text: str) -> None:
+        if not isinstance(text, str):
+            raise TypeError("mask must be a string")
+        self.text = text
+        self.binary = text.encode("utf-8")
+        self.quoted = json.dumps(text, ensure_ascii=False)
 
-    def __init__(self, *, token_mode: Literal["exact", "delimited"] = "exact") -> None:
-        if token_mode not in ("exact", "delimited"):
+    def render(
+        self, text: str, spans: list[tuple[int, int]], json_values: frozenset[tuple[int, int]]
+    ) -> str:
+        spans.extend(json_values)
+        if not spans:
+            return text
+        parts = []
+        cursor = 0
+        escaped = self.quoted[1:-1]
+        strings = iter(json_string_spans(text)) if self.text != escaped else iter(())
+        string = next(strings, None)
+        for start, end in merged_spans(spans):
+            while string and string[1] <= start:
+                string = next(strings, None)
+            mask = self.text
+            if (start, end) in json_values:
+                mask = self.quoted
+            elif string and string[0] <= start and end <= string[1]:
+                mask = escaped
+            parts.extend((text[cursor:start], mask))
+            cursor = end
+        parts.append(text[cursor:])
+        return "".join(parts)
+
+
+class SecretRegistry:
+    """An application-owned registry of sensitive spellings. Registration is atomic."""
+
+    def __init__(self, *, token_mode: TokenMode = "auto", mask: str = "***") -> None:
+        if token_mode not in ("auto", "exact", "delimited"):
             raise ValueError("Unknown token matching mode")
-        self._delimited = token_mode == "delimited"
+        self._replacement = _Replacement(mask)
+        self._mode = token_mode
         self._matcher = Matcher()
         self._lock = RLock()
         if hasattr(os, "register_at_fork"):
             _registries.add(self)
+
+    @property
+    def mask(self) -> str:
+        return self._replacement.text
 
     def register(self, *secrets: SupportedSecret) -> None:
         batch = Registration()
         for secret in secrets:
             add_secret(secret, batch)
         with self._lock:
-            self._matcher = self._matcher.extend(batch, self._delimited)
+            self._matcher = self._matcher.extend(batch, self._mode)
 
     def register_model(self, model: BaseModel) -> None:
         self.register(*_model_secrets(model))
@@ -69,29 +107,23 @@ class SecretRegistry:
         """Replace the union of matching ranges, including overlapping occurrences."""
         return self._redact_text(text)
 
-    def _redact_text(self, text: str, json_values: frozenset[tuple[int, int]] = frozenset()) -> str:
+    def _redact_text(
+        self,
+        text: str,
+        json_values: frozenset[tuple[int, int]] = frozenset(),
+        replacement: _Replacement | None = None,
+    ) -> str:
         if not isinstance(text, str):
             raise TypeError("Expected text. Use redact_bytes for binary output.")
-        spans = list(self._matcher.spans(text, self._delimited))
-        spans.extend(json_values)
-        if not spans:
-            return text
-        parts = []
-        cursor = 0
-        spans.sort()
-        for start, end in _merged(spans):
-            mask = '"***"' if (start, end) in json_values else "***"
-            parts.extend((text[cursor:start], mask))
-            cursor = end
-        parts.append(text[cursor:])
-        return "".join(parts)
+        spans = list(self._matcher.spans(text, self._mode))
+        return (replacement or self._replacement).render(text, spans, json_values)
 
     def redact_bytes(self, value: bytes) -> bytes:
         if not isinstance(value, bytes):
             raise TypeError("Expected bytes")
         matcher = self._matcher
         text = value.decode("utf-8", "surrogateescape")
-        rendered = list(matcher.spans(text, self._delimited))
+        rendered = list(matcher.spans(text, self._mode))
         spans = []
         if rendered:
             offsets = [0]
@@ -99,6 +131,15 @@ class SecretRegistry:
                 offsets.append(offsets[-1] + len(char.encode("utf-8", "surrogateescape")))
             spans.extend((offsets[left], offsets[right]) for left, right in rendered)
         for raw in matcher.passwords:
+            # Valid UTF-8 secrets are already matched in the text pass with word boundaries.
+            if self._mode == "auto":
+                try:
+                    decoded = raw.decode("utf-8")
+                except UnicodeDecodeError:
+                    pass
+                else:
+                    if len(decoded) <= 4 and decoded.isalpha():
+                        continue
             pos = value.find(raw)
             while pos >= 0:
                 spans.append((pos, pos + len(raw)))
@@ -107,21 +148,11 @@ class SecretRegistry:
             return value
         cursor = 0
         parts = []
-        for start, end in _merged(sorted(spans)):
-            parts.extend((value[cursor:start], b"***"))
+        for start, end in merged_spans(spans):
+            parts.extend((value[cursor:start], self._replacement.binary))
             cursor = end
         parts.append(value[cursor:])
         return b"".join(parts)
-
-
-def _merged(spans: list[tuple[int, int]]) -> Iterator[tuple[int, int]]:
-    left, right = spans[0]
-    for start, end in spans[1:]:
-        if start > right:
-            yield left, right
-            left = start
-        right = max(right, end)
-    yield left, right
 
 
 _registries: weakref.WeakSet[SecretRegistry] = weakref.WeakSet()
@@ -136,9 +167,9 @@ if hasattr(os, "register_at_fork"):
     os.register_at_fork(after_in_child=_after_fork)
 
 
-def _mask_fields(value: object, names: frozenset[str]) -> object:
+def _mask_fields(value: object, names: frozenset[str], mask: str) -> object:
     if isinstance(value, (Mapping, list, tuple, deque)):
-        return transform(value, lambda v: v, names)
+        return transform(value, lambda v: v, names, mask)
     return value
 
 
@@ -150,14 +181,19 @@ class RedactingFormatter(logging.Formatter):
 
     def __init__(
         self,
-        registry: SecretRegistry,
+        registry: SecretRegistry | None = None,
         fmt: str | None = None,
         datefmt: str | None = None,
         *,
         mask_extra: Collection[str] = (),
+        mask: str | None = None,
     ) -> None:
         super().__init__(fmt, datefmt)
         self._registry = registry
+        if mask is None and registry is not None:
+            self._replacement = registry._replacement
+        else:
+            self._replacement = _Replacement("***" if mask is None else mask)
         if isinstance(mask_extra, str):
             raise TypeError("Pass a collection of extra field names")
         if _STANDARD_FIELDS.intersection(mask_extra):
@@ -171,19 +207,22 @@ class RedactingFormatter(logging.Formatter):
             if self._mask_extra:
                 for name, value in vars(local_record).items():
                     if name in self._mask_extra:
-                        vars(local_record)[name] = "***"
+                        vars(local_record)[name] = self._replacement.text
                     elif name in {"msg", "args"} or name not in _STANDARD_FIELDS:
-                        vars(local_record)[name] = _mask_fields(value, self._mask_extra)
+                        vars(local_record)[name] = _mask_fields(
+                            value, self._mask_extra, self._replacement.text
+                        )
             rendered = super().format(local_record)
-            if (
-                self._mask_extra
-                and "{" in rendered
-                and (fields := frozenset(json_value_spans(rendered, self._mask_extra)))
-            ):
-                # Match both policies against the original text. Editing a JSON value first
-                # could otherwise hide a larger registered match from the registry.
-                return self._registry._redact_text(rendered, fields)
-            return self._registry.redact(rendered)
+            fields = (
+                frozenset(json_value_spans(rendered, self._mask_extra))
+                if self._mask_extra and "{" in rendered
+                else frozenset()
+            )
+            if self._registry is None:
+                return self._replacement.render(rendered, [], fields) if fields else rendered
+            if not fields and self._replacement is self._registry._replacement:
+                return self._registry.redact(rendered)
+            return self._registry._redact_text(rendered, fields, self._replacement)
         except Exception:  # noqa: BLE001 - omit the entire record on a formatting failure
             # StreamHandler.handleError can otherwise echo the original message and args.
             return "[log record omitted: formatting failed]"

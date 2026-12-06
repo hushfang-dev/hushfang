@@ -4,7 +4,7 @@ import json
 from importlib.resources import files
 
 WORKLOAD = (
-    "Each row comes from a fresh process with the default exact registry. "
+    "Each row comes from a fresh process with the exact registry. "
     "A single register(*values) call receives distinct synthetic 32-character ASCII SecretStr "
     "tokens. Setup time covers registration, including preparation of encoded forms. "
     "Peak RSS is the worker's process high-water mark, including input objects and temporary "

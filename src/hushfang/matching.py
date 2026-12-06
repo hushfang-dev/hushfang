@@ -9,6 +9,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from html import escape
+from typing import Literal
 from urllib.parse import parse_qsl, quote_from_bytes, unquote_to_bytes, urlsplit
 
 from pydantic import AnyUrl, Secret, SecretBytes, SecretStr
@@ -24,6 +25,7 @@ from .crypto import (
 )
 from .types import SecretKey, SecretMnemonic, SecretSeed, _aliases, _Guarded
 
+TokenMode = Literal["auto", "exact", "delimited"]
 SupportedSecret = SecretStr | SecretBytes | Secret[AnyUrl] | SecretKey
 
 _TOKEN = re.compile(r"[A-Za-z0-9_-]+")
@@ -242,6 +244,39 @@ def _has_prefix(values: tuple[str, ...], prefix: str) -> bool:
     return pos < len(values) and values[pos].startswith(prefix)
 
 
+def merged_spans(spans: list[tuple[int, int]]) -> Iterator[tuple[int, int]]:
+    if not spans:
+        return
+    spans.sort()
+    left, right = spans[0]
+    for start, end in spans[1:]:
+        if start > right:
+            yield left, right
+            left = start
+        right = max(right, end)
+    yield left, right
+
+
+def _word_char(char: str) -> bool:
+    return char.isalnum() or char == "_" or unicodedata.category(char).startswith("M")
+
+
+def _bounded(text: str, start: int, end: int) -> bool:
+    return (not start or not _word_char(text[start - 1])) and (
+        end == len(text) or not _word_char(text[end])
+    )
+
+
+def _cut_word(values: tuple[str, ...], prefix: str) -> bool:
+    # A hyphenated public label may be an entire component of a longer credential.
+    # Only accept a word-like edge when the client cut through a component.
+    for first, last in (("A", "Z"), ("a", "z")):
+        i = bisect_left(values, prefix + first)
+        if i < len(values) and values[i].startswith(prefix) and values[i][len(prefix)] <= last:
+            return True
+    return False
+
+
 @dataclass(frozen=True, slots=True, repr=False)
 class Matcher:
     forms: frozenset[str] = frozenset()
@@ -250,17 +285,22 @@ class Matcher:
     suffixes: tuple[str, ...] = ()
 
     anchors: dict[str, list[tuple[str, int]]] = field(default_factory=dict)
+    token_anchors: dict[str, list[tuple[str, int]]] = field(default_factory=dict)
     phrases: frozenset[Triple] = frozenset()
     han: bool = False
 
     form_lengths: tuple[int, ...] = ()
 
-    def extend(self, batch: Registration, delimited: bool) -> "Matcher":
-        prefixes = tuple(sorted(set(self.prefixes).union(batch.tokens))) if delimited else ()
+    def extend(self, batch: Registration, mode: TokenMode) -> "Matcher":
+        tokens = batch.tokens
+        if mode == "auto":
+            tokens = {t for t in tokens if _looks_like_token(t)}
+        prefixes = tuple(sorted(set(self.prefixes).union(tokens))) if mode != "exact" else ()
+        token_anchors = self.token_anchors.copy()
         anchors = self.anchors.copy()
         additions = key_anchors(batch.key_forms)
-        if delimited:
-            for anchor, positions in key_anchors(batch.tokens).items():
+        if mode != "exact":
+            for anchor, positions in key_anchors(tokens).items():
                 if (
                     sum(
                         any(test(c) for c in anchor)
@@ -268,7 +308,12 @@ class Matcher:
                     )
                     >= 2
                 ):
-                    additions.setdefault(anchor, []).extend(positions)
+                    if mode == "auto":
+                        token_anchors[anchor] = list(
+                            dict.fromkeys([*token_anchors.get(anchor, ()), *positions])
+                        )
+                    else:
+                        additions.setdefault(anchor, []).extend(positions)
         for key, positions in additions.items():
             anchors[key] = list(dict.fromkeys([*anchors.get(key, ()), *positions]))
         return Matcher(
@@ -277,6 +322,7 @@ class Matcher:
             prefixes,
             tuple(sorted(value[::-1] for value in prefixes)),
             anchors,
+            token_anchors,
             self.phrases.union(batch.phrases),
             self.han or batch.han,
             tuple(sorted(set(self.form_lengths).union(map(len, batch.forms)))),
@@ -304,23 +350,44 @@ class Matcher:
                 yield pos, pos + len(form)
                 pos = text.find(form, pos + 1)
 
-    def spans(self, text: str, delimited: bool) -> Iterator[tuple[int, int]]:
+    def spans(self, text: str, mode: TokenMode) -> Iterator[tuple[int, int]]:
+        short = []
         for start, end in self._literal_spans(text):
-            if delimited and end - start <= 4 and text[start:end].isalpha():
-                if (start > 0 and (text[start - 1].isalnum() or text[start - 1] == "_")) or (
-                    end < len(text) and (text[end].isalnum() or text[end] == "_")
-                ):
+            if mode != "exact" and end - start <= 4 and text[start:end].isalpha():
+                if mode == "auto":
+                    short.append((start, end))
+                    continue
+                if not _bounded(text, start, end):
                     continue
             yield start, end
+        # Two overlapping short credentials can cover an entire identifier together.
+        for start, end in merged_spans(short):
+            if _bounded(text, start, end):
+                yield start, end
         if self.prefixes:
             for token in _TOKEN.finditer(text):
                 value = token[0]
+                if len(value) < _MIN_FRAGMENT:
+                    continue
                 if value.isalpha() and (value.islower() or value.istitle() or value.isupper()):
                     continue
-                if len(value) >= _MIN_FRAGMENT and (
-                    _has_prefix(self.prefixes, value) or _has_prefix(self.suffixes, value[::-1])
+                if mode == "auto" and (
+                    not _bounded(text, *token.span()) or not any(c.isalpha() for c in value)
                 ):
+                    continue
+                edge = _has_prefix
+                if mode == "auto" and not any(c.isdigit() for c in value):
+                    if value.isalpha():
+                        continue
+                    edge = _cut_word
+                if edge(self.prefixes, value) or edge(self.suffixes, value[::-1]):
                     yield token.span()
+                elif self.token_anchors and len(value) >= 15 and any(c.isalpha() for c in value):
+                    if any(
+                        start == 0 and end == len(value)
+                        for start, end in key_spans(value, self.token_anchors)
+                    ):
+                        yield token.span()
         if self.anchors:
             yield from key_spans(text, self.anchors)
         if self.phrases:

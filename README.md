@@ -24,6 +24,12 @@ To install it with pip in your active environment, run
 python -m pip install hushfang
 ```
 
+Keep each secret wrapped until an integration consumes its raw value. [Copy the ast-grep policy into your project](integrations/ast-grep/README.md) to flag disclosure outside your chosen Python modules.
+
+## Mask by field name
+
+Hushfang 0.2.1 supports `RedactingFormatter(mask_extra={"password"}, mask="[redacted]")` without a runtime registry. Use it when you know the field name. A registry can additionally recognize credentials in SDK messages that lost the field name. [Runnable field-only example](docs/field-masking.md) · [Hushbench comparison](https://hushfang.dev/hushbench/#password-field)
+
 ## Why a secret registry?
 
 ![Settings register the SecretStr with SecretRegistry before the SDK receives a plain string. RedactingFormatter uses that same registry to mask the SDK's retry diagnostic before the handler writes it.](https://raw.githubusercontent.com/yupasik/hushfang/1a1fda46ad239c53e15324972bfdd4874e46f925/docs/registry-flow.svg)
@@ -104,7 +110,7 @@ The registry can recognize only what its matching rules cover. For example, an u
 
 - Register individual `SecretStr` and `SecretBytes` instances, or walk stored fields on an already validated model. The walk includes excluded fields, extras, nested models and standard containers. It handles cycles and skips computed properties.
 - Matching covers complete literals, Python and JSON escapes, standard and URL-safe padded Base64, hexadecimal, and common URL encodings. For a URL with credentials, the registry also covers its password and Basic credentials encoded as UTF-8 or Latin-1 when representable. A validated `Secret[HttpUrl]` can be registered directly.
-- Overlapping matches are merged. Registering a short value can also mask ordinary text containing it. With the default policy, fragments of a truncated credential may survive. Select `SecretRegistry(token_mode="delimited")` for clients that log token fragments.
+- Overlapping matches are merged. The 0.2.1 default matches bounded fragments of token-shaped credentials and preserves short alphabetic values embedded in longer words. Use `SecretRegistry(token_mode="exact")` for the original literal-substring policy.
 - Pass `mask_extra={"password"}` to the formatter to replace that top-level log-record field even if its value is unknown. The same rule applies to nested mapping keys in messages, arguments and extras. In this checkout it also masks matching members inside complete JSON objects in the rendered line. It preserves the spelling, order and spacing of other members. Field names are case-sensitive. Malformed JSON has no field-level guarantee; registered-value masking still applies to rendered text.
 - Install the formatter on each text handler that needs masking. Direct writes, separate telemetry exporters, validation failures before registration and logs emitted before registration are outside its coverage. A formatting failure emits a fixed diagnostic so the logging error path cannot echo the bad arguments.
 
@@ -140,7 +146,7 @@ The CI artifact includes a second report from **1,630 public cryptographic test 
 
 ### How does Hushfang compare?
 
-On the same 134 text-registration cases, the working tree produced 130 exact lines with the default policy and all 134 with the delimited policy. Published 0.2.0 produced 129 and 133 respectively. The improvement is an unregistered password in serialized JSON. All 18 public controls survived in delimited mode. The corpus includes 78 wallet cases. [Current comparison](benchmark/RUNTIMES.md) · [Published 0.2.0 snapshot](https://github.com/yupasik/hushfang/blob/v0.2.0/benchmark/RUNTIMES.md)
+On the same 134 text-registration cases, the 0.2.1 default and delimited policy both produced 134 exact lines. Published 0.2.0 produced 129 and 133 respectively. The 0.2.1 default handles the unregistered password in serialized JSON and the three credential fragment cases. All 18 public controls survived. The corpus includes 78 wallet cases. [Current comparison](benchmark/RUNTIMES.md) · [Published 0.2.0 snapshot](https://github.com/yupasik/hushfang/blob/v0.2.0/benchmark/RUNTIMES.md)
 
 ## How much latency does Hushfang add?
 
@@ -159,3 +165,10 @@ The library and benchmark share a uv lockfile. Installing Hushfang alone brings 
 ## Related Pydantic experiment
 
 An unsuccessful model validation can include the original input before a secret wrapper exists. On Pydantic 2.14.4, `hide_input_in_errors=True` hides input when printing the exception. Structured outputs still include it unless the caller passes `include_input=False`. The accompanying fork changes that default for structured errors and preserves explicit overrides. [Experimental patch and regression tests](https://github.com/yupasik/pydantic/commit/f263021eb5b703709e839d243e47a72fa07c8a03) | [Pydantic issue 7461](https://github.com/pydantic/pydantic/issues/7461)
+
+
+## Contributing
+
+Install uv and Gitleaks, run `task setup`, then `task hooks`. The staged hook runs Gitleaks, Ruff, ty and Bandit. Run `uv run --locked prek run --all-files` to check the whole checkout.
+
+Every pull request runs the required **Quality gate**. It checks the Git history for secrets, scans the uv lockfile for high and critical vulnerabilities with Trivy, installs the wheel and source distribution in isolation, exercises the consumer ast-grep rule, and tests the library on Python 3.11–3.15. Chromium exercises the report navigation and filters. Hushbench compares whole log lines, including public fields, against the expected output. [CI workflow](.github/workflows/evaluation.yml)
