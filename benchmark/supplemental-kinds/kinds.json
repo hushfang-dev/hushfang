@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "category": "kinds",
+  "cases": [
+    {
+      "id": "kinds-dsn-password",
+      "name": "Password from a libpq connection string",
+      "purpose": "The driver repeats only the password. A plain registration of the whole string never sees it alone.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "dsn": "host=db.internal port=5432 dbname=orders user=app password=tern-41-quay sslmode=require"
+        }
+      ],
+      "msg": "retry 2: authentication rejected for app (tern-41-quay)",
+      "expected": "retry 2: authentication rejected for app (***)",
+      "forbidden": [
+        "tern-41-quay"
+      ]
+    },
+    {
+      "id": "kinds-dsn-joined-pair",
+      "name": "User and password from a connection string joined in Base64",
+      "purpose": "A proxy log encodes user:password from the same properties without the Basic scheme.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "dsn": "host=db.internal port=5432 dbname=orders user=app password=tern-41-quay sslmode=require"
+        }
+      ],
+      "msg": "proxy answered 407 for YXBwOnRlcm4tNDEtcXVheQ==",
+      "expected": "proxy answered 407 for ***",
+      "forbidden": [
+        "YXBwOnRlcm4tNDEtcXVheQ=="
+      ]
+    },
+    {
+      "id": "kinds-dsn-public-properties",
+      "name": "Host, database and user of a registered connection string",
+      "purpose": "The operator needs the target of a failed connection. These properties are not secret.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "dsn": "host=db.internal port=5432 dbname=orders user=app password=tern-41-quay sslmode=require"
+        }
+      ],
+      "msg": "connect host=db.internal port=5432 dbname=orders user=app timed out",
+      "expected": "connect host=db.internal port=5432 dbname=orders user=app timed out",
+      "forbidden": []
+    },
+    {
+      "id": "kinds-dsn-odbc-braced",
+      "name": "ODBC password with an escaped brace and a semicolon",
+      "purpose": "The braces and the doubled brace belong to the connection string, not to the password the server reports.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "dsn": "Driver={ODBC Driver 18};Server=tcp:sql.internal,1433;Database=sales;Uid=report;Pwd={kelp;77}}fig};Encrypt=yes"
+        }
+      ],
+      "msg": "login failed for report: kelp;77}fig",
+      "expected": "login failed for report: ***",
+      "forbidden": [
+        "kelp;77}fig"
+      ]
+    },
+    {
+      "id": "kinds-token-lowercase",
+      "name": "Bearer token after case folding",
+      "purpose": "A cache layer lowercases the header value before using it as a key.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "token": "AbAb1212AbAb1212CdCd"
+        }
+      ],
+      "msg": "cache miss auth:abab1212abab1212cdcd",
+      "expected": "cache miss auth:***",
+      "forbidden": [
+        "abab1212abab1212cdcd"
+      ]
+    },
+    {
+      "id": "kinds-credentials-secret",
+      "name": "Secret half of an identifier and secret pair",
+      "purpose": "A client prints both halves with a slash. Only the secret half is private.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "credentials": "svc-reporter:plum-88-rivet"
+        }
+      ],
+      "msg": "login svc-reporter/plum-88-rivet failed",
+      "expected": "login svc-reporter/*** failed",
+      "forbidden": [
+        "plum-88-rivet"
+      ]
+    },
+    {
+      "id": "kinds-credentials-basic",
+      "name": "HTTP Basic header built from an identifier and secret pair",
+      "purpose": "The header encodes both halves together.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "credentials": "svc-reporter:plum-88-rivet"
+        }
+      ],
+      "msg": "Authorization: Basic c3ZjLXJlcG9ydGVyOnBsdW0tODgtcml2ZXQ=",
+      "expected": "Authorization: Basic ***",
+      "forbidden": [
+        "c3ZjLXJlcG9ydGVyOnBsdW0tODgtcml2ZXQ="
+      ]
+    },
+    {
+      "id": "kinds-credentials-identifier",
+      "name": "Identifier of a registered pair",
+      "purpose": "Audit lines name the account. The identifier is public.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "credentials": "svc-reporter:plum-88-rivet"
+        }
+      ],
+      "msg": "user svc-reporter denied by policy",
+      "expected": "user svc-reporter denied by policy",
+      "forbidden": []
+    }
+  ]
+}

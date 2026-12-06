@@ -53,6 +53,7 @@ jobs:
           compare --corpus benchmark/supplemental-http --output "$RUNNER_TEMP/runtimes/http"
           compare --corpus benchmark/supplemental-precision --output "$RUNNER_TEMP/runtimes/precision"
           compare --corpus benchmark/supplemental-casefold --output "$RUNNER_TEMP/runtimes/casefold"
+          compare --corpus benchmark/supplemental-kinds --output "$RUNNER_TEMP/runtimes/kinds"
           head -n 16 "$RUNNER_TEMP/runtimes/results.md" >> "$GITHUB_STEP_SUMMARY"
           printf '\n### XML and HTML fixtures\n\n' >> "$GITHUB_STEP_SUMMARY"
           sed -n '6,14p' "$RUNNER_TEMP/runtimes/markup/results.md" >> "$GITHUB_STEP_SUMMARY"

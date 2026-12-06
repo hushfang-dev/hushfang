@@ -17,7 +17,24 @@ from pydantic import (
     model_validator,
 )
 
-from hushfang import SecretKey, SecretMnemonic, SecretSeed
+from hushfang import (
+    SecretCredentials,
+    SecretDSN,
+    SecretKey,
+    SecretMnemonic,
+    SecretSeed,
+    SecretToken,
+)
+
+# A fixture object with one of these keys declares the kind of the secret it holds.
+_KINDS = {
+    "private_key": SecretKey,
+    "mnemonic": SecretMnemonic,
+    "seed": SecretSeed,
+    "dsn": SecretDSN,
+    "token": SecretToken,
+    "credentials": SecretCredentials,
+}
 
 
 class Case(BaseModel):
@@ -26,7 +43,15 @@ class Case(BaseModel):
     name: str = Field(min_length=1)
     purpose: str = Field(min_length=1)
     scope: Literal["supported", "token-policy", "default-policy", "exploratory"]
-    secrets: list[str | bytes | InstanceOf[SecretKey] | InstanceOf[SecretMnemonic]]
+    secrets: list[
+        str
+        | bytes
+        | InstanceOf[SecretKey]
+        | InstanceOf[SecretMnemonic]
+        | InstanceOf[SecretDSN]
+        | InstanceOf[SecretToken]
+        | InstanceOf[SecretCredentials]
+    ]
     msg: str
     expected: str
     forbidden: list[str]
@@ -47,18 +72,10 @@ class Case(BaseModel):
         for v in values:
             if isinstance(v, dict) and v.keys() == {"hex"} and isinstance(v["hex"], str):
                 v = bytes.fromhex(v["hex"])
-            elif (
-                isinstance(v, dict)
-                and v.keys() == {"private_key"}
-                and isinstance(v["private_key"], str)
-            ):
-                v = SecretKey(v["private_key"])
-            elif (
-                isinstance(v, dict) and v.keys() == {"mnemonic"} and isinstance(v["mnemonic"], str)
-            ):
-                v = SecretMnemonic(v["mnemonic"])
-            elif isinstance(v, dict) and v.keys() == {"seed"} and isinstance(v["seed"], str):
-                v = SecretSeed(v["seed"])
+            elif isinstance(v, dict) and len(v) == 1:
+                ((kind, value),) = v.items()
+                if kind in _KINDS and isinstance(value, str):
+                    v = _KINDS[kind](value)
             result.append(v)
         return result
 
