@@ -464,3 +464,13 @@ footer nav {
     font-size: 3.6rem;
   }
 }
+
+.tab-list { display: flex; gap: .1rem; border-bottom: 1px solid #beb7ac; margin-block: 1rem .75rem; }
+.tab-list button { cursor: pointer; border: 0; border-bottom: 3px solid transparent; background: transparent; padding: .55rem .9rem; color: #665f56; font: 600 .9rem/1.5 system-ui,sans-serif; }
+.tab-list button[aria-selected="true"] { border-color: #a53828; color: #7e2d22; }
+.install-tabs [hidden] { display: none; }
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kc, .codehilite .ow { color: #87362e; font-weight: 650; }
+.codehilite .s, .codehilite .s1, .codehilite .s2, .codehilite .sa, .codehilite .sd, .codehilite .si { color: #4e6246; }
+.codehilite .nf, .codehilite .nc, .codehilite .nb, .codehilite .nd { color: #405c68; }
+.codehilite .c, .codehilite .c1, .codehilite .cm, .codehilite .ch { color: #686459; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .mh { color: #795325; }

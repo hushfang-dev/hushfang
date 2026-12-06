@@ -52,7 +52,23 @@ with ThreadingHTTPServer(
             expect(page.get_by_role("menu", name="Visible canaries")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.get_by_role("menuitemradio", name="stdlib", exact=True).click()
+        page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=origin)
         page.goto(origin + "/docs/")
+        for method, command in (
+            ("pip", "python -m pip install hushfang"),
+            ("uv", "uv add hushfang"),
+            ("PyPI", "https://pypi.org/simple"),
+        ):
+            page.get_by_role("tab", name=method, exact=True).click()
+            panel = page.get_by_role("tabpanel", name=method, exact=True)
+            expect(panel.locator("pre")).to_contain_text(command)
+            panel.get_by_role("button", name="Copy snippet").click()
+            expect(panel.get_by_role("status")).to_have_text("Copied to clipboard.")
+            assert (
+                page.evaluate("navigator.clipboard.readText()")
+                == panel.locator("pre").text_content()
+            )
+        assert page.locator(".codehilite .kn").count() > 0
         page.get_by_role("link", name="field-only logging", exact=True).last.click()
         expect(page.get_by_role("heading", level=1)).to_have_text(
             "Logging without a runtime registry"

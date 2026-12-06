@@ -85,6 +85,7 @@ function makePicker(select) {
     item.tabIndex = -1;
     item.textContent = option.text;
     item.setAttribute('role', 'menuitemradio');
+    item.setAttribute('aria-label', option.text);
     item.addEventListener('click', () => {
       select.selectedIndex = index;
       select.dispatchEvent(new Event('change', {bubbles:true}));

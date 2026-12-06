@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["Markdown==3.8.2"]
+# dependencies = ["Markdown==3.8.2", "Pygments==2.21.0"]
 # ///
 """Build relocatable static pages from the repository and measured Hushbench output."""
 
@@ -14,6 +14,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import markdown
+from pygments import highlight
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import PythonLexer
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "https://github.com/yupasik/hushfang"
@@ -62,7 +65,8 @@ def page_html(page, title, content):
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf8f2">
 <title>{escape(title)} · Hushfang</title><link rel="icon" href="{local("assets/snake.png")}">
-<link rel="stylesheet" href="{local("assets/style.css")}"></head><body>
+<link rel="stylesheet" href="{local("assets/style.css")}"><link rel="stylesheet" href="{local("assets/snippets.css")}">
+<script defer src="{local("assets/tabs.js")}"></script><script defer src="{local("assets/snippets.js")}"></script></head><body>
 <a class="skip" href="#main">Skip to content</a><header class="top"><div class="wrap">{brand}
 <nav aria-label="Main">{nav}{anchor(REPO, "GitHub ↗")}</nav></div></header>
 <main id="main" class="wrap">{content}</main><footer><div class="wrap">{brand}
@@ -82,7 +86,11 @@ def doc_html(page, source, heading, article):
 
 
 def render_md(source, page, text, revision):
-    body = markdown.markdown(text, extensions=["fenced_code", "tables", "toc", "sane_lists"])
+    body = markdown.markdown(
+        text,
+        extensions=["fenced_code", "tables", "toc", "sane_lists", "codehilite"],
+        extension_configs={"codehilite": {"guess_lang": False}},
+    )
 
     def rewrite(match):
         attr, target = match.groups()
@@ -105,6 +113,29 @@ def render_md(source, page, text, revision):
     body = re.sub(r'\b(href|src)="([^"]*)"', rewrite, body)
     return body.replace("<table>", '<div class="table-wrap"><table>').replace(
         "</table>", "</table></div>"
+    )
+
+
+def installation(version):
+    methods = (
+        ("pip", "Install into the active Python environment.", "python -m pip install hushfang"),
+        ("uv", "Add Hushfang to your project and update its lockfile.", "uv add hushfang"),
+        (
+            "PyPI",
+            anchor("https://pypi.org/project/hushfang/", "View Hushfang on PyPI")
+            + " or install this version from the official index.",
+            f"python -m pip install --index-url https://pypi.org/simple hushfang=={version}",
+        ),
+    )
+    panels = "".join(
+        f'<div id="install-{name.lower()}" data-method="{name}"><h3>{name}</h3><p>{description}</p>'
+        f"<pre><code>{escape(command)}</code></pre></div>"
+        for name, description, command in methods
+    )
+    return (
+        '<p>Hushfang supports Python 3.11 and later. Both pip and uv use PyPI by default.</p><div class="install-tabs">'
+        + panels
+        + "</div>"
     )
 
 
@@ -151,6 +182,9 @@ def main():
     assets = dest / "assets"
     assets.mkdir(parents=True, exist_ok=True)
     for source, name in [
+        ("website/tabs.js", "tabs.js"),
+        ("benchmark/hushbench/snippets.js", "snippets.js"),
+        ("benchmark/hushbench/snippets.css", "snippets.css"),
         ("website/style.css", "style.css"),
         ("benchmark/hushbench/hushfang-icon.png", "snake.png"),
         ("benchmark/hushbench/report-paper.jpg", "paper.jpg"),
@@ -187,7 +221,8 @@ def main():
     for source, (page, title) in DOCS.items():
         text = (ROOT / source).read_text()
         if source == "README.md":
-            install = text.split("## Installation\n", 1)[1].split("\n## ", 1)[0]
+            version = measured[""]["versions"]["hushfang"]
+            install = installation(version)
             example = text.split("## Run the example\n", 1)[1].split("\n```", 2)
             text = (
                 "# Getting started\n\n"
@@ -244,7 +279,7 @@ def main():
 <p>{anchor("httpx_failure.py", "Download the standalone Python example")} · {anchor("../hushbench/http/", "Inspect the HTTP test cases")}</p>
 <h2>Captured output</h2><p>These lines come from the build's offline run. The example also checks that the full traceback survives.</p>
 <pre><code>{escape(chr(10).join(output))}</code></pre>
-<h2>Source</h2><details><summary>Read the complete Python example</summary><pre><code>{escape(source.read_text())}</code></pre></details>
+<h2>Source</h2><details><summary>Read the complete Python example</summary>{highlight(source.read_text(), PythonLexer(), HtmlFormatter(cssclass="codehilite"))}</details>
 <p>A handler or exporter that reads the exception directly needs its own redaction policy.</p>"""
     write(
         "httpx/",
