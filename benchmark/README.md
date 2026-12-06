@@ -8,6 +8,15 @@ Hushbench compares what Python logging adapters actually emit for the same synth
 
 [View the mobile layout](report-preview-mobile.png)
 
+## Who wrote this corpus
+
+The Hushfang maintainer writes and curates these fixtures, and the `supported` scope is Hushfang's own contract. Treat a comparison as evidence of how each adapter behaves on that contract, not as an independent ranking. To keep one domain from setting the headline:
+
+- Domain suites run separately. The 78 wallet fixtures, which only a typed key or recovery phrase can match, live in [supplemental-wallet](supplemental-wallet) and run with `task bench:wallet`.
+- Reports show a category-balanced exact rate next to the raw count. Each category contributes equally, whatever its size.
+- The default corpus keeps exploratory cases that Hushfang fails by design, such as credentials an SDK read from its own configuration, and public controls that penalize over-masking. A test fails if one category exceeds 30% of the corpus or exploratory cases drop below five.
+- Hushfang and loggingredactor receive the same field names: `password`, `api_key` and `Authorization`. Hushfang ignores case and loggingredactor compares exactly. The Airflow filter keeps its default sensitive-field list, and logmask has no field rule.
+
 ## Run a comparison
 
 From the repository root with Task and uv installed, run:
@@ -15,6 +24,7 @@ From the repository root with Task and uv installed, run:
 ```sh
 task bench
 task bench:password
+task bench:wallet
 task bench REPORT_DIR=hushbench-report/encodings -- --category encodings --adapter hushfang
 task bench:matrix
 ```
@@ -44,13 +54,13 @@ CI runs on CPython 3.11 through 3.15. Download the **hushbench-python-matrix** a
 
 ## HTTP request failures
 
-`task demo:httpx` exercises a real HTTPX status exception and verifies two logging destinations. To compare seven configurations on URL and header fixtures, run:
+`task demo:httpx` exercises a real HTTPX status exception and verifies two logging destinations. To compare seven configurations on the URL and header fixtures alone, run:
 
 ```sh
-task bench:runtimes -- --corpus benchmark/supplemental-http --output hushbench-report/runtimes/http
+task bench:runtimes -- --corpus benchmark/hushbench/corpus/http.json --output hushbench-report/runtimes/http
 ```
 
-The [HTTP supplement](supplemental-http/http.json) contains five credential-bearing diagnostics and two public controls. These fixtures are scored separately from the 134 shared events.
+The [HTTP fixtures](hushbench/corpus/http.json) contain five credential-bearing diagnostics and two public controls. They are part of the shared corpus.
 
 ## Secret kinds
 
@@ -65,12 +75,13 @@ The [kinds supplement](supplemental-kinds/kinds.json) declares each secret with 
 | Metric | What it measures |
 | --- | --- |
 | Exact output | The entire formatted record matches its expected text, including public context. |
+| Category-balanced exact | The mean of each category's exact rate. A large category cannot dominate this number. |
 | Visible canary | At least one forbidden synthetic value or identifying fragment remains in the output. The denominator is the number of sensitive cases. |
 | Public controls intact | An already-safe event or a public lookalike survives byte for byte. |
 | Errors and drops | Setup and render errors, empty output and the formatter's omission diagnostic count as failed cases. No observed leak on a dropped event says little about the adapter. |
 | Formatting time | Median microseconds for constructing and formatting one record over warmed batches at 1, 32 and 128 registered credentials. Registration, I/O and transport are excluded. |
 
-The standard formatter is the baseline. Hushfang receives typed secrets and a named extra-field policy. The 0.2.1 default uses bounded token fragments. The second configuration, hushfang-tokens, uses the explicit delimited policy. Competing adapters receive the original values in their supported input types. Logmask runs its public masker on formatted text. Loggingredactor receives escaped literal patterns and a sensitive-field rule before formatting. Each adapter gets a fresh record and the same declared values. These configurations and the small, project-maintained corpus affect the comparison. [Adapter implementations](hushbench/adapters.py)
+The standard formatter is the baseline. Hushfang receives typed secrets and the shared named-field rule. The 0.2.1 default uses bounded token fragments. The second configuration, hushfang-tokens, uses the explicit delimited policy. Competing adapters receive the original values in their supported input types. Logmask runs its public masker on formatted text. Loggingredactor receives escaped literal patterns and the same field rule before formatting. Each adapter gets a fresh record and the same declared values. These configurations and the small, project-maintained corpus affect the comparison. [Adapter implementations](hushbench/adapters.py)
 
 ## When a dictionary becomes text
 

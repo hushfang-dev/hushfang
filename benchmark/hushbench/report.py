@@ -240,6 +240,8 @@ def quality_table(report) -> str:
         sensitive, public = totals["sensitive_records"], totals["public_controls"]
         leaks = totals["observed_leaks"]
         errors = totals["setup_errors"] + totals["render_errors"]
+        balanced_value = totals.get("balanced_exact_percent")
+        balanced = "n/a" if balanced_value is None else f"{balanced_value:.1f}%"
         leak_cell = (
             f'<a href="#cases" data-exposed="{escape(name)}" aria-label="Show {leaks} cases with visible canaries for {escape(name)}">{leaks}</a>'
             if leaks
@@ -249,6 +251,7 @@ def quality_table(report) -> str:
             f'<tr><th scope="row">{escape(name)}</th>'
             f'<td class="exact-cell"><div><strong>{exact}</strong><small> / {count}</small></div>'
             f'<span class="track" aria-hidden="true"><i style="width:{percent:.2f}%"></i></span></td>'
+            f"<td>{balanced}</td>"
             f"<td>{leak_cell}<small> / {sensitive}</small></td>"
             f"<td>{totals['public_controls_intact']}<small> / {public}</small></td>"
             f"<td>{errors}</td><td>{totals['dropped']}</td></tr>"
@@ -256,10 +259,12 @@ def quality_table(report) -> str:
     return (
         '<div class="scroll"><table class="ledger"><thead><tr>'
         '<th scope="col">Adapter</th><th scope="col">Exact output</th>'
+        '<th scope="col">Category-balanced</th>'
         '<th scope="col">Visible canaries</th><th scope="col">Public controls intact</th>'
         '<th scope="col">Errors</th><th scope="col">Drops</th></tr></thead>'
         f"<tbody>{''.join(rows)}</tbody></table></div>"
-        '<p class="table-note">Exact output counts full-record matches. Visible canaries count '
+        '<p class="table-note">Exact output counts full-record matches. Category-balanced '
+        "averages the exact rate of each category. Visible canaries count "
         "sensitive cases with an exposed marker. Errors and drops count as failed cases.</p>"
     )
 

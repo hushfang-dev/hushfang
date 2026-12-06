@@ -6,15 +6,17 @@ Run any example from a checkout with uv. Both run offline after dependency insta
 | --- | --- | --- |
 | [TOML and an HTTP retry](config_retry.py) | A Basic authorization header built from a synthetic password | Request ID, attempt, HTTP status and header scheme |
 | [HTTPX status error](httpx_failure.py) | URL userinfo, a path token, a query token and Basic or Bearer authorization | Host, public route and query parameters, 403 status, request ID and the traceback in both destinations |
+| [Logging libraries](logging_libraries.py) | A registered API key in a message, an exception and a structured field, plus an unregistered password field | Request ID, attempt and exception type in python-json-logger, structlog and loguru output |
 | [P-256 signing](signing_failure.py) | A freshly generated private scalar and a digest | Request ID, algorithm and the cause of a rejected digest |
 
 ```sh
 uv run --script examples/config_retry.py
 uv run --script examples/signing_failure.py
 uv run --with-editable . --script examples/httpx_failure.py
+uv run --with-editable . --script examples/logging_libraries.py
 ```
 
-With Task installed, the same commands are available as `task demo:retry`, `task demo:sign` and `task demo:httpx`.
+With Task installed, the same commands are available as `task demo:retry`, `task demo:sign`, `task demo:httpx` and `task demo:loggers`.
 
 The retry example validates [the sample TOML](service.example.toml) and registers its password. A simulated HTTP 401 triggers a diagnostic containing a real encoded header. The configured text handler masks the credential before writing the line.
 

@@ -45,6 +45,12 @@ tasks:
     cmds:
       - '{{.UV_RUN}} hushbench --corpus benchmark/supplemental-precision --output "{{.REPORT_DIR}}/precision"'
 
+  bench:wallet:
+    desc: Run the opt-in wallet suite (typed keys, seeds and recovery phrases)
+    cmds:
+      - '{{.UV_RUN}} hushbench --corpus benchmark/supplemental-wallet --output "{{.REPORT_DIR}}/wallet"'
+      - echo "Report written to {{.REPORT_DIR}}/wallet/results.html"
+
   bench:kinds:
     desc: Compare masking of connection strings, tokens and credential pairs declared by kind
     cmds:
@@ -88,6 +94,11 @@ tasks:
     desc: Verify a real HTTPX status error and both log destinations with an offline transport
     cmds:
       - uv run --with-editable . --script examples/httpx_failure.py
+
+  demo:loggers:
+    desc: Send one failed retry through python-json-logger, structlog and loguru
+    cmds:
+      - uv run --with-editable . --script examples/logging_libraries.py
 
   demo:sign:
     desc: Generate a P-256 key and inspect a sanitized signing failure

@@ -52,13 +52,28 @@ class JsonFieldTests(unittest.TestCase):
         self.assertEqual(record.__dict__["context"], '{"password":false,"retry":true}')
 
     def test_quoted_examples_and_unconfigured_keys_are_public(self):
-        body = json.dumps(
-            {"note": '{"password":"documentation"}', "Password": 7, "password_hint": 3}
-        )
+        body = json.dumps({"note": '{"password":"documentation"}', "password_hint": 3})
         self.assertEqual(self.render("body=%s", body), "body=" + body)
         unprotected = RedactingFormatter(self.registry)
         record = logging.makeLogRecord({"msg": '{"password":"example"}'})
         self.assertEqual(unprotected.format(record), record.msg)
+
+    def test_field_names_match_regardless_of_case(self):
+        body = json.dumps({"Password": 7, "PASSWORD": "x", "password_hint": 3})
+        self.assertEqual(
+            self.render("body=%s", body),
+            'body={"Password": "***", "PASSWORD": "***", "password_hint": 3}',
+        )
+        fmt = RedactingFormatter(self.registry, "%(message)s", mask_extra={"Authorization"})
+        record = logging.makeLogRecord(
+            {"msg": "headers %s", "args": ({"authorization": "Bearer unset-71", "x-id": "r-1"},)}
+        )
+        self.assertEqual(fmt.format(record), "headers {'authorization': '***', 'x-id': 'r-1'}")
+        record = logging.makeLogRecord({"msg": "retry", "API_KEY": "unset-72"})
+        fmt = RedactingFormatter(self.registry, "%(message)s %(API_KEY)s", mask_extra={"api_key"})
+        self.assertEqual(fmt.format(record), "retry ***")
+        with self.assertRaises(ValueError):
+            RedactingFormatter(self.registry, mask_extra={"MSG"})
 
     def test_malformed_input_still_gets_registered_value_redaction(self):
         self.registry.register(SecretStr("known-example-42"))
