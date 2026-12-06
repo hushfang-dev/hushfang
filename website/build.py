@@ -29,6 +29,7 @@ GUIDE_GROUPS = {
     "Getting started": (
         ("README.md", "docs/", "Install and run"),
         ("docs/field-masking.md", "docs/fields/", "Field-only logging"),
+        ("docs/integrations.md", "docs/logging-libraries/", "Logging libraries"),
         ("examples/httpx_failure.py", "httpx/", "An HTTPX failure"),
     ),
     "Advanced usage": (

@@ -16,7 +16,7 @@ import base58
 from ecdsa import SECP256k1, SigningKey
 from mnemonic import Mnemonic
 
-OUT = Path(__file__).resolve().parents[1] / "hushbench" / "corpus" / "wallet.json"
+OUT = Path(__file__).resolve().parents[1] / "supplemental-wallet" / "wallet.json"
 rows = []
 
 

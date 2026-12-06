@@ -29,7 +29,7 @@ jobs:
               python -m hushbench.runtime_comparison --cache "$RUNNER_TEMP/cache" "$@" > /dev/null
           }
           compare --output "$RUNNER_TEMP/runtime"
-          compare --corpus benchmark/supplemental-http --output "$RUNNER_TEMP/runtime/http"
+          compare --corpus benchmark/hushbench/corpus/http.json --output "$RUNNER_TEMP/runtime/http"
           compare --corpus benchmark/supplemental-precision --output "$RUNNER_TEMP/runtime/precision"
           uv run --with-editable . --script examples/httpx_failure.py > "$RUNNER_TEMP/httpx.log"
       - name: Build the documentation and reports

@@ -71,12 +71,25 @@ def timed_sizes(build, iterations, repeats):
     return values
 
 
+def balanced_exact(cases, corpus) -> float:
+    """Mean exact-output rate per category, so no single category dominates the score."""
+    by_category: dict[str, list[bool]] = {}
+    for case in corpus:
+        by_category.setdefault(case.category, []).append(cases[case.id]["status"] == "exact")
+    if not by_category:
+        return 0.0
+    rates = [sum(hits) / len(hits) for hits in by_category.values()]
+    return round(100 * sum(rates) / len(rates), 1)
+
+
 def totals(cases, corpus):
     statuses = [entry["status"] for entry in cases.values()]
     clean = [case for case in corpus if not case.forbidden]
     return {
         "records": len(cases),
         "exact": statuses.count("exact"),
+        "categories": len({case.category for case in corpus}),
+        "balanced_exact_percent": balanced_exact(cases, corpus),
         "sensitive_records": len(cases) - len(clean),
         "observed_leaks": statuses.count("leaked"),
         "public_controls": len(clean),
@@ -141,19 +154,27 @@ def markdown(report):
         f"Python {report['python']} on {report['platform']}.",
         ", ".join(f"{k} {v}" for k, v in report["versions"].items()) + ".",
         "",
-        "| Adapter | Exact / all | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |",
-        "| --- | ---: | ---: | ---: | ---: | ---: |",
+        "| Adapter | Exact / all | Category-balanced exact | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for name, result in report["results"].items():
         t = result["totals"]
+        balanced = t.get("balanced_exact_percent")
+        balanced_cell = "n/a" if balanced is None else f"{balanced:.1f}%"
         lines.append(
-            f"| {name} | {t['exact']}/{t['records']} | {t['observed_leaks']}/{t['sensitive_records']} | "
+            f"| {name} | {t['exact']}/{t['records']} | {balanced_cell} | {t['observed_leaks']}/{t['sensitive_records']} | "
             f"{t['public_controls_intact']}/{t['public_controls']} | {t['setup_errors'] + t['render_errors']} | {t['dropped']} |"
         )
     lines.extend(
         [
             "",
-            "Errors and drops fail exact output and produce no observed leak. Read these columns together.",
+            "Errors and drops fail exact output and produce no observed leak. Read these columns together. "
+            "The category-balanced column averages the exact rate of each category, so a large category "
+            "cannot dominate the score.",
+            "",
+            "The Hushfang maintainer writes this corpus. The `supported` scope is Hushfang's own contract, "
+            "so read competitor results as behavior on that contract, not as an independent ranking. "
+            "Domain suites such as the wallet fixtures run separately with `--corpus`.",
         ]
     )
     if "cohort" in report:

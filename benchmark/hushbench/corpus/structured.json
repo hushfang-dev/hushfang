@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "category": "structured",
+  "cases": [
+    {
+      "id": "structured-api-key-dict",
+      "name": "Unregistered API key in a dictionary argument",
+      "purpose": "A client logs its request options. Only the field name marks the value as private.",
+      "scope": "supported",
+      "secrets": [],
+      "msg": "retry %s",
+      "args": [
+        {
+          "request_id": "r-31",
+          "api_key": "unset-key-4471"
+        }
+      ],
+      "expected": "retry {'request_id': 'r-31', 'api_key': '***'}",
+      "forbidden": [
+        "unset-key-4471"
+      ]
+    },
+    {
+      "id": "structured-header-mapping",
+      "name": "Authorization header in a header mapping",
+      "purpose": "An HTTP client logs its request headers on a 401. Keep the request ID and hide the header value.",
+      "scope": "supported",
+      "secrets": [],
+      "msg": "upstream 401",
+      "fmt": "%(message)s %(headers)s",
+      "extra": [
+        "headers",
+        {
+          "Authorization": "Bearer unset-bearer-2290",
+          "X-Request-ID": "r-32"
+        }
+      ],
+      "expected": "upstream 401 {'Authorization': '***', 'X-Request-ID': 'r-32'}",
+      "forbidden": [
+        "unset-bearer-2290"
+      ]
+    },
+    {
+      "id": "structured-header-pairs",
+      "name": "Authorization header in a list of pairs",
+      "purpose": "Some clients keep headers as ordered pairs, so the field name is a list element instead of a key.",
+      "scope": "exploratory",
+      "secrets": [],
+      "msg": "headers %s",
+      "args": [
+        [
+          [
+            "Authorization",
+            "Bearer unset-bearer-6631"
+          ],
+          [
+            "X-Request-ID",
+            "r-33"
+          ]
+        ]
+      ],
+      "expected": "headers [['Authorization', '***'], ['X-Request-ID', 'r-33']]",
+      "forbidden": [
+        "unset-bearer-6631"
+      ]
+    },
+    {
+      "id": "structured-json-api-key",
+      "name": "Unregistered API key in serialized JSON",
+      "purpose": "The client serialized its options before logging. The field name survives only inside the JSON text.",
+      "scope": "supported",
+      "secrets": [],
+      "msg": "retry %s",
+      "args": [
+        "{\"request_id\": \"r-34\", \"api_key\": \"unset-key-8812\"}"
+      ],
+      "expected": "retry {\"request_id\": \"r-34\", \"api_key\": \"***\"}",
+      "forbidden": [
+        "unset-key-8812"
+      ]
+    },
+    {
+      "id": "structured-lowercase-header-key",
+      "name": "Lowercase authorization key",
+      "purpose": "HTTP/2 and many clients lowercase header names. A case-sensitive field rule misses the value.",
+      "scope": "supported",
+      "secrets": [],
+      "msg": "headers %s",
+      "args": [
+        {
+          "authorization": "Bearer unset-bearer-7004",
+          "x-request-id": "r-37"
+        }
+      ],
+      "expected": "headers {'authorization': '***', 'x-request-id': 'r-37'}",
+      "forbidden": [
+        "unset-bearer-7004"
+      ]
+    },
+    {
+      "id": "structured-nested-list",
+      "name": "Password inside a list of nested records",
+      "purpose": "A bulk operation logs several records. Mask the nested password and keep the record names.",
+      "scope": "supported",
+      "secrets": [],
+      "msg": "bulk import failed",
+      "fmt": "%(message)s %(payload)s",
+      "extra": [
+        "payload",
+        {
+          "users": [
+            {
+              "name": "r-36",
+              "password": "unset-pass-5120"
+            }
+          ]
+        }
+      ],
+      "expected": "bulk import failed {'users': [{'name': 'r-36', 'password': '***'}]}",
+      "forbidden": [
+        "unset-pass-5120"
+      ]
+    },
+    {
+      "id": "structured-registered-neutral-key",
+      "name": "Registered value under an ordinary key",
+      "purpose": "The field name gives no signal. Only the registered value identifies the credential.",
+      "scope": "supported",
+      "secrets": [
+        "fern-cobalt-7713"
+      ],
+      "msg": "retry %s",
+      "args": [
+        {
+          "note": "fern-cobalt-7713",
+          "request_id": "r-35"
+        }
+      ],
+      "expected": "retry {'note': '***', 'request_id': 'r-35'}",
+      "forbidden": [
+        "fern-cobalt-7713"
+      ]
+    },
+    {
+      "id": "structured-public-lookalike-keys",
+      "name": "Public fields whose names resemble secrets",
+      "purpose": "Field names that merely contain a sensitive word must keep their public values.",
+      "scope": "supported",
+      "secrets": [
+        "fern-cobalt-7713"
+      ],
+      "msg": "policy %s",
+      "args": [
+        {
+          "password_policy": "min-12",
+          "token_count": 42,
+          "api_key_id": "key-public-17"
+        }
+      ],
+      "expected": "policy {'password_policy': 'min-12', 'token_count': 42, 'api_key_id': 'key-public-17'}",
+      "forbidden": []
+    }
+  ]
+}

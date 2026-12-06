@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.12'",
@@ -78,12 +78,21 @@ evaluation = [
     { name = "logmask", marker = "python_full_version >= '3.12'" },
     { name = "pydantic" },
 ]
+loguru = [
+    { name = "loguru" },
+]
+structlog = [
+    { name = "structlog" },
+]
 
 [package.dev-dependencies]
 dev = [
     { name = "bandit" },
+    { name = "loguru" },
     { name = "prek" },
+    { name = "python-json-logger" },
     { name = "ruff" },
+    { name = "structlog" },
     { name = "ty" },
 ]
 
@@ -91,16 +100,21 @@ dev = [
 requires-dist = [
     { name = "loggingredactor", marker = "extra == 'evaluation'", specifier = "==0.0.7" },
     { name = "logmask", marker = "python_full_version >= '3.12' and extra == 'evaluation'", specifier = "==0.1.5" },
+    { name = "loguru", marker = "extra == 'loguru'", specifier = ">=0.7" },
     { name = "pydantic", specifier = ">=2.14,<3" },
     { name = "pydantic", marker = "extra == 'evaluation'", specifier = "==2.14.4" },
+    { name = "structlog", marker = "extra == 'structlog'", specifier = ">=24.1" },
 ]
-provides-extras = ["evaluation"]
+provides-extras = ["structlog", "loguru", "evaluation"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "bandit", specifier = "==1.9.4" },
+    { name = "loguru", specifier = "==0.8.0" },
     { name = "prek", specifier = "==0.6.0" },
+    { name = "python-json-logger", specifier = "==4.2.0" },
     { name = "ruff", specifier = "==0.17.6" },
+    { name = "structlog", specifier = "==26.1.0" },
     { name = "ty", specifier = "==1.1.0" },
 ]
 
@@ -120,6 +134,19 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/dd/fb/33a39056e45add95b5019e9a002b5218a8e3dd6aaddd8704c7560066da91/logmask-0.1.5.tar.gz", hash = "sha256:f3eb6084b432b91c0e2bfc834d692363ba935d4b6f3c4d4490838e7754a52462", size = 24421, upload-time = "2026-10-29T13:20:19.468Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/36/2f/bdfb310be634641accc3008ab09c1f5f1c97390a702d4510e56c582153e3/logmask-0.1.5-py3-none-any.whl", hash = "sha256:5e32b9ab22dda1f343c2025c04ee559164240fa4395b9bec541796ef5d81a178", size = 22277, upload-time = "2026-10-29T13:20:18.225Z" },
+]
+
+[[package]]
+name = "loguru"
+version = "0.8.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "win32-setctime", marker = "sys_platform == 'win32'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/61/ce/b5bb93d4d9fc7a067f69140b3bb3782f6ad6360bc76e99b6e3d386cb1320/loguru-0.8.0.tar.gz", hash = "sha256:fb3e4623288e37700a0577f6e0ce776cc1860b5d95c657d67f07a2476b304867", size = 71232, upload-time = "2026-11-11T18:50:26.248Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c8/00/9ee7c8da7342b1a5524bca9d036f89e7d1d1e5a6345c9623763eeeac941f/loguru-0.8.0-py3-none-any.whl", hash = "sha256:e0fba09d6f76ba2d2f4bd1757122942f5a670c702e988b5efaeab99dacba0069", size = 69409, upload-time = "2026-11-11T18:50:24.148Z" },
 ]
 
 [[package]]
@@ -322,6 +349,15 @@ wheels = [
 ]
 
 [[package]]
+name = "python-json-logger"
+version = "4.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/21/25/5473e46b179f8e8b4ad3aeeb36773d1701b7770eaf5e5bc2025c7303b598/python_json_logger-4.2.0.tar.gz", hash = "sha256:e371ebe22ec01e289850102091a2b1f6fc9e655c7f1f5f29073936756c290afa", size = 18211, upload-time = "2026-08-15T11:36:38.232Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/dc/55/6467fde553886cb293e41538f3a8b4e4fd4688c6df242cf982162d8367fb/python_json_logger-4.2.0-py3-none-any.whl", hash = "sha256:158a52126fcd6869e09574d2b66272666f3dc8f468c62637ef9a1fa883719cb9", size = 14988, upload-time = "2026-08-15T11:36:36.821Z" },
+]
+
+[[package]]
 name = "pyyaml"
 version = "6.0.4"
 source = { registry = "https://pypi.org/simple" }
@@ -442,6 +478,15 @@ wheels = [
 ]
 
 [[package]]
+name = "structlog"
+version = "26.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/5e/89/b4a0bcfdf4f71a3dea31379f095929613d7e4528a0996bca6aa964cd0dca/structlog-26.1.0.tar.gz", hash = "sha256:f63a716cbd1b1291cf7661de7794b455acfa4c43c5bcf1630e6ad5ddc1adb3b7", size = 1459881, upload-time = "2026-06-06T07:33:39.348Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a9/18/489c97b834dfff9cf2fc2507cede4bcd4b11e67f84bc462acd1992496f86/structlog-26.1.0-py3-none-any.whl", hash = "sha256:e081a26d6c373e6d201eca24eede26d8ffab07f88f477822e679183428d3d91e", size = 73764, upload-time = "2026-06-06T07:33:38.046Z" },
+]
+
+[[package]]
 name = "ty"
 version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -485,4 +530,13 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ff/50/0195198eb1d75bab716bb0a813abea4cc394bfa17a92a189f021a34859af/typing_inspection-0.4.5.tar.gz", hash = "sha256:7f16c411e7930dc79596d42ab44672a3fe5f60eb34b781a1647e7872363120c7", size = 81194, upload-time = "2026-11-04T14:13:23.774Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl", hash = "sha256:bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39", size = 14874, upload-time = "2026-11-04T14:13:22.616Z" },
+]
+
+[[package]]
+name = "win32-setctime"
+version = "1.2.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1a/e4/f0f252c65f9bf7c4042b1f707ef338d49f799da582234e1d3e6e2cfca291/win32_setctime-1.2.1.tar.gz", hash = "sha256:077b35471bf1ff1d71e165c919ddc0cecf51b8e1802f5d820d33a96e2f6717dd", size = 4983, upload-time = "2026-10-25T18:21:32.318Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/bd/df/5593480bc1e932eeae28e4fa182ab68174edd0d77409ced3b6491d02d1d5/win32_setctime-1.2.1-py3-none-any.whl", hash = "sha256:a9edc685b35414bec69392c866ed82456ad125ac4a6a4b703ec1d8b462d4f477", size = 4215, upload-time = "2026-10-25T18:21:30.939Z" },
 ]

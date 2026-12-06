@@ -23,7 +23,7 @@ logger.warning("retry %s", json.dumps(event))
 # retry {"request_id": "r-17", "password": "[redacted]"}
 ```
 
-Field names match exactly, including case. The rule covers custom LogRecord fields, nested mappings in message arguments and members of valid JSON objects in rendered output. Attach the formatter to each text handler that writes these events.
+Field names match regardless of case, so `Authorization` also covers `authorization`. A name that merely contains a configured name, such as `password_hint`, stays public. The rule covers custom LogRecord fields, nested mappings in message arguments and members of valid JSON objects in rendered output. Attach the formatter to each text handler that writes these events.
 
 An SDK that logs `rejected sample-pass` has discarded the field name. The field-only formatter emits that line as received. Keep the value out of the message at its source, or register it before handing it to the SDK. The same applies to an unlabelled token in a URL path or traceback.
 

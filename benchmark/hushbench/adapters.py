@@ -13,6 +13,9 @@ Input = str | bytes | SecretKey | SecretMnemonic
 
 Render = Callable[[logging.LogRecord], str]
 
+# One named-field policy for every adapter that supports field names.
+FIELD_POLICY = frozenset({"password", "api_key", "Authorization"})
+
 
 def plain(values: Sequence[Input], fmt: str) -> Render:
     return logging.Formatter(fmt).format
@@ -30,16 +33,16 @@ def _wrap(value: Input):
 
 def registry(values: Sequence[Input], fmt: str) -> Render:
     if not values:
-        return RedactingFormatter(fmt=fmt, mask_extra={"password"}).format
+        return RedactingFormatter(fmt=fmt, mask_extra=FIELD_POLICY).format
     secrets = SecretRegistry()
     secrets.register(*map(_wrap, values))
-    return RedactingFormatter(secrets, fmt, mask_extra={"password"}).format
+    return RedactingFormatter(secrets, fmt, mask_extra=FIELD_POLICY).format
 
 
 def tokens(values: Sequence[Input], fmt: str) -> Render:
     secrets = SecretRegistry(token_mode="delimited")
     secrets.register(*map(_wrap, values))
-    return RedactingFormatter(secrets, fmt, mask_extra={"password"}).format
+    return RedactingFormatter(secrets, fmt, mask_extra=FIELD_POLICY).format
 
 
 def logmask(values: Sequence[Input], fmt: str) -> Render:
@@ -58,7 +61,7 @@ def loggingredactor(values: Sequence[Input], fmt: str) -> Render:
         alternatives = sorted(literals, key=len, reverse=True)
         patterns.append(re.compile("|".join(map(re.escape, alternatives))))
     redactor = RedactingFilter(
-        mask_patterns=patterns, mask="***", mask_keys={"password"}, silent_failure=True
+        mask_patterns=patterns, mask="***", mask_keys=FIELD_POLICY, silent_failure=True
     )
     formatter = logging.Formatter(fmt)
 
