@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 import sys
 import threading
 import weakref
@@ -21,11 +22,14 @@ from .registry import SecretRegistry
 __all__ = ["RedactingStream", "redact_std_streams"]
 
 # A line longer than this is written in parts, so output without newlines cannot grow the
-# buffer without bound. The last part stays held: at least _HOLD characters, or the longest
-# registered spelling, and never a part of a match. A value longer than _MAX_PENDING that
-# arrives in pieces can still be cut.
+# buffer without bound. A part ends after a space or tab, never inside a match, and the last
+# _HOLD characters, or the longest registered spelling, stay held. A line with no such break
+# is held up to _MAX_HELD; past that, its unbroken run is replaced by the mask up to the next
+# whitespace, so an unresolved value is never written.
 _MAX_PENDING = 1 << 16
 _HOLD = 1 << 12
+_MAX_HELD = 1 << 20
+_SPACE = re.compile(r"\s")
 
 
 class RedactingStream(io.TextIOBase):
@@ -42,7 +46,10 @@ class RedactingStream(io.TextIOBase):
             raise TypeError("The stream already redacts")
         self._registry = registry
         self._stream = stream
-        self._pending = ""
+        self._parts: list[str] = []
+        self._size = 0
+        self._limit = _MAX_PENDING
+        self._masking = False
         self._lock = threading.RLock()
         if hasattr(os, "register_at_fork"):
             _streams.add(self)
@@ -55,24 +62,52 @@ class RedactingStream(io.TextIOBase):
     def write(self, text: str) -> int:
         if not isinstance(text, str):
             raise TypeError(f"write() argument must be str, not {type(text).__name__}")
+        size = len(text)
         with self._lock:
-            pending = self._pending + text
-            end = max(pending.rfind("\n"), pending.rfind("\r")) + 1
+            if self._masking:
+                # The rest of a run that was too long to resolve: drop it up to whitespace.
+                space = _SPACE.search(text)
+                if space is None:
+                    return size
+                text = text[space.start() :]
+                self._masking = False
+            end = max(text.rfind("\n"), text.rfind("\r")) + 1
             if end:
-                self._stream.write(self._registry.redact(pending[:end]))
-                pending = pending[end:]
-            if len(pending) > _MAX_PENDING:
-                head, cut = self._registry._redact_head(pending, min(_HOLD, _MAX_PENDING))
-                self._stream.write(head)
-                pending = pending[cut:]
-            self._pending = pending
-        return len(text)
+                line = "".join((*self._parts, text[:end]))
+                self._parts, self._size, self._limit = [], 0, _MAX_PENDING
+                self._stream.write(self._registry.redact(line))
+                text = text[end:]
+            if text:
+                self._parts.append(text)
+                self._size += len(text)
+            if self._size > self._limit:
+                self._spill()
+        return size
+
+    @property
+    def _pending(self) -> str:
+        return "".join(self._parts)
+
+    def _spill(self) -> None:
+        pending = self._pending
+        head, cut = self._registry._redact_head(pending, _HOLD)
+        if cut:
+            self._stream.write(head)
+            pending = pending[cut:]
+        elif len(pending) > _MAX_HELD:
+            self._stream.write(self._registry.mask)
+            pending = ""
+            self._masking = True
+        self._parts = [pending] if pending else []
+        self._size = len(pending)
+        # Look for a cut again once the buffer has grown by another step.
+        self._limit = self._size + _MAX_PENDING
 
     def flush(self) -> None:
         with self._lock:
-            if self._pending:
+            if self._parts:
                 self._stream.write(self._registry.redact(self._pending))
-                self._pending = ""
+                self._parts, self._size, self._limit = [], 0, _MAX_PENDING
             self._stream.flush()
 
     def writable(self) -> bool:

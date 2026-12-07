@@ -1,7 +1,10 @@
 """Output that a library prints instead of logging, through a redacting stream."""
 
+import base64
+import hmac
 import http.client
 import io
+import json
 import os
 import signal
 import sys
@@ -13,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pydantic import SecretStr
 
 from hushfang import RedactingStream, SecretRegistry, redact_std_streams
-from hushfang.streams import _HOLD, _MAX_PENDING
+from hushfang.streams import _HOLD, _MAX_HELD, _MAX_PENDING
 
 TOKEN = "stream-T0ken-8841-QwZx"  # gitleaks:allow
 
@@ -102,12 +105,57 @@ class LongLineTests(unittest.TestCase):
             self.assertNotIn(self.SECRET[8:], output)
             self.assertIn(" *** ", output)
 
+    def test_a_long_jwt_split_at_the_limit(self):
+        # A JWT is matched by its signature, so no registered length covers it. It has no
+        # space, so the stream never cuts it.
+        def encode(data: bytes) -> str:
+            return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+        claims = json.dumps({"sub": "user42", "roles": "X" * 6000})
+        message = encode(b'{"alg":"HS256"}') + "." + encode(claims.encode())
+        token = (
+            message + "." + encode(hmac.digest(self.SECRET.encode(), message.encode(), "sha256"))
+        )
+        for stream, target in self.streams():
+            stream.write(" " * _MAX_PENDING + token[:5000])
+            stream.write(token[5000:] + "\n")
+            output = target.getvalue()
+            self.assertTrue(output.endswith(" " + token.partition(".")[0] + ".***\n"))
+            self.assertNotIn(token[-40:], output)
+
+    def test_a_cut_keeps_the_context_of_a_word(self):
+        # Words that contain a registered value stay as whole-line redaction leaves them,
+        # wherever the default cut would fall.
+        for mode in ("auto", "exact", "delimited"):
+            secrets = SecretRegistry(token_mode=mode)
+            secrets.register(SecretStr("pass"), SecretStr(self.SECRET))
+            for word in ("compass", "my_pass", "e\u0301pass", "pass", f"x{self.SECRET}y"):
+                for offset in range(1, len(word) + 2):
+                    text = " " * _MAX_PENDING + word + " " * (_HOLD - offset)
+                    target = io.StringIO()
+                    stream = RedactingStream(secrets, target)
+                    stream.write(text)
+                    stream.write("\n")
+                    with self.subTest(mode=mode, word=word, offset=offset):
+                        self.assertEqual(target.getvalue(), secrets.redact(text + "\n"))
+
+    def test_an_unbroken_run_fails_closed(self):
+        # A run with no space is held up to its limit, then masked up to the next whitespace.
+        for stream, target in self.streams():
+            for _ in range(_MAX_HELD // _MAX_PENDING + 2):
+                stream.write("y" * _MAX_PENDING)
+            self.assertEqual(target.getvalue(), "***")
+            stream.write("yyy public\n")
+            self.assertEqual(target.getvalue(), "*** public\n")
+            self.assertEqual(stream._pending, "")
+
     def test_the_buffer_stays_bounded(self):
         for stream, target in self.streams():
-            for _ in range(8):
-                stream.write("y" * _MAX_PENDING)
-            self.assertLessEqual(len(stream._pending), _MAX_PENDING)
-            self.assertEqual(len(target.getvalue()) + len(stream._pending), 8 * _MAX_PENDING)
+            chunk = "y" * 1000 + " "
+            for _ in range(1000):
+                stream.write(chunk)
+            self.assertLessEqual(len(stream._pending), 2 * _MAX_PENDING)
+            self.assertEqual(target.getvalue() + stream._pending, chunk * 1000)
 
 
 class ForkTests(unittest.TestCase):
