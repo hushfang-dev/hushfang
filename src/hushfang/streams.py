@@ -9,8 +9,10 @@ each line before it reaches the stream.
 from __future__ import annotations
 
 import io
+import os
 import sys
 import threading
+import weakref
 from collections.abc import Callable
 from typing import Any, TextIO
 
@@ -19,8 +21,11 @@ from .registry import SecretRegistry
 __all__ = ["RedactingStream", "redact_std_streams"]
 
 # A line longer than this is written in parts, so output without newlines cannot grow the
-# buffer without bound. A secret split across two parts can stay visible.
+# buffer without bound. The last part stays held: at least _HOLD characters, or the longest
+# registered spelling, and never a part of a match. A value longer than _MAX_PENDING that
+# arrives in pieces can still be cut.
 _MAX_PENDING = 1 << 16
+_HOLD = 1 << 12
 
 
 class RedactingStream(io.TextIOBase):
@@ -39,6 +44,8 @@ class RedactingStream(io.TextIOBase):
         self._stream = stream
         self._pending = ""
         self._lock = threading.RLock()
+        if hasattr(os, "register_at_fork"):
+            _streams.add(self)
 
     @property
     def stream(self) -> TextIO:
@@ -51,11 +58,14 @@ class RedactingStream(io.TextIOBase):
         with self._lock:
             pending = self._pending + text
             end = max(pending.rfind("\n"), pending.rfind("\r")) + 1
-            if not end and len(pending) > _MAX_PENDING:
-                end = len(pending)
             if end:
                 self._stream.write(self._registry.redact(pending[:end]))
-            self._pending = pending[end:]
+                pending = pending[end:]
+            if len(pending) > _MAX_PENDING:
+                head, cut = self._registry._redact_head(pending, min(_HOLD, _MAX_PENDING))
+                self._stream.write(head)
+                pending = pending[cut:]
+            self._pending = pending
         return len(text)
 
     def flush(self) -> None:
@@ -85,6 +95,19 @@ class RedactingStream(io.TextIOBase):
     def __getattr__(self, name: str) -> Any:
         # Attributes such as `name`, `mode` or `line_buffering` come from the wrapped stream.
         return getattr(self._stream, name)
+
+
+_streams: weakref.WeakSet[RedactingStream] = weakref.WeakSet()
+
+
+def _after_fork() -> None:
+    # A thread that held a lock in the parent does not exist in the child.
+    for stream in _streams:
+        stream._lock = threading.RLock()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_after_fork)
 
 
 def redact_std_streams(registry: SecretRegistry) -> Callable[[], None]:

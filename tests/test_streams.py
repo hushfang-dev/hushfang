@@ -2,6 +2,8 @@
 
 import http.client
 import io
+import os
+import signal
 import sys
 import threading
 import unittest
@@ -11,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pydantic import SecretStr
 
 from hushfang import RedactingStream, SecretRegistry, redact_std_streams
+from hushfang.streams import _HOLD, _MAX_PENDING
 
 TOKEN = "stream-T0ken-8841-QwZx"  # gitleaks:allow
 
@@ -64,6 +67,81 @@ class RedactingStreamTests(unittest.TestCase):
             RedactingStream(registry(), stream)  # ty: ignore[invalid-argument-type]
         with self.assertRaises(TypeError):
             stream.write(b"bytes")  # ty: ignore[invalid-argument-type]
+
+
+class LongLineTests(unittest.TestCase):
+    """A line without an end is written in parts once it passes the buffer limit."""
+
+    SECRET = "Qx7mN2pL9sV4tK8z"  # gitleaks:allow
+
+    def streams(self):
+        for mode in ("auto", "exact", "delimited"):
+            secrets = SecretRegistry(token_mode=mode)
+            secrets.register(SecretStr(self.SECRET))
+            target = io.StringIO()
+            with self.subTest(mode=mode):
+                yield RedactingStream(secrets, target), target
+
+    def test_a_value_split_at_the_limit(self):
+        for stream, target in self.streams():
+            stream.write(" " * _MAX_PENDING + self.SECRET[:8])
+            stream.write(self.SECRET[8:] + "\n")
+            output = target.getvalue()
+            self.assertNotIn(self.SECRET[:8], output)
+            self.assertNotIn(self.SECRET[8:], output)
+            self.assertTrue(output.endswith(" ***\n"))
+
+    def test_a_held_value_is_never_cut(self):
+        # The default cut would fall inside the value: the whole value stays held.
+        for stream, target in self.streams():
+            stream.write("x " * (_MAX_PENDING // 2) + self.SECRET + " " * (_HOLD - 8))
+            self.assertNotIn(self.SECRET[:8], target.getvalue())
+            stream.write("\n")
+            output = target.getvalue()
+            self.assertNotIn(self.SECRET[:8], output)
+            self.assertNotIn(self.SECRET[8:], output)
+            self.assertIn(" *** ", output)
+
+    def test_the_buffer_stays_bounded(self):
+        for stream, target in self.streams():
+            for _ in range(8):
+                stream.write("y" * _MAX_PENDING)
+            self.assertLessEqual(len(stream._pending), _MAX_PENDING)
+            self.assertEqual(len(target.getvalue()) + len(stream._pending), 8 * _MAX_PENDING)
+
+
+class ForkTests(unittest.TestCase):
+    @unittest.skipUnless(hasattr(os, "fork"), "requires POSIX fork")
+    def test_child_can_write_while_parent_lock_was_held(self):
+        read, write = os.pipe()
+        with os.fdopen(write, "w", closefd=False) as pipe:
+            stream = RedactingStream(registry(), pipe)
+            holding, release = threading.Event(), threading.Event()
+
+            def hold():
+                with stream._lock:
+                    holding.set()
+                    release.wait(5)
+
+            thread = threading.Thread(target=hold)
+            thread.start()
+            try:
+                self.assertTrue(holding.wait(5))
+                child = os.fork()
+                if child == 0:
+                    signal.alarm(3)
+                    stream.write(f"child {TOKEN}\n")
+                    stream.flush()
+                    os._exit(0)
+                _, status = os.waitpid(child, 0)
+                self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+            finally:
+                release.set()
+                thread.join()
+                stream.close()
+        os.close(write)
+        with os.fdopen(read) as output:
+            self.assertEqual(output.read(), "child ***\n")
 
 
 class StandardStreamTests(unittest.TestCase):

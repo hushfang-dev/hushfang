@@ -120,6 +120,25 @@ class SecretRegistry:
         spans = list(self._matcher.spans(text, self._mode))
         return (replacement or self._replacement).render(text, spans, json_values)
 
+    def _redact_head(self, text: str, hold: int) -> tuple[str, int]:
+        """Redact the start of `text` that a stream can write before the rest arrives.
+
+        The cut leaves at least `hold` characters, or the longest literal spelling if that is
+        longer, so a value that the next write completes is still held whole. A match never
+        spans the cut. Returns the redacted head and the index where the held rest starts.
+        """
+        matcher = self._matcher
+        longest = matcher.form_lengths[-1] if matcher.form_lengths else 0
+        cut = max(len(text) - max(hold, longest), 0)
+        spans = list(matcher.spans(text, self._mode))
+        for start, end in merged_spans(spans[:]):
+            if start < cut < end:
+                # Hold the match, unless it starts the text: then write it, masked, whole.
+                cut = start or end
+                break
+        head = [(start, end) for start, end in spans if end <= cut]
+        return self._replacement.render(text[:cut], head, frozenset()), cut
+
     def redact_data(self, value: Any, *, default: Callable[[Any], Any] | None = None) -> Any:
         """Copy a JSON-like structure and redact every string, bytes value and string key.
 
