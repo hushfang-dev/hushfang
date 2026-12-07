@@ -1,7 +1,7 @@
 # Hushbench | Redaction Suite
 
 Python 3.13.18 on Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39.
-hushbench 0.2.1, pydantic 2.14.4, hushfang 0.2.1, logmask 0.1.5, loggingredactor 0.0.7.
+hushbench 0.3.0, pydantic 2.14.4, hushfang 0.3.0, logmask 0.1.5, loggingredactor 0.0.7.
 
 | Adapter | Exact / all | Category-balanced exact | Canary visible / sensitive | Clean intact / clean | Setup or render errors | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -168,10 +168,10 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 
 | Adapter | 1 secret | 32 secrets | 128 secrets |
 | --- | ---: | ---: | ---: |
-| stdlib | 3.27 | 3.08 | 4.67 |
-| hushfang | 37.28 | 42.26 | 31.62 |
-| hushfang-tokens | 21.61 | 30.28 | 35.4 |
-| logmask | 5.85 | 37.12 | 197.81 |
-| loggingredactor | 16.1 | 12.43 | 16.28 |
+| stdlib | 3.26 | 3.12 | 3.03 |
+| hushfang | 23.47 | 27.14 | 29.33 |
+| hushfang-tokens | 22.08 | 26.53 | 26.06 |
+| logmask | 5.57 | 26.04 | 145.39 |
+| loggingredactor | 10.86 | 11.96 | 15.98 |
 
 The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.

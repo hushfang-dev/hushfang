@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["hushfang", "bip-utils==2.14.1"]
 # ///
-"""bip-utils: a bad checksum keeps the phrase in frame variables; a derived seed needs its own registration."""
+"""bip-utils: a bad checksum keeps the phrase in frame variables; a child key needs its own registration."""
 
 import logging
 import sys
@@ -10,7 +10,7 @@ import traceback
 
 from bip_utils import Bip39SeedGenerator, Bip44, Bip44Changes, Bip44Coins, MnemonicChecksumError
 
-from hushfang import RedactingFormatter, SecretKey, SecretMnemonic, SecretRegistry, SecretSeed
+from hushfang import RedactingFormatter, SecretKey, SecretMnemonic, SecretRegistry
 
 # A public BIP-39 test vector. It holds no funds.
 PHRASE = SecretMnemonic(
@@ -39,11 +39,12 @@ def main() -> None:
     except MnemonicChecksumError:
         log.exception("wallet import failed")
 
-    # Hushfang never derives keys. Register each derived secret when your code creates it.
+    # The registered phrase already covers its seed and master keys. A child key depends on
+    # the derivation path: register it when your code derives it.
     seed = Bip39SeedGenerator(PHRASE.get_secret_value()).Generate()
     account = Bip44.FromSeed(seed, Bip44Coins.ETHEREUM).Purpose().Coin().Account(0)
     child = account.Change(Bip44Changes.CHAIN_EXT).AddressIndex(0)
-    registry.register(SecretSeed(seed), SecretKey(child.PrivateKey().Raw().ToBytes()))
+    registry.register(SecretKey(child.PrivateKey().Raw().ToBytes()))
     log.debug("seed %s", seed.hex())
     log.debug("child key %s", child.PrivateKey().Raw().ToHex())
     log.debug("child address %s", child.PublicKey().ToAddress())

@@ -51,11 +51,11 @@ Text must be valid Unicode; lone surrogates raise `ValueError`.
 | `SecretBinary` | `bytes` | `**********` | The bytes and their encodings |
 | `SecretToken` | `str` | `**********` | As `SecretText`, plus case changes of long tokens and JWT claims and signature |
 | `SecretURL` | `str` | The origin, such as `https://hooks.example.com`, or a mask for ambiguous URLs | Password, Basic pair, token-like path segments, credential query parameters |
-| `SecretDSN` | `str` | The origin of a URL DSN, or a mask for property lists | As `SecretURL`, plus credential properties of libpq, ODBC, ADO.NET and JDBC strings |
-| `SecretCredentials` | `str` as `identifier:secret` | `identifier:**********` | The secret and the pair, including HTTP Basic |
+| `SecretDSN` | `str` | The origin of a URL DSN, or a mask for property lists | As `SecretURL`, plus credential properties of libpq, ODBC, ADO.NET and JDBC strings and their passwords in upper and lower case. Hosts and endpoints stay visible |
+| `SecretCredentials` | `str` as `identifier:secret` | `identifier:**********` | The secret in any case and the pair, including HTTP Basic |
 | `SecretKey` | `str` or `bytes` | `**********` | Key encodings, envelopes and integer forms |
 | `SecretSeed` | `str` or `bytes` | `**********` | Every byte of the seed |
-| `SecretMnemonic` | `str` | `**********` | Runs of three or more words |
+| `SecretMnemonic` | `str` | `**********` | Runs of three or more words. A phrase of 12 to 24 words also covers its BIP-39 seed without a passphrase, the BIP32 and SLIP-10 master private keys (secp256k1, P-256, Ed25519) and the master xprv and tprv |
 
 ## SecretCredentials
 

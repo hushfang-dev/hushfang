@@ -6,7 +6,7 @@ A private key rarely appears in a log the way it was loaded. A library prints it
 | --- | --- | --- |
 | Private key: hex, `0x` hex, raw bytes, WIF, xprv, PEM | `SecretKey` | Big- and little-endian integers, hex in any case, Base64, Base58, WIF, bit and octal strings, byte reprs, the key inside PEM, DER and OpenSSH envelopes |
 | 64-byte BIP-39 seed | `SecretSeed` | Every byte of the seed in the same encodings |
-| Recovery phrase | `SecretMnemonic` | Any three consecutive words, in any case, with any separator, accents or escapes |
+| Recovery phrase | `SecretMnemonic` | Any three consecutive words, in any case, with any separator, accents or escapes; its BIP-39 seed (no passphrase), master keys and master xprv |
 | HMAC or JWT signing secret | `SecretText` | The usual text encodings |
 | A JWT you mint | `SecretToken` | The token; the shared header stays visible |
 
@@ -49,7 +49,7 @@ An RPC provider URL often carries a project key in its path. web3 logs it in the
 
 ## bip-utils
 
-A bad checksum leaves the phrase in the frame variables. The seed and the child keys derived from the phrase are new values; the example registers them right after derivation.
+A bad checksum leaves the phrase in the frame variables. The registered phrase also covers its seed and master keys. A child key depends on the derivation path, so the example registers it right after derivation.
 
 <!-- example: bip_utils_demo -->
 [bip-utils example](../../examples/libraries/bip_utils_demo.py)

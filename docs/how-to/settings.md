@@ -139,11 +139,11 @@ The kind tells the registry which spellings to look for and which parts to leave
 | `SecretText`, `SecretBinary` | A password or any secret without structure | Unicode normalizations, JSON, `repr` and HTML escapes, UTF-8 and Latin-1 bytes as hex, Base64, Base32, URL encoding | Everything around the value |
 | `SecretToken` | An API key with a vendor prefix, an OAuth token or a JWT | As `SecretText`, plus upper- and lowercase spellings of a token of 16 characters or more. A JWT is matched by its claims and signature | A vendor prefix on its own; the JWT header shared by every token of an issuer |
 | `SecretURL` | A URL carrying a secret: presigned, webhook, token in the query | Userinfo password, Basic `user:password`, token-like path segments, credential query parameters | Scheme, host, port |
-| `SecretDSN` | A connection string as a URL or as libpq, ODBC, ADO.NET or JDBC properties | As `SecretURL`, plus `password`, `Pwd`, `AccountKey`, `SharedAccessKey` and similar properties with their quoting | Host, port, database, user, file paths |
-| `SecretCredentials` | An identifier and its secret: user and password, access key ID and secret key | The secret and `identifier:secret` in each encoding, including HTTP Basic | The identifier |
+| `SecretDSN` | A connection string as a URL or as libpq, ODBC, ADO.NET or JDBC properties | As `SecretURL`, plus `password`, `Pwd`, `AccountKey`, `SharedAccessKey` and similar properties with their quoting, and passwords in upper and lower case | Host, port, database, user, file paths |
+| `SecretCredentials` | An identifier and its secret: user and password, access key ID and secret key | The secret in any case and `identifier:secret` in each encoding, including HTTP Basic | The identifier |
 | `SecretKey` | Private key material | Integers, hex, Base64, Base58, WIF, PEM, DER and OpenSSH envelopes, byte reprs | Public keys and addresses |
 | `SecretSeed` | A 64-byte BIP-39 seed | Every byte of the seed | |
-| `SecretMnemonic` | A recovery phrase | Runs of three or more words in any case and spacing | Single words |
+| `SecretMnemonic` | A recovery phrase | Runs of three or more words in any case and spacing; the BIP-39 seed (no passphrase), BIP32 and SLIP-10 master keys and the master xprv | Single words, public keys, xpub |
 
 Each kind prints a mask instead of its value, refuses pickling and `len()`, and serializes to a mask in `model_dump_json`:
 
@@ -186,7 +186,7 @@ env ***, file ***
 
 ## Register derived secrets
 
-Hushfang recognizes registered values and their encodings. It does not compute new secrets from them. A JWT signed with your key, a BIP-39 seed computed from a phrase, a child key and a session token returned by a login are new values. Register each one in the line that creates it:
+Hushfang recognizes registered values and their encodings. Apart from the seed and master keys of a recovery phrase, it does not compute new secrets from them. A JWT signed with your key, a child key and a session token returned by a login are new values. Register each one in the line that creates it:
 
 ```python
 import hashlib

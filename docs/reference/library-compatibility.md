@@ -27,10 +27,10 @@ Register the value in the form your settings load it. Hushfang derives the other
 | API token, password, AWS secret key, session token | `SecretStr` | JSON and Python escapes, URL encodings, Base64 and hex of the bytes, Basic headers, libpq conninfo escaping, token prefixes and runs of a truncated Base64 key |
 | DSN or broker URL with a password | `SecretURL` or `SecretStr` with the URL | The password, its percent-encoded forms, the user and password pair in Basic headers, tokens in the path and query, and the pieces an unescaped `/ ? # @ :` splits off |
 | Private key: hex, `0x` hex, WIF, xprv, PEM, Base58 keypair, JSON byte array, raw bytes | `SecretKey` | Big- and little-endian integers, hex in any case and with separators, Base64 and Base58, bit and octal strings, `bytes` and list reprs, WIF, the key inside PEM, DER and OpenSSH envelopes, and pieces of at least 15 characters |
-| Seed | `SecretSeed` | All 64 bytes of a BIP-39 seed |
-| Recovery phrase | `SecretMnemonic` | Any three consecutive words, with any separator, case, accents or escapes |
+| Seed | `SecretSeed` | All 64 bytes of a BIP-39 seed. A registered phrase covers its own seed |
+| Recovery phrase | `SecretMnemonic` | Any three consecutive words, with any separator, case, accents or escapes. The BIP-39 seed without a passphrase, the BIP32 and SLIP-10 master private keys and the master xprv |
 
-Register derived secrets as well. Hushfang never derives keys. A BIP-39 seed, a child key, a JWT minted with your signing secret and an X25519 key converted from an Ed25519 seed are new values. Register each one when your code creates it.
+Register other derived secrets as well. A phrase covers its seed and master keys, but a seed with a passphrase, a child key, a JWT minted with your signing secret and an X25519 key converted from an Ed25519 seed are new values. Register each one when your code creates it.
 
 ## Compatibility matrix
 
@@ -93,7 +93,7 @@ The AWS access key ID and the minio access key are identifiers and stay visible 
 | ecdsa 0.19 | `secret_multiplier`, SEC1 PEM and DER | Not checked in CI. CVE-2024-23342 has no fixed release, so ecdsa is left out of the pinned set; coincurve and cryptography cover the same integer and SEC1 forms. The test runs if you install ecdsa yourself |
 | cryptography 51 | `private_numbers().private_value`, SEC1, PKCS#8 and OpenSSH PEM, Ed25519 raw bytes | Masked (new: SEC1, Ed25519 PKCS#8 and OpenSSH envelopes) |
 | PyNaCl 1.6 | `bytes(SigningKey)`, the 64-byte libsodium keypair, Hex and Base64 encoders, a typo'd hex seed in locals | Masked |
-| bip-utils 2.14 | The phrase in locals on checksum and word errors, WIF of a registered key | Masked. A derived seed is not masked until registered |
+| bip-utils 2.14 | The phrase in locals on checksum and word errors, WIF of a registered key | Masked, with the seed and master keys of a registered phrase. A child key is not masked until registered |
 | PyJWT 2.15, `hmac` | The signing secret in locals on unsupported algorithms, key type errors and `hmac.new` with text | Masked |
 
 [Test source · `test_crypto.py`](../../tests/compat/test_crypto.py)
@@ -119,7 +119,7 @@ For text secrets, the libpq conninfo escaping, the runs of a truncated Base64 ke
 
 ## Known gaps
 
-- **Derived secrets.** Hushfang recognizes registered values and their encodings. It does not compute a BIP-39 seed from a phrase, child keys from a seed, a JWT from its signing key or an X25519 key from an Ed25519 seed. Register each derived secret. `tests/compat/test_crypto.py` keeps an expected-failure test for the seed, so a future change in this policy is visible.
+- **Derived secrets.** A registered phrase covers its BIP-39 seed without a passphrase and its master keys. Hushfang does not compute child keys, a seed with a passphrase, a JWT from its signing key or an X25519 key from an Ed25519 seed. Register each of them. `tests/compat/test_crypto.py` keeps an expected-failure test for a child key, so a future change in this policy is visible.
 - **Short pieces of a malformed URL.** When an unescaped `/`, `?`, `#`, `@` or `:` splits a password, Hushfang masks the pieces of at least six characters that mix letters and digits. A shorter piece such as `wq8Lm` can stay visible in a host or port error. Percent-encode the password in the DSN.
 - **Truncated Base64 with short runs.** A truncated key is masked when its last visible run between `+` and `/` has at least 12 characters with letters and digits. The AWS example secret cut to `wJalrXUtnFEMI/K7MDENG/bPxRfi` stays visible.
 - **Edge bytes of an envelope.** Inside a PEM or DER envelope, the Base64 characters that also encode header bytes stay visible and can carry up to one key byte at each edge.

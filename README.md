@@ -59,7 +59,7 @@ WARNING request=r-17 attempt=2 rejected ***
 
 | | |
 | --- | --- |
-| **Spellings** | The literal value, URL, JSON, HTML and `repr` escapes, Base64, hex, HTTP Basic, and per kind: DSN passwords split by a parser, key integers and PEM envelopes, recovery phrases with typos |
+| **Spellings** | The literal value, URL, JSON, HTML and `repr` escapes, Base64, hex, HTTP Basic, and per kind: DSN passwords split by a parser, key integers and PEM envelopes, recovery phrases with typos and the seed and master keys derived from them |
 | **Secret kinds** | `SecretToken`, `SecretURL`, `SecretDSN`, `SecretCredentials`, `SecretKey`, `SecretSeed`, `SecretMnemonic`, or plain `SecretStr` ([choose one](https://hushfang.dev/docs/how-to/settings/#choose-a-kind)) |
 | **Logging stacks** | [`logging` and dictConfig](https://hushfang.dev/docs/how-to/stdlib-logging/), [structlog](https://hushfang.dev/docs/how-to/structlog/), [loguru](https://hushfang.dev/docs/how-to/loguru/), JSON formatters |
 | **Exceptions** | [`revealing` and `sanitize_exception`](https://hushfang.dev/docs/how-to/error-reporters/) clean messages, notes and chained causes before an exception leaves |

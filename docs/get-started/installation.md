@@ -26,15 +26,7 @@ python -m pip install "hushfang[sentry]"
 
 Extras for trackers: `sentry`, `opentelemetry`, `elasticapm`, `logfire`, `datadog`, `rollbar`, `bugsnag`, `honeybadger`. See [Error trackers and log shippers](../how-to/destinations.md).
 
-## Unreleased features
-
-These pages describe the `main` branch. The secret kinds `SecretDSN`, `SecretToken` and `SecretCredentials`, the `hushfang.structlog` and `hushfang.loguru` modules, the error-tracker hooks (`hushfang.sentry`, `hushfang.opentelemetry` and the rest), and `RedactingFormatter.wrap` are not in a PyPI release yet. To try them, install from GitHub:
-
-```sh
-python -m pip install "hushfang @ git+https://github.com/yupasik/hushfang"
-```
-
-Until then, register those values as `SecretStr` or `SecretText`. They are still masked, with fewer kind-specific spellings.
+The secret kinds `SecretDSN`, `SecretToken` and `SecretCredentials`, the integrations and the error-tracker hooks need Hushfang 0.3.0 or later. [Changes in each release](https://github.com/yupasik/hushfang/blob/main/CHANGELOG.md)
 
 ## Check the installation
 
