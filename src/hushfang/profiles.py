@@ -38,7 +38,7 @@ from .matching import (
     add_pieces,
     random_base64,
 )
-from .signatures import signing_key
+from .signatures import MAX_SIGNING_KEYS, signing_key
 from .types import (
     SecretCredentials,
     SecretDSN,
@@ -153,8 +153,8 @@ def _case_variants(text: str) -> set[str]:
 def _signing_secret(value: str | bytes, batch: Registration) -> None:
     """A secret that may sign JWTs with HMAC: a JWT it signed is masked by its signature."""
     raw = value.encode("utf-8", "surrogatepass") if isinstance(value, str) else value
-    for secret in (raw, raw.strip()):
-        if signing_key(secret):
+    for secret in {raw, raw.strip()}:
+        if signing_key(secret) and len(batch.signing_keys) < MAX_SIGNING_KEYS:
             batch.signing_keys.append(secret)
 
 
