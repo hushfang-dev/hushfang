@@ -8,6 +8,9 @@ from unittest import mock
 
 from hushbench import latency
 
+from hushfang import SecretRegistry
+from hushfang.matching import _random_piece
+
 
 def _row(size: int) -> str:
     path = {"stdlib_p50_ns": 500, "hushfang_p50_ns": 9000, "hushfang_p95_ns": 12000}
@@ -27,6 +30,12 @@ class UrlCohortTests(unittest.TestCase):
         self.assertLessEqual(max(latency.URL_SIZES), latency.URL_LIMIT)
         pieces = {latency.url(i)[1] for i in range(latency.URL_LIMIT)}
         self.assertEqual(len(pieces), latency.URL_LIMIT)
+        # Each piece is one that Hushfang masks as a short password piece.
+        self.assertTrue(all(_random_piece(piece, 4) for piece in pieces))
+        registry = SecretRegistry(token_mode="exact")
+        value, piece = latency.url(latency.URL_LIMIT - 1)
+        registry.register(value)
+        self.assertEqual(registry.redact(f"port {piece!r}"), "port '***'")
         with self.assertRaises(ValueError):
             latency.url(latency.URL_LIMIT)
 

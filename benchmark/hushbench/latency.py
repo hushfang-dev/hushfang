@@ -21,8 +21,10 @@ from pydantic import SecretStr
 from hushfang import RedactingFormatter, SecretRegistry, SecretURL
 
 SIZES = (1, 10, 100, 1_000, 10_000, 100_000, 1_000_000)
-# Distinct five-character pieces that `url` can generate.
-URL_LIMIT = 26 * 16**3
+# Distinct five-character pieces that `url` can generate: an upper-case letter, a digit,
+# two base-36 characters and `q`, so each one mixes case and digits like a password piece.
+_BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz"
+URL_LIMIT = 26 * 10 * 36**2
 URL_SIZES = (1, 10, 100, 1_000, 10_000, 100_000)
 MESSAGE = "request=r-17 attempt=2 credential=%s"
 
@@ -37,7 +39,9 @@ def url(index: int) -> tuple[SecretURL, str]:
     """A URL whose unescaped password leaves a distinct 5-character piece after its slash."""
     if not 0 <= index < URL_LIMIT:
         raise ValueError(f"The URL cohort supports up to {URL_LIMIT:,} values")
-    piece = f"{chr(65 + index % 26)}{index // 26:03x}q"
+    rest, letter = divmod(index, 26)
+    rest, digit = divmod(rest, 10)
+    piece = f"{chr(65 + letter)}{digit}{_BASE36[rest // 36]}{_BASE36[rest % 36]}q"
     password = f"h{hashlib.blake2s(index.to_bytes(8, 'big'), digest_size=6).hexdigest()}Qa/{piece}"
     return SecretURL(f"redis://:{password}@cache:6379/0"), piece
 
