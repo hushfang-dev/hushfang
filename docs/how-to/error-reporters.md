@@ -74,10 +74,9 @@ A Pydantic `ValidationError` keeps the input in its structured errors, so `sanit
 
 ## Error reporters
 
-An error reporter such as Sentry builds its own event from the exception, including frame variables. Two options:
+An error reporter such as Sentry builds its own event from the exception, including frame variables, and sends it without a logging formatter. Hushfang ships ready hooks for Sentry, OpenTelemetry, Elastic APM, Logfire, Datadog, Rollbar, Bugsnag and Honeybadger: see [Error trackers and log shippers](destinations.md).
 
-1. **Clean the event before sending.** Most reporters have a hook that receives the event as a dictionary. Serialize it, mask it, and parse it back. A registered value inside a JSON string is matched in its escaped form, so the result is still valid JSON.
-2. **Turn off local-variable capture**, if you do not need it.
+For another reporter, clean the event in its hook before sending: serialize it, mask it, and parse it back. A registered value inside a JSON string is matched in its escaped form, so the result is still valid JSON. Or turn off local-variable capture, if you do not need it.
 
 ```python
 import json
@@ -101,13 +100,6 @@ print(json.dumps(before_send(event)["frames"]))
 
 ```output
 [{"function": "connect", "vars": {"password": "***", "host": "db"}}]
-```
-
-With the Sentry SDK the hook is passed to `init`:
-
-<!-- fragment -->
-```python
-sentry_sdk.init(dsn=..., before_send=before_send)
 ```
 
 ## Copy wrapped values for serialization

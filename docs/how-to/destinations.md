@@ -20,6 +20,7 @@ Register credentials before you initialize the SDK, and share the same `SecretRe
 
 ## Sentry
 
+<!-- fragment -->
 ```python
 import sentry_sdk
 
@@ -38,6 +39,7 @@ Sentry puts the name of the root span into the trace header of span envelopes an
 
 Wrap each processor that exports. The exporter then only receives redacted copies.
 
+<!-- fragment -->
 ```python
 from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
@@ -60,6 +62,7 @@ OpenTelemetry's `LoggingHandler` uses a formatter, if you set one, only for the 
 
 The agent loads processors by dotted path. Create the processor in one of your modules and add its path after the default processors:
 
+<!-- fragment -->
 ```python
 # myservice/observability.py
 from hushfang.elasticapm import ElasticAPMProcessor, default_processors
@@ -78,6 +81,7 @@ The processor masks every event the agent sends: errors with their message, culp
 
 These ship log records, so they go through a formatter. Wrap the formatter they provide:
 
+<!-- fragment -->
 ```python
 import ecs_logging
 import logstash
@@ -92,6 +96,7 @@ A value inside a JSON string is matched in its escaped form, so each line stays 
 
 ## Logfire
 
+<!-- fragment -->
 ```python
 import logfire
 
@@ -104,6 +109,7 @@ Logfire calls the `transform_string` hook for span names, messages, attribute va
 
 ## Datadog
 
+<!-- fragment -->
 ```python
 from ddtrace.trace import tracer
 
@@ -116,6 +122,7 @@ The filter masks span names, resources (`GET /reset/<token>`, SQL text) and stri
 
 ## Rollbar
 
+<!-- fragment -->
 ```python
 import rollbar
 
@@ -129,6 +136,7 @@ pyrollbar collects frame local variables by default. The handler masks the item 
 
 ## Bugsnag
 
+<!-- fragment -->
 ```python
 import bugsnag
 
@@ -141,6 +149,7 @@ Bugsnag encodes an event, with its message, stack trace, breadcrumbs, metadata a
 
 ## Honeybadger
 
+<!-- fragment -->
 ```python
 from honeybadger import honeybadger
 
@@ -155,6 +164,6 @@ honeybadger.configure(**HoneybadgerRedactor(registry).options(api_key=HONEYBADGE
 
 - **Values cut by a length limit.** Several SDKs shorten long strings: Elastic APM cuts frame variables at 200 characters (`local_var_max_length`), pyrollbar at about 100 (`locals.sizes`). A cut token of at least ten characters is still recognized from its first or last part. A cut password leaves its first characters visible. Raise the limit when frame variables can hold long connection strings.
 - **Payloads without a hook.** Sentry attachments and profiles, ddtrace Exception Replay snapshots and the span name in Sentry's trace header are sent without passing through these hooks.
-- **What was never registered.** As with logging, a credential the registry does not know, or a spelling its rules do not derive, is sent as it is. [Coverage and limits](../README.md#coverage)
+- **What was never registered.** As with logging, a credential the registry does not know, or a spelling its rules do not derive, is sent as it is. [Limits](../concepts/limits.md)
 
-Each destination has a test in [`tests/compat/test_destinations.py`](../tests/compat/test_destinations.py) that runs the real SDK twice: once to show that the credential reaches its transport, once to show that it is masked and that the request ID is still there. Run them with `task test:libraries`.
+Each destination has a test in [`tests/compat/test_destinations.py`](../../tests/compat/test_destinations.py) that runs the real SDK twice: once to show that the credential reaches its transport, once to show that it is masked and that the request ID is still there. Run them with `task test:libraries`.

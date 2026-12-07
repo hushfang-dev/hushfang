@@ -1,6 +1,6 @@
-# structlog and loguru
+# Integrations
 
-Both modules import nothing from their logging library at import time. The core package still depends only on Pydantic.
+The structlog and loguru modules import nothing from their logging library at import time. The core package still depends only on Pydantic.
 
 ## hushfang.structlog
 
@@ -42,3 +42,7 @@ RedactingSink(registry, sink)
 A loguru sink that masks each formatted message and passes it to `sink`: a text stream with `write`, or a callable that takes a string. If masking fails, it writes `[log record omitted: redaction failed]`. If writing or flushing the destination raises, it prints `Hushfang: log sink delivery failed` to stderr instead of letting loguru print the unmasked record. `flush()` flushes the destination when it has a `flush` method.
 
 [structlog guide](../how-to/structlog.md) · [loguru guide](../how-to/loguru.md)
+
+## Error trackers and log shippers
+
+The hooks for Sentry (`hushfang.sentry`), OpenTelemetry (`hushfang.opentelemetry`), Elastic APM (`hushfang.elasticapm`), Logfire (`hushfang.logfire`), Datadog (`hushfang.datadog`), Rollbar (`hushfang.rollbar`), Bugsnag (`hushfang.bugsnag`) and Honeybadger (`hushfang.honeybadger`) are described with their setup in [Error trackers and log shippers](../how-to/destinations.md).

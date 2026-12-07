@@ -63,6 +63,7 @@ WARNING request=r-17 attempt=2 rejected ***
 | **Secret kinds** | `SecretToken`, `SecretURL`, `SecretDSN`, `SecretCredentials`, `SecretKey`, `SecretSeed`, `SecretMnemonic`, or plain `SecretStr` ([choose one](https://hushfang.dev/docs/how-to/settings/#choose-a-kind)) |
 | **Logging stacks** | [`logging` and dictConfig](https://hushfang.dev/docs/how-to/stdlib-logging/), [structlog](https://hushfang.dev/docs/how-to/structlog/), [loguru](https://hushfang.dev/docs/how-to/loguru/), JSON formatters |
 | **Exceptions** | [`revealing` and `sanitize_exception`](https://hushfang.dev/docs/how-to/error-reporters/) clean messages, notes and chained causes before an exception leaves |
+| **Error trackers** | [Sentry, OpenTelemetry, Elastic APM, Logfire, Datadog, Rollbar, Bugsnag, Honeybadger](https://hushfang.dev/docs/how-to/destinations/) get the masked payload, ECS and Logstash formatters too |
 | **Tested libraries** | [HTTP](https://hushfang.dev/docs/how-to/http-clients/): requests, httpx, aiohttp, urllib3 · [Databases](https://hushfang.dev/docs/how-to/databases/): psycopg, asyncpg, SQLAlchemy, PyMySQL, redis-py, PyMongo · [Cloud](https://hushfang.dev/docs/how-to/cloud-sdks/): boto3, MinIO, Azure Storage, google-auth · [Brokers](https://hushfang.dev/docs/how-to/message-brokers/): kafka-python, confluent-kafka, pika · [Keys](https://hushfang.dev/docs/how-to/signing-keys/): cryptography, PyNaCl, coincurve, eth-account, web3, bip-utils, PyJWT |
 
 Hushfang masks registered values in text that reaches its formatter. It does not guess unknown secrets or derive new ones. [Limits](https://hushfang.dev/docs/concepts/limits/)
@@ -72,7 +73,7 @@ Hushfang masks registered values in text that reaches its formatter. It does not
 | | |
 | --- | --- |
 | **Get started** | [Installation](https://hushfang.dev/docs/get-started/installation/) · [Quickstart](https://hushfang.dev/docs/get-started/quickstart/) · [Tutorial: protect a service](https://hushfang.dev/docs/get-started/tutorial/) |
-| **How-to guides** | [Logging setup](https://hushfang.dev/docs/how-to/stdlib-logging/) · [Client libraries](https://hushfang.dev/docs/how-to/http-clients/) · [Load and register secrets](https://hushfang.dev/docs/how-to/settings/) · [Test log output](https://hushfang.dev/docs/how-to/test-log-output/) |
+| **How-to guides** | [Logging setup](https://hushfang.dev/docs/how-to/stdlib-logging/) · [Client libraries](https://hushfang.dev/docs/how-to/http-clients/) · [Load and register secrets](https://hushfang.dev/docs/how-to/settings/) · [Error trackers](https://hushfang.dev/docs/how-to/destinations/) · [Test log output](https://hushfang.dev/docs/how-to/test-log-output/) |
 | **Concepts** | [Mask at the source](https://hushfang.dev/docs/concepts/mask-at-the-source/) · [How matching works](https://hushfang.dev/docs/concepts/how-matching-works/) · [Comparison](https://hushfang.dev/docs/concepts/comparison/) |
 | **Reference** | [API](https://hushfang.dev/docs/reference/registry/) · [Library compatibility](https://hushfang.dev/docs/reference/library-compatibility/) · [Latency](https://hushfang.dev/docs/reference/latency/) |
 

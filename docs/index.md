@@ -38,6 +38,7 @@ When your settings loader reads `api_key`, it knows three things that no log fil
 | Protect a real service step by step | [Tutorial](get-started/tutorial.md) |
 | Configure `logging`, structlog or loguru | [Standard logging](how-to/stdlib-logging.md) · [structlog](how-to/structlog.md) · [loguru](how-to/loguru.md) |
 | Protect a client library you already use | [HTTP clients](how-to/http-clients.md) · [Databases](how-to/databases.md) · [Cloud SDKs](how-to/cloud-sdks.md) · [Message brokers](how-to/message-brokers.md) · [Signing keys and wallets](how-to/signing-keys.md) |
+| Keep secrets out of Sentry, OpenTelemetry and other trackers | [Error trackers and log shippers](how-to/destinations.md) |
 | Pick the right type for a secret | [Choose a secret kind](how-to/settings.md#choose-a-kind) |
 | Look up a class or parameter | [API reference](reference/registry.md) |
 | Know what Hushfang does not cover | [Limits](concepts/limits.md) |

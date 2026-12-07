@@ -61,7 +61,7 @@ NAV = (
             ("docs/how-to/settings.md", "docs/how-to/settings/", "Load and register secrets"),
             ("docs/how-to/error-reporters.md", "docs/how-to/error-reporters/", "Clean exceptions"),
             (
-                "docs/destinations.md",
+                "docs/how-to/destinations.md",
                 "docs/how-to/destinations/",
                 "Error trackers and log shippers",
             ),
@@ -122,7 +122,7 @@ NAV = (
             (
                 "docs/reference/integrations.md",
                 "docs/reference/integrations/",
-                "structlog and loguru",
+                "Integrations",
             ),
             "Project",
             (

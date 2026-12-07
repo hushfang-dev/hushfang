@@ -19,7 +19,7 @@ Hushfang sees only text that reaches a configured formatter, processor or sink.
 - **librdkafka** (confluent-kafka) writes to stderr unless you pass a Python logger in the `logger` setting.
 - **`print()` and `http.client` debug output** (`HTTPConnection.debuglevel = 1`), which prints headers directly.
 - **Warnings** go to stderr unless `logging.captureWarnings(True)` routes them into logging.
-- **Error reporters, tracers and metrics exporters** build their own events from exceptions, spans and attributes. [Clean those events](../how-to/error-reporters.md#error-reporters) in the reporter's hook, or turn off local-variable capture.
+- **Error reporters, tracers and metrics exporters** build their own events from exceptions, spans and attributes. Add the [hook for your destination](../how-to/destinations.md), or [clean the event](../how-to/error-reporters.md#error-reporters) in the reporter's own hook.
 - **Validation failures before registration.** A Pydantic `ValidationError` can contain the input. Use [`validate_model`](../how-to/settings.md#validate-and-register-in-one-step), which raises an error without input.
 
 ## Downstream layers

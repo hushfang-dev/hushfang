@@ -16,16 +16,19 @@ uv add hushfang
 
 ## Optional integrations
 
-The structlog and loguru integrations ship in the same package and import nothing until you use them. The extras only pin a tested version of each library:
+The structlog and loguru integrations and the error-tracker hooks ship in the same package and import nothing until you use them. The extras only pin a tested version of each library:
 
 ```sh
 python -m pip install "hushfang[structlog]"
 python -m pip install "hushfang[loguru]"
+python -m pip install "hushfang[sentry]"
 ```
+
+Extras for trackers: `sentry`, `opentelemetry`, `elasticapm`, `logfire`, `datadog`, `rollbar`, `bugsnag`, `honeybadger`. See [Error trackers and log shippers](../how-to/destinations.md).
 
 ## Unreleased features
 
-These pages describe the `main` branch. The secret kinds `SecretDSN`, `SecretToken` and `SecretCredentials`, the `hushfang.structlog` and `hushfang.loguru` modules, and `RedactingFormatter.wrap` are not in a PyPI release yet. To try them, install from GitHub:
+These pages describe the `main` branch. The secret kinds `SecretDSN`, `SecretToken` and `SecretCredentials`, the `hushfang.structlog` and `hushfang.loguru` modules, the error-tracker hooks (`hushfang.sentry`, `hushfang.opentelemetry` and the rest), and `RedactingFormatter.wrap` are not in a PyPI release yet. To try them, install from GitHub:
 
 ```sh
 python -m pip install "hushfang @ git+https://github.com/yupasik/hushfang"

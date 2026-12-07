@@ -30,6 +30,8 @@ Exercise the four cases through real handlers or in-memory transports in additio
 
 ## 3. Follow the event to more destinations
 
+Sentry, OpenTelemetry, Elastic APM, Logfire, Datadog, Rollbar, Bugsnag and Honeybadger now have hooks: [Error trackers and log shippers](../how-to/destinations.md). The table below is kept for the measurements still open.
+
 | Priority | First integration | What to measure at the destination |
 | --- | --- | --- |
 | First | Stdlib `QueueHandler` and `QueueListener` with independent producer and consumer handlers | Inspect the queued record and final bytes. A local `prepare` probe flattened the message, cleared its args and retained a custom mapping. Verify exception text, extras, sibling handlers and rotation on both sides of the queue. [Python queue handler](https://docs.python.org/3/library/logging.handlers.html#logging.handlers.QueueHandler.prepare) |

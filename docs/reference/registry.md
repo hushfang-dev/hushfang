@@ -72,10 +72,12 @@ A `logging.Formatter` that formats a copy of the record, including the traceback
 
 <!-- fragment -->
 ```python
-RedactingFormatter.wrap(registry, formatter, *, mask_extra=(), mask=None)
+RedactingFormatter.wrap(registry, formatter, *, mask_extra=(), mask=None, binary=None)
 ```
 
 Return a formatter that renders each record with `formatter`, any `logging.Formatter` such as a JSON formatter or structlog's `ProcessorFormatter`, and masks its output. The wrapped formatter receives a copy of the record, so the traceback text it caches never reaches other handlers. Anything but a `logging.Formatter` raises `TypeError`.
+
+A formatter that returns `bytes`, such as python-logstash's, gets `bytes` back, and so does the fixed line that replaces a record that failed to format. `binary=None` detects python-logstash formatters; pass `binary=True` for another formatter that returns bytes. [Logstash example](../how-to/destinations.md#ecs-logging-and-logstash)
 
 ### Behavior
 

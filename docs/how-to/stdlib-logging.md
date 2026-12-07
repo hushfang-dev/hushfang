@@ -264,7 +264,7 @@ log.warning(
 {"levelname": "WARNING", "message": "retry token=***", "request_id": "r-17", "password": "***"}
 ```
 
-The wrapped formatter renders a copy of each record, so its cached traceback text never reaches other handlers.
+The wrapped formatter renders a copy of each record, so its cached traceback text never reaches other handlers. A formatter that returns `bytes`, such as python-logstash's, gets `bytes` back: see [ECS logging and Logstash](destinations.md#ecs-logging-and-logstash).
 
 ## Change the mask
 
