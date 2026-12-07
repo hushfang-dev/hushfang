@@ -38,55 +38,65 @@ Register derived secrets as well. Hushfang never derives keys. A BIP-39 seed, a 
 
 ### HTTP clients
 
-| Library | What exposes the credential | Result | Test |
-| --- | --- | --- | --- |
-| requests 2.34 | URL query in `ConnectionError` and `HTTPError`, echoed `Authorization` in a response body, Basic header in locals | Masked; status line and request ID kept | `tests/compat/test_http.py` |
-| httpx 0.29 | `HTTP Request:` log line with the query, `HTTPStatusError`, userinfo in locals. httpx masks the password in `URL` and `Headers` reprs itself | Masked | `test_http.py` |
-| aiohttp 3.14 | `BasicAuth` named-tuple repr with the raw password, query in `ClientResponseError` | Masked | `test_http.py` |
-| urllib3 2.8 | `Retrying ... after connection broken by ...: /path?api_key=...` at WARNING, `MaxRetryError` | Masked; retry counters kept | `test_http.py` |
+| Library | What exposes the credential | Result |
+| --- | --- | --- |
+| requests 2.34 | URL query in `ConnectionError` and `HTTPError`, echoed `Authorization` in a response body, Basic header in locals | Masked; status line and request ID kept |
+| httpx 0.29 | `HTTP Request:` log line with the query, `HTTPStatusError`, userinfo in locals. httpx masks the password in `URL` and `Headers` reprs itself | Masked |
+| aiohttp 3.14 | `BasicAuth` named-tuple repr with the raw password, query in `ClientResponseError` | Masked |
+| urllib3 2.8 | `Retrying ... after connection broken by ...: /path?api_key=...` at WARNING, `MaxRetryError` | Masked; retry counters kept |
+
+[Test source · `test_http.py`](../../tests/compat/test_http.py)
 
 ### Databases
 
-| Library | What exposes the credential | Result | Test |
-| --- | --- | --- | --- |
-| psycopg 3.3 | DSN in locals after a refused connection or a conninfo parse error, `make_conninfo` output with libpq escaping (`it\'s\\...`) | Masked, including the escaped form (new in this release) | `test_databases.py` |
-| asyncpg 0.32 | DSN and parsed password in locals, invalid port error | Masked | `test_databases.py` |
-| SQLAlchemy 2.1 | Engine log `[generated in ...] ('app', '...')`, `[parameters: (...)]` in `OperationalError`, unparsable URL in locals, `render_as_string(hide_password=False)` | Masked. SQLAlchemy hides the password in `URL` and `Engine` reprs itself | `test_databases.py` |
-| PyMySQL 1.2 | Password in locals after a refused connection | Masked | `test_databases.py` |
-| redis-py 8.2 | `connection_kwargs` repr, AUTH failure locals, and an unescaped `/` that turns part of the password into a port error | Masked, including the split piece (new) | `test_databases.py` |
-| PyMongo 4.20 | An unescaped `#` or `@` that turns part of the password into the host in `InvalidURI` and server errors | Masked (new). Selection timeouts are safe by themselves | `test_databases.py` |
+| Library | What exposes the credential | Result |
+| --- | --- | --- |
+| psycopg 3.3 | DSN in locals after a refused connection or a conninfo parse error, `make_conninfo` output with libpq escaping (`it\'s\\...`) | Masked, including the escaped form (new in this release) |
+| asyncpg 0.32 | DSN and parsed password in locals, invalid port error | Masked |
+| SQLAlchemy 2.1 | Engine log `[generated in ...] ('app', '...')`, `[parameters: (...)]` in `OperationalError`, unparsable URL in locals, `render_as_string(hide_password=False)` | Masked. SQLAlchemy hides the password in `URL` and `Engine` reprs itself |
+| PyMySQL 1.2 | Password in locals after a refused connection | Masked |
+| redis-py 8.2 | `connection_kwargs` repr, AUTH failure locals, and an unescaped `/` that turns part of the password into a port error | Masked, including the split piece (new) |
+| PyMongo 4.20 | An unescaped `#` or `@` that turns part of the password into the host in `InvalidURI` and server errors | Masked (new). Selection timeouts are safe by themselves |
+
+[Test source · `test_databases.py`](../../tests/compat/test_databases.py)
 
 ### Object storage and cloud SDKs
 
-| Library | What exposes the credential | Result | Test |
-| --- | --- | --- | --- |
-| boto3 / botocore 1.44 | DEBUG canonical request with `x-amz-security-token`, secret key in locals | Masked; endpoint error kept | `test_cloud.py` |
-| minio 7.2 | `Credentials(secret_key=...)` repr, secret key in locals. Its own HTTP trace hides the `Authorization` credential | Masked | `test_cloud.py` |
-| azure-storage-blob 12.31 | A truncated account key in a signing error's locals. azure-core redacts headers in its own HTTP log | Masked (new: runs of a cut Base64 key) | `test_cloud.py` |
-| google-auth 2.63 | Service-account JSON in locals when the key is damaged: every undamaged PEM line of the RSA key | Masked from the private exponent on (new: lines of large PEM keys). Lines holding only the header, modulus and public exponent stay visible | `test_cloud.py` |
+| Library | What exposes the credential | Result |
+| --- | --- | --- |
+| boto3 / botocore 1.44 | DEBUG canonical request with `x-amz-security-token`, secret key in locals | Masked; endpoint error kept |
+| minio 7.2 | `Credentials(secret_key=...)` repr, secret key in locals. Its own HTTP trace hides the `Authorization` credential | Masked |
+| azure-storage-blob 12.31 | A truncated account key in a signing error's locals. azure-core redacts headers in its own HTTP log | Masked (new: runs of a cut Base64 key) |
+| google-auth 2.63 | Service-account JSON in locals when the key is damaged: every undamaged PEM line of the RSA key | Masked from the private exponent on (new: lines of large PEM keys). Lines holding only the header, modulus and public exponent stay visible |
+
+[Test source · `test_cloud.py`](../../tests/compat/test_cloud.py)
 
 The AWS access key ID and the minio access key are identifiers and stay visible unless you register them.
 
 ### Message brokers
 
-| Library | What exposes the credential | Result | Test |
-| --- | --- | --- | --- |
-| kafka-python 3.0 | SASL configuration in locals when bootstrap fails | Masked | `test_messaging.py` |
-| confluent-kafka 2.16 | Configuration dictionary in the caller's locals. librdkafka redacts `sasl.password` in its own debug output | Masked | `test_messaging.py` |
-| pika 1.5 | `URLParameters` URL in locals. `PlainCredentials` has no value in its repr | Masked | `test_messaging.py` |
+| Library | What exposes the credential | Result |
+| --- | --- | --- |
+| kafka-python 3.0 | SASL configuration in locals when bootstrap fails | Masked |
+| confluent-kafka 2.16 | Configuration dictionary in the caller's locals. librdkafka redacts `sasl.password` in its own debug output | Masked |
+| pika 1.5 | `URLParameters` URL in locals. `PlainCredentials` has no value in its repr | Masked |
+
+[Test source · `test_messaging.py`](../../tests/compat/test_messaging.py)
 
 ### Signing and key libraries
 
-| Library | What exposes the key | Result | Test |
-| --- | --- | --- | --- |
-| eth-account 0.14 / eth-keys 0.8 | `PrivateKey` repr and `str` are the hex key, `HexBytes` key, the whole mnemonic in `Provided words: '...'`, key in locals on a signing error | Masked | `test_crypto.py` |
-| web3 8.0 | Provider URL with the project key in DEBUG request lines and connection errors | Masked; method name kept | `test_crypto.py` |
-| coincurve 21 | `to_int()`, `to_hex()`, `to_der()`, `to_pem()` | Masked | `test_crypto.py` |
-| ecdsa 0.19 | `secret_multiplier`, SEC1 PEM and DER | Masked (new: Base64 shifted by the DER header). Not in the pinned set because of CVE-2024-23342; install it to run the test | `test_crypto.py` |
-| cryptography 51 | `private_numbers().private_value`, SEC1, PKCS#8 and OpenSSH PEM, Ed25519 raw bytes | Masked (new: SEC1, Ed25519 PKCS#8 and OpenSSH envelopes) | `test_crypto.py` |
-| PyNaCl 1.6 | `bytes(SigningKey)`, the 64-byte libsodium keypair, Hex and Base64 encoders, a typo'd hex seed in locals | Masked | `test_crypto.py` |
-| bip-utils 2.14 | The phrase in locals on checksum and word errors, WIF of a registered key | Masked. A derived seed is not masked until registered | `test_crypto.py` |
-| PyJWT 2.15, `hmac` | The signing secret in locals on unsupported algorithms, key type errors and `hmac.new` with text | Masked | `test_crypto.py` |
+| Library | What exposes the key | Result |
+| --- | --- | --- |
+| eth-account 0.14 / eth-keys 0.8 | `PrivateKey` repr and `str` are the hex key, `HexBytes` key, the whole mnemonic in `Provided words: '...'`, key in locals on a signing error | Masked |
+| web3 8.0 | Provider URL with the project key in DEBUG request lines and connection errors | Masked; method name kept |
+| coincurve 21 | `to_int()`, `to_hex()`, `to_der()`, `to_pem()` | Masked |
+| ecdsa 0.19 | `secret_multiplier`, SEC1 PEM and DER | Not checked in CI. CVE-2024-23342 has no fixed release, so ecdsa is left out of the pinned set; coincurve and cryptography cover the same integer and SEC1 forms. The test runs if you install ecdsa yourself |
+| cryptography 51 | `private_numbers().private_value`, SEC1, PKCS#8 and OpenSSH PEM, Ed25519 raw bytes | Masked (new: SEC1, Ed25519 PKCS#8 and OpenSSH envelopes) |
+| PyNaCl 1.6 | `bytes(SigningKey)`, the 64-byte libsodium keypair, Hex and Base64 encoders, a typo'd hex seed in locals | Masked |
+| bip-utils 2.14 | The phrase in locals on checksum and word errors, WIF of a registered key | Masked. A derived seed is not masked until registered |
+| PyJWT 2.15, `hmac` | The signing secret in locals on unsupported algorithms, key type errors and `hmac.new` with text | Masked |
+
+[Test source · `test_crypto.py`](../../tests/compat/test_crypto.py)
 
 ## Transformations
 
