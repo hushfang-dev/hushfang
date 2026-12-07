@@ -6,6 +6,7 @@ as a database host or the public half of a key pair. Matching in log records sta
 """
 
 import base64
+import binascii
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -28,6 +29,7 @@ from .matching import (
     _delimited_pieces,
     _encoded,
     _looks_like_token,
+    random_base64,
 )
 from .types import (
     SecretCredentials,
@@ -76,7 +78,7 @@ class Profile:
     fragments: bool = True
 
     def apply(self, value: str | bytes, batch: Registration) -> None:
-        target = batch if self.fragments else replace(batch, tokens=set())
+        target = batch if self.fragments else replace(batch, tokens=set(), fragment_forms=set())
         for step in self.steps:
             step(value, target)
         batch.han |= target.han
@@ -105,6 +107,9 @@ def _literal(value: str | bytes, batch: Registration) -> None:
     stripped = value.strip()
     if stripped and stripped != value:
         _add_text(stripped, batch.forms, batch.passwords, batch.tokens)
+    if random_base64(stripped) and not _der_envelope(stripped):
+        # A truncated key can end in short runs between + and /, which no token rule matches.
+        batch.fragment_forms.add(stripped.rstrip("="))
     for part in stripped.split():
         if part != stripped and _looks_like_token(part):
             _add_text(part, batch.forms, batch.passwords, batch.tokens)
@@ -270,6 +275,16 @@ def _key_envelopes(value: str | bytes, batch: Registration, *, whole: bool = Fal
             batch.key_forms.add(body[-(-start // 3) * 4 :])
     if isinstance(value, str) and raw and len(raw) != 64 and len(value) <= 512:
         batch.key_forms.add(value)
+
+
+def _der_envelope(text: str) -> bool:
+    """Base64 of a DER structure, such as a key file body. Its header and public fields are
+    shared with other keys, so its runs must not match on their own."""
+    try:
+        raw = base64.b64decode(text + "=" * (-len(text) % 4), validate=True)
+        return raw[:1] == b"\x30" and len(_der_items(raw, 0, len(raw))) == 1
+    except (ValueError, binascii.Error):
+        return False
 
 
 def _der_items(data: bytes, start: int, end: int) -> list[tuple[int, int, int, int]]:

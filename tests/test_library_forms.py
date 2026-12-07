@@ -194,6 +194,33 @@ class TextForms(unittest.TestCase):
         cut = key.rstrip("=")[:-3]
         self.assertEqual(registry.redact(f"AccountKey={cut};"), "AccountKey=***;")
 
+    def test_truncated_base64_with_short_runs(self):
+        # The AWS documentation example secret: its runs between / are 13, 7 and 18 long.
+        key = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"  # gitleaks:allow
+        registry = SecretRegistry()
+        registry.register(SecretStr(key))
+        for cut in (key[:28], key[:15], key[5:30]):
+            with self.subTest(cut=cut):
+                self.assertEqual(registry.redact(f"secret={cut};"), "secret=***;")
+        # Fewer than 15 characters do not identify the key.
+        self.assertEqual(registry.redact("x=wJalrXUtnFEMI"), "x=wJalrXUtnFEMI")
+
+    def test_paths_and_key_files_are_not_base64_fragments(self):
+        # A hyphenated path is not random Base64, and a key file body shares its header and
+        # public fields with other keys: neither matches by a run inside it.
+        ed25519 = bytes.fromhex("302e020100300506032b657004220420")  # PKCS#8 header
+        for secret, text in (
+            ("release-2026/catalog-alpha-7", "ase-2026/catalog"),
+            (
+                base64.b64encode(ed25519 + RAW).decode(),
+                base64.b64encode(ed25519 + RAW[::-1]).decode(),
+            ),
+        ):
+            registry = SecretRegistry()
+            registry.register(SecretStr(secret))
+            with self.subTest(text=text):
+                self.assertEqual(registry.redact(text), text)
+
 
 class UnescapedUrlPasswords(unittest.TestCase):
     def test_slash_hash_and_at_pieces(self):

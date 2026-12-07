@@ -129,6 +129,9 @@ class Registration:
     phrases: set[Triple] = field(default_factory=set)
     han: bool = False
     edges: dict[str, tuple[int, int]] = field(default_factory=dict)
+    # Spellings in which any run of 15 or more characters identifies the secret, unless the
+    # registry matches exact values only.
+    fragment_forms: set[str] = field(default_factory=set)
 
 
 def _random_piece(text: str) -> bool:
@@ -159,6 +162,22 @@ def _delimited_pieces(password: str) -> set[str]:
     parts.update(password[:cut] for cut in cuts)
     parts.update(password[cut + 1 :] for cut in cuts)
     return {form for part in parts if _random_piece(part) for form in (part, part.lower())}
+
+
+def random_base64(text: str) -> bool:
+    """A Base64 value with `+` or `/`, such as a cloud account key or an AWS secret key.
+
+    Every run of it is random, so a cut that keeps only short runs between `+` and `/` still
+    identifies it. A hyphenated label or a path is not Base64 of this shape."""
+    trimmed = text.rstrip("=")
+    return (
+        20 <= len(trimmed) <= 128
+        and bool(re.fullmatch(r"[A-Za-z0-9+/]+", trimmed))
+        and ("+" in trimmed or "/" in trimmed)
+        and any(c.isdigit() for c in trimmed)
+        and any(c.islower() for c in trimmed)
+        and any(c.isupper() for c in trimmed)
+    )
 
 
 def _looks_like_token(text: str) -> bool:
@@ -340,6 +359,8 @@ class Matcher:
         anchors = self.anchors.copy()
         additions = key_anchors(batch.key_forms)
         if mode != "exact":
+            for anchor, positions in key_anchors(batch.fragment_forms).items():
+                additions.setdefault(anchor, []).extend(positions)
             for anchor, positions in key_anchors(tokens).items():
                 if (
                     sum(
