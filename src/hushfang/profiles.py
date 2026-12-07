@@ -26,9 +26,9 @@ from .matching import (
     Registration,
     _add_bytes,
     _add_text,
-    _delimited_pieces,
     _encoded,
     _looks_like_token,
+    add_pieces,
     random_base64,
 )
 from .types import (
@@ -103,6 +103,10 @@ def _literal(value: str | bytes, batch: Registration) -> None:
     if isinstance(value, bytes):
         _add_bytes(value, batch.forms, batch.passwords, batch.tokens)
         return
+    if _URL_SCHEME.match(value.strip()) or _JDBC.match(value.strip()):
+        # A URL is matched whole. Its host and path are public, so a fragment of it must not
+        # match; the URL step learns its userinfo and credential parameters as tokens.
+        batch = replace(batch, tokens=set())
     _add_text(value, batch.forms, batch.passwords, batch.tokens)
     stripped = value.strip()
     if stripped and stripped != value:
@@ -136,7 +140,7 @@ def _password_pieces(value: str | bytes, batch: Registration) -> None:
         return
     stripped = value.strip()
     if not any(char.isspace() for char in stripped):
-        batch.forms.update(_delimited_pieces(stripped))
+        add_pieces(stripped, batch)
 
 
 def _url_parts(value: str | bytes, batch: Registration) -> None:
@@ -175,7 +179,7 @@ def _url_parts(value: str | bytes, batch: Registration) -> None:
     # Register userinfo before the host check: a malformed URL can still carry a password.
     for candidate in candidates:
         _add_userinfo(candidate, batch)
-        forms.update(_delimited_pieces(candidate.partition(":")[2]))
+        add_pieces(candidate.partition(":")[2], batch)
     if not url.hostname:
         return
     for segment in url.path.split("/"):

@@ -117,8 +117,8 @@
     {
       "id": "libraries-sqlalchemy-host-piece",
       "name": "Unescaped hash in a DSN",
-      "purpose": "SQLAlchemy hides the password it parsed, but the rest of it becomes the host. The delimited token policy also masks the public host that follows.",
-      "scope": "default-policy",
+      "purpose": "SQLAlchemy hides the password it parsed, but the rest of it becomes the host. Both token policies mask that piece and keep the public host that follows.",
+      "scope": "supported",
       "secrets": [
         "postgresql://app:Qx7@kL9#mPz2vW8@db/orders"
       ],

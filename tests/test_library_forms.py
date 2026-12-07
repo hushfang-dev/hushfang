@@ -237,6 +237,28 @@ class UnescapedUrlPasswords(unittest.TestCase):
                     self.assertNotIn(piece, registry.redact(message))
                     self.assertNotIn(piece.lower(), registry.redact(f"host={piece.lower()}"))
 
+    def test_short_pieces_match_as_whole_words(self):
+        registry = SecretRegistry()
+        registry.register(SecretURL("redis://:Zr9!xK2/wq8Lm@cache:6379/0"))
+        for message, expected in (
+            ("Port could not be cast to integer value as 'wq8Lm'", "value as '***'"),
+            ("host=wq8lm port=6379", "host=*** port=6379"),
+            ("job=awq8Lmb", "job=awq8Lmb"),
+        ):
+            with self.subTest(message=message):
+                self.assertTrue(registry.redact(message).endswith(expected))
+
+    def test_delimited_policy_keeps_the_host_after_a_piece(self):
+        # A URL is not learned as one token, so no fragment of it reaches the public host.
+        for secret in (SecretStr, SecretURL):
+            registry = SecretRegistry(token_mode="delimited")
+            registry.register(secret("postgresql://app:Qx7@kL9#mPz2vW8@db/orders"))
+            with self.subTest(kind=secret.__name__):
+                self.assertEqual(
+                    registry.redact("Engine(postgresql://app:***@kL9#mPz2vW8@db/orders)"),
+                    "Engine(postgresql://app:***@***@db/orders)",
+                )
+
     def test_plain_password_used_in_a_url(self):
         registry = SecretRegistry()
         registry.register(SecretStr("Zr9!xK2/wq8Lm-Pf3"))

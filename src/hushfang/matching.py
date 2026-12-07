@@ -37,6 +37,8 @@ _MIN_FRAGMENT = 10
 _BASE64ISH = re.compile(r"[A-Za-z0-9+/_-]+={0,2}")
 _URL_DELIMITERS = re.compile(r"[/?#@:]")
 _MIN_PIECE = 6
+# A shorter piece matches only as a whole word, such as a port or host in a parser error.
+_MIN_SHORT_PIECE = 4
 
 
 def _encoded(data: bytes) -> set[str]:
@@ -132,11 +134,12 @@ class Registration:
     # Spellings in which any run of 15 or more characters identifies the secret, unless the
     # registry matches exact values only.
     fragment_forms: set[str] = field(default_factory=set)
+    bounded_forms: set[str] = field(default_factory=set)
 
 
-def _random_piece(text: str) -> bool:
+def _random_piece(text: str, minimum: int = _MIN_PIECE) -> bool:
     return (
-        len(text) >= _MIN_PIECE
+        len(text) >= minimum
         and any(c.isdigit() for c in text)
         and any(c.isalpha() for c in text)
         and (
@@ -147,7 +150,7 @@ def _random_piece(text: str) -> bool:
     )
 
 
-def _delimited_pieces(password: str) -> set[str]:
+def _delimited_pieces(password: str, minimum: int = _MIN_PIECE) -> set[str]:
     """Pieces that a URL parser reports as a host, port or path when a password is not escaped.
 
     redis-py puts the text after an unescaped slash into a port error, and SQLAlchemy and
@@ -161,7 +164,14 @@ def _delimited_pieces(password: str) -> set[str]:
     parts = {password[left + 1 : right] for left, right in zip(bounds, bounds[1:], strict=False)}
     parts.update(password[:cut] for cut in cuts)
     parts.update(password[cut + 1 :] for cut in cuts)
-    return {form for part in parts if _random_piece(part) for form in (part, part.lower())}
+    return {form for part in parts if _random_piece(part, minimum) for form in (part, part.lower())}
+
+
+def add_pieces(password: str, batch: "Registration") -> None:
+    """Pieces of six or more characters match anywhere; shorter ones only as whole words."""
+    pieces = _delimited_pieces(password)
+    batch.forms.update(pieces)
+    batch.bounded_forms.update(_delimited_pieces(password, _MIN_SHORT_PIECE) - pieces)
 
 
 def random_base64(text: str) -> bool:
@@ -347,6 +357,7 @@ class Matcher:
     phrases: frozenset[Triple] = frozenset()
     han: bool = False
     edges: dict[str, tuple[int, int]] = field(default_factory=dict)
+    bounded_forms: frozenset[str] = frozenset()
 
     form_lengths: tuple[int, ...] = ()
 
@@ -387,6 +398,7 @@ class Matcher:
             self.phrases.union(batch.phrases),
             self.han or batch.han,
             {**self.edges, **batch.edges},
+            self.bounded_forms.union(batch.bounded_forms),
             tuple(sorted(set(self.form_lengths).union(map(len, batch.forms)))),
         )
 
@@ -421,6 +433,12 @@ class Matcher:
             yield start, end
         # Two overlapping short credentials can cover an entire identifier together.
         yield from _short_word_spans(text, short, join=mode == "auto")
+        for form in self.bounded_forms:
+            pos = text.find(form)
+            while pos != -1:
+                if _bounded(text, pos, pos + len(form)):
+                    yield pos, pos + len(form)
+                pos = text.find(form, pos + 1)
         if self.prefixes:
             for token in _TOKEN.finditer(text):
                 value = token[0]
