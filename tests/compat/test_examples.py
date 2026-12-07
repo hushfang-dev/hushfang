@@ -97,7 +97,9 @@ PUBLIC = {
         "urllib3_demo",
     )
 }
+PUBLIC["pyjwt_demo"] = ("request_id=r-42",)
 PHRASE = "legal winner thank year wave sausage worth useful legal winner thank yellow"
+JWT_SECRET = "jwt-signing-S3cret-2026-Qx7Lm9-Kp4w"  # gitleaks:allow
 
 
 def secret_parts(kind: str, value: str) -> set[str]:
@@ -118,11 +120,27 @@ def secret_parts(kind: str, value: str) -> set[str]:
 def derived_secrets(name: str) -> set[str]:
     """Secrets an example derives, computed with the library rather than with Hushfang."""
     if name == "bip_utils_demo":
-        from bip_utils import Bip32Slip10Secp256k1, Bip39SeedGenerator
+        from bip_utils import (
+            Bip32Slip10Secp256k1,
+            Bip39SeedGenerator,
+            Bip44,
+            Bip44Changes,
+            Bip44Coins,
+        )
 
         seed = Bip39SeedGenerator(PHRASE).Generate()
         master = Bip32Slip10Secp256k1.FromSeed(seed).PrivateKey()
-        return {seed.hex(), master.Raw().ToHex(), master.ToExtended()}
+        account = Bip44.FromSeed(seed, Bip44Coins.ETHEREUM).Purpose().Coin().Account(0)
+        children = {
+            account.Change(Bip44Changes.CHAIN_EXT).AddressIndex(index).PrivateKey().Raw().ToHex()
+            for index in (0, 42)
+        }
+        return {seed.hex(), master.Raw().ToHex(), master.ToExtended(), *children}
+    if name == "pyjwt_demo":
+        import jwt
+
+        token = jwt.encode({"sub": "user-42"}, JWT_SECRET, algorithm="HS256")
+        return {token.partition(".")[2]}
     return set()
 
 

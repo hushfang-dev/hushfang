@@ -186,7 +186,13 @@ env ***, file ***
 
 ## Register derived secrets
 
-Hushfang recognizes registered values and their encodings. Apart from the seed and master keys of a recovery phrase, it does not compute new secrets from them. A JWT signed with your key, a child key and a session token returned by a login are new values. Register each one in the line that creates it:
+Hushfang recognizes registered values and their encodings, and some values derived from them:
+
+- A recovery phrase or a seed covers its entropy, seed, master keys and the child keys on common wallet paths. Pass `passphrase=` and `paths=` for the rest. [Wallet derivations](../reference/kinds.md#wallet-derivations)
+- A 32-byte key covers its X25519 conversion and its Ed25519 key pair.
+- A JWT is masked when a registered secret signed it with HMAC, or a registered RSA key with RS256, RS384 or RS512. The first 1024 registered secrets are checked.
+
+Other derived values are new: an HMAC of a message, a session token returned by a login, a key derived on a path you did not pass. Register each one in the line that creates it:
 
 ```python
 import hashlib

@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["hushfang", "bip-utils==2.14.1"]
 # ///
-"""bip-utils: a bad checksum keeps the phrase in frame variables; a child key needs its own registration."""
+"""bip-utils: a bad checksum keeps the phrase in frame variables; derived keys are covered."""
 
 import logging
 import sys
@@ -10,11 +10,13 @@ import traceback
 
 from bip_utils import Bip39SeedGenerator, Bip44, Bip44Changes, Bip44Coins, MnemonicChecksumError
 
-from hushfang import RedactingFormatter, SecretKey, SecretMnemonic, SecretRegistry
+from hushfang import RedactingFormatter, SecretMnemonic, SecretRegistry
 
-# A public BIP-39 test vector. It holds no funds.
+# A public BIP-39 test vector. It holds no funds. Common wallet paths are covered by
+# default; name any other path your code derives from.
 PHRASE = SecretMnemonic(
-    "legal winner thank year wave sausage worth useful legal winner thank yellow"
+    "legal winner thank year wave sausage worth useful legal winner thank yellow",
+    paths=["m/44'/60'/0'/0/42"],
 )
 registry = SecretRegistry()
 registry.register(PHRASE)
@@ -39,15 +41,15 @@ def main() -> None:
     except MnemonicChecksumError:
         log.exception("wallet import failed")
 
-    # The registered phrase already covers its seed and master keys. A child key depends on
-    # the derivation path: register it when your code derives it.
+    # The registered phrase covers its seed, master keys and the child keys on common paths
+    # and on the paths passed at registration. Addresses and public keys stay visible.
     seed = Bip39SeedGenerator(PHRASE.get_secret_value()).Generate()
     account = Bip44.FromSeed(seed, Bip44Coins.ETHEREUM).Purpose().Coin().Account(0)
-    child = account.Change(Bip44Changes.CHAIN_EXT).AddressIndex(0)
-    registry.register(SecretKey(child.PrivateKey().Raw().ToBytes()))
     log.debug("seed %s", seed.hex())
-    log.debug("child key %s", child.PrivateKey().Raw().ToHex())
-    log.debug("child address %s", child.PublicKey().ToAddress())
+    for index in (0, 42):
+        child = account.Change(Bip44Changes.CHAIN_EXT).AddressIndex(index)
+        log.debug("child %d key %s", index, child.PrivateKey().Raw().ToHex())
+        log.debug("child %d address %s", index, child.PublicKey().ToAddress())
 
 
 main()

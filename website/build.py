@@ -112,7 +112,7 @@ NAV = (
             (
                 "docs/reference/registry.md",
                 "docs/reference/registry/",
-                "SecretRegistry and RedactingFormatter",
+                "SecretRegistry, RedactingFormatter and RedactingStream",
             ),
             ("docs/reference/kinds.md", "docs/reference/kinds/", "Secret kinds"),
             (
