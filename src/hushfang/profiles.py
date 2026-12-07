@@ -223,9 +223,14 @@ def _phrase_runs(value: str | bytes, batch: Registration) -> None:
 
 def _mnemonic_derivations(value: str | bytes, batch: Registration) -> None:
     """Wallet code logs what it derives from a phrase: the BIP-39 seed, the master private
-    keys and the extended private key. Mask them like registered keys."""
+    keys and the extended private key. Mask them like registered keys. Wallets such as
+    bip-utils lowercase the words before they derive, so a phrase in another case also covers
+    the lowercase derivation."""
     if not isinstance(value, str):
         return
+    lowercase = value.lower()
+    if lowercase != value:
+        _mnemonic_derivations(lowercase, batch)
     seed, keys, extended = mnemonic_secrets(value)
     if seed is None:
         return
@@ -395,7 +400,8 @@ def _dsn_password_pieces(value: str | bytes, batch: Registration) -> None:
         except ValueError:
             passwords = []
         for password in passwords:
-            batch.forms.update(_case_variants(password))
+            for spelling in _case_variants(password):
+                _literal(spelling, batch)
     if isinstance(value, str) and not _URL_SCHEME.match(value) and not _JDBC.match(value):
         properties = _properties(value)
         if properties:
@@ -422,7 +428,8 @@ def _connection_properties(value: str | bytes, batch: Registration) -> None:
         if not secret or not _SECRET_PROPERTY.search(name):
             continue
         _literal(secret, batch)
-        batch.forms.update(_case_variants(secret))
+        for spelling in _case_variants(secret):
+            _literal(spelling, batch)
         # Keep the spelling inside quotes or braces, escapes included, as the string wrote it.
         quoted = len(raw) >= 2 and raw[0] in "{'\""
         batch.forms.update(f for f in (raw, raw[1:-1] if quoted else raw) if f and f != secret)
@@ -467,7 +474,8 @@ def _credential_pair(value: str | bytes, batch: Registration) -> None:
         return
     identifier, _, secret = value.partition(":")
     _literal(secret, batch)
-    batch.forms.update(_case_variants(secret))
+    for spelling in _case_variants(secret):
+        _literal(spelling, batch)
     _joined_pair(identifier, secret, batch)
 
 

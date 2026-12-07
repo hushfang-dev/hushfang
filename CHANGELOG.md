@@ -21,15 +21,15 @@ These changes can mask text that 0.2.1 left visible. Check them before upgrading
   - The BIP32 and SLIP-10 master private keys for secp256k1, P-256 and Ed25519.
   - The master xprv and tprv.
 
-  Public keys and the xpub stay visible. The derivation uses only `hashlib` and `hmac`.
+  A phrase in upper or mixed case also covers the lowercase derivation that bip-utils uses. Public keys and the xpub stay visible. The derivation uses only `hashlib` and `hmac`.
 - **License.** Hushfang and Hushbench are published under the MIT License.
 
 ### Added
 
 - **Secret kinds:**
-  - `SecretDSN` for connection strings: URLs and libpq, ODBC, ADO.NET, Azure and JDBC properties. Password and key properties are masked with their quoting and in any case. Hosts, ports, databases, users, file paths and endpoints stay visible.
+  - `SecretDSN` for connection strings: URLs and libpq, ODBC, ADO.NET, Azure and JDBC properties. Password and key properties are masked with their quoting, and passwords also in upper and lower case with their encodings. Hosts, ports, databases, users, file paths and endpoints stay visible.
   - `SecretToken` for API keys, OAuth tokens and JWTs. A token of 16 or more characters is also masked after a change of case. The JWT header shared by an issuer's tokens stays visible.
-  - `SecretCredentials` for an identifier and its secret, with `from_pair()`. The secret is masked in any case, along with the joined pair and HTTP Basic. The identifier stays visible.
+  - `SecretCredentials` for an identifier and its secret, with `from_pair()`. The secret is masked in any case, along with its encodings, the joined pair and HTTP Basic. The identifier stays visible.
 - **Logging integrations:**
   - `hushfang.structlog`: `RedactingProcessor` and `MaskFields`.
   - `hushfang.loguru`: `RedactingSink`.

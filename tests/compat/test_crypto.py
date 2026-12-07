@@ -223,19 +223,24 @@ class BipUtilsTests(LeakAssertions):
             Bip39SeedGenerator,
         )
 
-        seed = Bip39SeedGenerator(MNEMONIC).Generate()
-        bip32 = Bip32Slip10Secp256k1.FromSeed(seed)
-        derived = {
-            "seed": seed.hex(),
-            "bip32": bip32.PrivateKey().Raw().ToHex(),
-            "xprv": bip32.PrivateKey().ToExtended(),
-            "p256": Bip32Slip10Nist256p1.FromSeed(seed).PrivateKey().Raw().ToHex(),
-            "ed25519": Bip32Slip10Ed25519.FromSeed(seed).PrivateKey().Raw().ToHex(),
-            "xpub": bip32.PublicKey().ToExtended(),
-        }
-        seen = observe(registry(), nothing, expect_error=False, show=lambda: derived)
-        private = tuple(value for name, value in derived.items() if name != "xpub")
-        self.assertMasked(seen, private, keep=(derived["xpub"],), channels=("repr",))
+        # bip-utils lowercases the words, so an upper- or mixed-case phrase gives the same seed.
+        for phrase in (MNEMONIC, MNEMONIC.upper(), MNEMONIC.title()):
+            with self.subTest(phrase=phrase[:12]):
+                seed = Bip39SeedGenerator(phrase).Generate()
+                bip32 = Bip32Slip10Secp256k1.FromSeed(seed)
+                derived = {
+                    "seed": seed.hex(),
+                    "bip32": bip32.PrivateKey().Raw().ToHex(),
+                    "xprv": bip32.PrivateKey().ToExtended(),
+                    "p256": Bip32Slip10Nist256p1.FromSeed(seed).PrivateKey().Raw().ToHex(),
+                    "ed25519": Bip32Slip10Ed25519.FromSeed(seed).PrivateKey().Raw().ToHex(),
+                    "xpub": bip32.PublicKey().ToExtended(),
+                }
+                secrets = SecretRegistry()
+                secrets.register(SecretMnemonic(phrase))
+                seen = observe(secrets, nothing, expect_error=False, show=lambda d=derived: d)
+                private = tuple(value for name, value in derived.items() if name != "xpub")
+                self.assertMasked(seen, private, keep=(derived["xpub"],), channels=("repr",))
 
     @unittest.expectedFailure
     def test_child_key_is_not_known_until_registered(self):

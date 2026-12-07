@@ -189,6 +189,23 @@ class TokenTests(unittest.TestCase):
         public = "HOST=DB.INTERNAL USER=APP svc-reporter"
         self.assertEqual(secrets.redact(public), public)
 
+    def test_encoded_case_variants_of_passwords_are_masked(self):
+        secrets = SecretRegistry()
+        secrets.register(
+            SecretDSN("host=db.internal user=app password=Hunter2Moon"),
+            SecretDSN("postgresql://app:Kelp%2177Fig@db.internal/orders"),
+            SecretCredentials.from_pair("svc-reporter", "Plum88Rivet"),
+        )
+        for value in ("Hunter2Moon", "Kelp!77Fig", "Plum88Rivet"):
+            for spelling in (value.upper(), value.lower()):
+                for user in ("app", "svc-reporter", "someone-else"):
+                    basic = base64.b64encode(f"{user}:{spelling}".encode()).decode()
+                    with self.subTest(spelling=spelling, user=user):
+                        self.assertEqual(secrets.redact(f"Basic {basic}"), "Basic ***")
+                encoded = base64.b64encode(spelling.encode()).decode()
+                with self.subTest(spelling=spelling, form="base64"):
+                    self.assertEqual(secrets.redact(f"pw={encoded}"), "pw=***")
+
     def test_case_variants_are_limited_to_tokens(self):
         for secret in (SecretText("Cedar47Mint99Plum"), SecretToken("Short1Tok3n")):
             with self.subTest(secret=type(secret).__name__):
@@ -298,6 +315,15 @@ class MnemonicDerivationTests(unittest.TestCase):
                 self.assertEqual(secrets.redact(leak), leak.partition("=")[0] + "=***")
         public = f"root={self.XPUB}"
         self.assertEqual(secrets.redact(public), public)
+
+    def test_a_phrase_in_another_case_covers_the_lowercase_derivation(self):
+        for phrase in (self.PHRASE.upper(), self.PHRASE.title()):
+            secrets = registry(SecretMnemonic(phrase))
+            with self.subTest(phrase=phrase[:12]):
+                self.assertEqual(secrets.redact(f"seed={self.SEED}"), "seed=***")
+                self.assertEqual(secrets.redact(f"root={self.XPRV}"), "root=***")
+                self.assertEqual(secrets.redact(f"master={self.MASTER_KEYS[0]}"), "master=***")
+                self.assertEqual(secrets.redact(f"root={self.XPUB}"), f"root={self.XPUB}")
 
     def test_a_truncated_xprv_is_masked_after_the_shared_header(self):
         secrets = registry(SecretMnemonic(self.PHRASE))

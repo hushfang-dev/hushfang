@@ -10,7 +10,7 @@ A private key rarely appears in a log the way it was loaded. A library prints it
 | HMAC or JWT signing secret | `SecretText` | The usual text encodings |
 | A JWT you mint | `SecretToken` | The token; the shared header stays visible |
 
-**Hushfang never derives keys.** A seed computed from a phrase, a child key, a JWT signed with your secret and an X25519 key converted from Ed25519 are new values. Register each one when your code creates it. The bip-utils and PyJWT examples below show how.
+A registered `SecretMnemonic` also covers its BIP-39 seed without a passphrase and the supported master private keys, in the case you wrote and in lowercase, as bip-utils derives them. A seed with a passphrase, a child key, a JWT signed with your secret and an X25519 key converted from Ed25519 are new values: register each one when your code creates it. The bip-utils and PyJWT examples below show how.
 
 ## cryptography
 

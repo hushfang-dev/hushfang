@@ -55,7 +55,7 @@ Text must be valid Unicode; lone surrogates raise `ValueError`.
 | `SecretCredentials` | `str` as `identifier:secret` | `identifier:**********` | The secret in any case and the pair, including HTTP Basic |
 | `SecretKey` | `str` or `bytes` | `**********` | Key encodings, envelopes and integer forms |
 | `SecretSeed` | `str` or `bytes` | `**********` | Every byte of the seed |
-| `SecretMnemonic` | `str` | `**********` | Runs of three or more words. A phrase of 12 to 24 words also covers its BIP-39 seed without a passphrase, the BIP32 and SLIP-10 master private keys (secp256k1, P-256, Ed25519) and the master xprv and tprv |
+| `SecretMnemonic` | `str` | `**********` | Runs of three or more words. A phrase of 12 to 24 words also covers its BIP-39 seed without a passphrase, the BIP32 and SLIP-10 master private keys (secp256k1, P-256, Ed25519) and the master xprv and tprv, derived from the phrase as written and in lowercase |
 
 ## SecretCredentials
 
