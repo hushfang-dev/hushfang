@@ -214,6 +214,24 @@ with ThreadingHTTPServer(
             snake = page.get_by_role("link", name="Hushbench reports").bounding_box()
             assert title["x"] + title["width"] <= snake["x"]
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        split_names = """() => [...document.querySelectorAll(
+            ".article table :is(td, th) code:not(.compatibility-table code)")]
+            .filter(code => !/\\s/.test(code.textContent))
+            .filter(code => [...code.getClientRects()].filter(r => r.width).length > 1)
+            .map(code => code.textContent)"""
+        table_pages = sorted(
+            "/" + path.parent.relative_to(root).as_posix() + "/"
+            for path in root.glob("docs/**/index.html")
+            if "<table" in path.read_text(encoding="utf-8")
+        )
+        assert "/docs/reference/registry/" in table_pages
+        for width in (320, 390, 820, 1280, 1728):
+            page.set_viewport_size({"width": width, "height": 844})
+            for path in table_pages:
+                page.goto(origin + path)
+                assert not page.evaluate(split_names), (width, path)
+                fits = page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                assert fits, (width, path)
         assert not errors, errors
         browser.close()
     server.shutdown()

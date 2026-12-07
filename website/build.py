@@ -310,6 +310,16 @@ class CompatibilityTables(Treeprocessor):
                             cell.set("data-label", headers[index].text)
 
 
+class TableCode(Treeprocessor):
+    """Mark code in table cells that has no space, so it never wraps mid-name."""
+
+    def run(self, root):
+        for table in root.iter("table"):
+            for code in table.iter("code"):
+                if not any(char.isspace() for char in "".join(code.itertext())):
+                    code.set("class", "unbroken")
+
+
 def installation(version):
     methods = (
         ("pip", "Install into the active Python environment.", "python -m pip install hushfang"),
@@ -511,6 +521,7 @@ def render_md(source, page, text, revision, logs=None, version=None):
             "toc": {"toc_depth": "2-3" if compatibility else "1-6"},
         },
     )
+    converter.treeprocessors.register(TableCode(converter), "table-code", 4)
     if compatibility:
         converter.treeprocessors.register(CompatibilityTables(converter), "compatibility-tables", 5)
     body = converter.convert(text)
