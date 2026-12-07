@@ -32,10 +32,14 @@ class UrlCohortTests(unittest.TestCase):
         self.assertEqual(len(pieces), latency.URL_LIMIT)
         # Each piece is one that Hushfang masks as a short password piece.
         self.assertTrue(all(_random_piece(piece, 4) for piece in pieces))
-        registry = SecretRegistry(token_mode="exact")
-        value, piece = latency.url(latency.URL_LIMIT - 1)
-        registry.register(value)
-        self.assertEqual(registry.redact(f"port {piece!r}"), "port '***'")
+        # The last piece and the indexes where an earlier generator produced letters only.
+        for index in (70_980, 106_495, latency.URL_LIMIT - 1):
+            registry = SecretRegistry(token_mode="exact")
+            value, piece = latency.url(index)
+            registry.register(value)
+            with self.subTest(index=index, piece=piece):
+                self.assertEqual(registry.redact(f"port {piece!r}"), "port '***'")
+                self.assertEqual(registry.redact("host=cache public"), "host=cache public")
         with self.assertRaises(ValueError):
             latency.url(latency.URL_LIMIT)
 
