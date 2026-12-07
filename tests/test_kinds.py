@@ -179,9 +179,10 @@ class TokenTests(unittest.TestCase):
         secrets.register(
             SecretDSN("host=db.internal user=app password=Hunter2Moon"),
             SecretDSN("postgresql://app:Kelp%2177Fig@db.internal/orders"),
+            SecretDSN("jdbc:postgresql://db.internal/orders?user=app&password=Moss9Lark4"),
             SecretCredentials.from_pair("svc-reporter", "Plum88Rivet"),
         )
-        for value in ("Hunter2Moon", "Kelp!77Fig", "Plum88Rivet"):
+        for value in ("Hunter2Moon", "Kelp!77Fig", "Moss9Lark4", "Plum88Rivet"):
             for spelling in (value.upper(), value.lower()):
                 with self.subTest(spelling=spelling):
                     self.assertEqual(secrets.redact(f"auth {spelling}"), "auth ***")

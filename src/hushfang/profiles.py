@@ -381,13 +381,21 @@ def _dsn_literal(value: str | bytes, batch: Registration) -> None:
 def _dsn_password_pieces(value: str | bytes, batch: Registration) -> None:
     """Cut pieces of the credential properties, not of the whole string: a piece of a
     connection string can be a public endpoint such as `BlobEndpoint=http://host/account`."""
-    if isinstance(value, str) and _URL_SCHEME.match(value):
+    jdbc = _JDBC.match(value) if isinstance(value, str) else None
+    url = value[jdbc.end() :] if jdbc else value
+    if isinstance(url, str) and _URL_SCHEME.match(url):
         try:
-            password = urlsplit(value).password
+            parts = urlsplit(url)
+            # parse_qsl decodes the query; the userinfo password is still percent-encoded.
+            passwords = [unquote(parts.password or "")] + [
+                secret
+                for name, secret in parse_qsl(parts.query)
+                if _SECRET_PROPERTY.search(re.sub(r"[\s_.\-]", "", name).lower())
+            ]
         except ValueError:
-            password = None
-        if password:
-            batch.forms.update(_case_variants(unquote(password)))
+            passwords = []
+        for password in passwords:
+            batch.forms.update(_case_variants(password))
     if isinstance(value, str) and not _URL_SCHEME.match(value) and not _JDBC.match(value):
         properties = _properties(value)
         if properties:
