@@ -9,6 +9,7 @@ from .boundaries import (
     validate_model,
 )
 from .registry import RedactingFormatter, SecretRegistry
+from .streams import RedactingStream, redact_std_streams
 from .structure import reveal_structure
 from .types import (
     SecretBinary,
@@ -38,6 +39,8 @@ __all__ = [
     "SecretToken",
     "SecretCredentials",
     "RedactingFormatter",
+    "RedactingStream",
+    "redact_std_streams",
     "SecretRegistry",
     "SecretKey",
     "SecretMnemonic",
