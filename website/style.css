@@ -256,6 +256,19 @@ nav a {
 .article th {
   background: var(--faint);
 }
+/* `anywhere` lets a table squeeze a column down to one character, so code
+   and links in cells break only when a whole word cannot fit. A table too
+   wide for the page scrolls inside .table-wrap. */
+.article :is(td, th) :is(code, a) {
+  overflow-wrap: break-word;
+}
+.article :is(td, th) code.unbroken {
+  white-space: nowrap;
+}
+/* Keep the prose column readable on phones; the table scrolls instead. */
+.article table:not(.compatibility-table) td:last-child:not(:first-child) {
+  min-width: 12rem;
+}
 .article:has(.compatibility-table) { container: compatibility / inline-size; }
 .guide-contents { display: none; }
 .table-wrap:has(> .library-matrix) { margin-bottom: .55rem; }
@@ -310,6 +323,12 @@ nav a {
     min-width: 0;
     padding: 0;
     border: 0;
+  }
+  .article .compatibility-table code.unbroken {
+    display: inline-block;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .compatibility-table td::before {
     content: attr(data-label) / "";
