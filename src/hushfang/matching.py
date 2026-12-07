@@ -128,6 +128,7 @@ class Registration:
     key_forms: set[str] = field(default_factory=set)
     phrases: set[Triple] = field(default_factory=set)
     han: bool = False
+    edges: dict[str, tuple[int, int]] = field(default_factory=dict)
 
 
 def _random_piece(text: str) -> bool:
@@ -326,6 +327,7 @@ class Matcher:
     token_anchors: dict[str, list[tuple[str, int]]] = field(default_factory=dict)
     phrases: frozenset[Triple] = frozenset()
     han: bool = False
+    edges: dict[str, tuple[int, int]] = field(default_factory=dict)
 
     form_lengths: tuple[int, ...] = ()
 
@@ -363,6 +365,7 @@ class Matcher:
             token_anchors,
             self.phrases.union(batch.phrases),
             self.han or batch.han,
+            {**self.edges, **batch.edges},
             tuple(sorted(set(self.form_lengths).union(map(len, batch.forms)))),
         )
 
@@ -422,7 +425,7 @@ class Matcher:
                     ):
                         yield token.span()
         if self.anchors:
-            yield from key_spans(text, self.anchors)
+            yield from key_spans(text, self.anchors, self.edges)
         if self.phrases:
             yield from phrase_spans(text, self.phrases, self.han)
         if self.passwords:

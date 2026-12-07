@@ -153,6 +153,50 @@ def mnemonic_secrets(phrase: str) -> tuple[bytes | None, list[bytes], list[str]]
     return seed, keys, extended
 
 
+# Group orders of the curves whose scalars code negates or reduces: secp256k1 (BIP340 negates
+# a key whose point has an odd y), NIST P-256 and Ed25519 (little-endian scalars).
+_CURVE_ORDERS = (
+    _ORDER,
+    0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551,
+    2**252 + 27742317777372353535851937790883648493,
+)
+
+
+def _integer_renderings(number: int) -> set[str]:
+    """Digits grouped by format specs, the float that `float(n)` prints, and the negated scalar
+    `order - n` with its signed form `n - order`. Each keeps enough digits to identify a key."""
+    forms = {
+        f"{number:,}",
+        f"{number:_}",
+        f"{number:_x}",
+        f"{number:_X}",
+        f"{number:_b}",
+        f"{number:_o}",
+        f"{number:#_x}",
+    }
+    if number < 2**1023:
+        value = float(number)
+        # repr keeps up to 17 significant digits, enough to identify a key. The shorter `%e`
+        # and `%g` spellings would match unrelated numbers.
+        if len(re.sub(r"\D", "", repr(value).partition("e")[0])) >= 15:
+            forms.update((repr(value), repr(value).replace("e+", "E+"), f"{value:.17g}"))
+    for order in _CURVE_ORDERS:
+        if 0 < number < order:
+            negated = order - number
+            forms.update(
+                (
+                    str(negated),
+                    str(-negated),
+                    f"{negated:064x}",
+                    f"{negated:064X}",
+                    f"0x{negated:064x}",
+                    hex(negated),
+                    "-" + hex(negated),
+                )
+            )
+    return forms
+
+
 def key_encodings(raw: bytes) -> set[str]:
     if not raw:
         return set()
@@ -199,6 +243,8 @@ def key_encodings(raw: bytes) -> set[str]:
         if number.bit_length() >= 64:
             forms.update((bin(number), bin(number)[2:], format(number, f"0{8 * len(raw)}b")))
             forms.update((oct(number), oct(number)[2:]))
+            forms.update(_integer_renderings(number))
+            forms.update(_integer_renderings(int.from_bytes(raw, "little")))
     if _scalar(raw):
         for version in _WIF:
             for flag in (b"", b"\x01"):
@@ -218,24 +264,108 @@ def key_anchors(forms: set[str]) -> dict[str, list[tuple[str, int]]]:
     return anchors
 
 
-def key_spans(text: str, anchors: dict[str, list[tuple[str, int]]]) -> Iterator[tuple[int, int]]:
+# Line breaks that PEM bodies, JSON service-account files and reprs put inside a Base64 key.
+_BREAKS = ("\\r\\n", "\\n", "\r\n", "\n")
+_BASE64_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")
+
+
+def _break_at(text: str, pos: int) -> int:
+    for brk in _BREAKS:
+        if text.startswith(brk, pos):
+            return len(brk)
+    return 0
+
+
+def _break_before(text: str, pos: int) -> int:
+    for brk in _BREAKS:
+        if pos >= len(brk) and text.startswith(brk, pos - len(brk)):
+            return len(brk)
+    return 0
+
+
+def _edge(text: str, pos: int, count: int, step: int) -> int:
+    """Move over up to `count` Base64 characters from `pos`, across line breaks."""
+    while count:
+        if step < 0:
+            probe = pos - _break_before(text, pos)
+            if not probe or text[probe - 1] not in _BASE64_CHARS:
+                break
+        else:
+            probe = pos + _break_at(text, pos)
+            if probe >= len(text) or text[probe] not in _BASE64_CHARS:
+                break
+        pos = probe + step
+        count -= 1
+    return pos
+
+
+def envelope_edges(raw: bytes) -> dict[str, tuple[int, int]]:
+    """Base64 spellings of a key inside an envelope, with the characters next to each one
+    that encode key bits together with header bits.
+
+    A header of any length puts the key at one of three alignments. The characters that
+    encode only key bytes are fixed, and the neighbouring 4-character group at each edge
+    mixes key and envelope bits: two or three characters on each side carry key bits.
+    """
+    edges: dict[str, tuple[int, int]] = {}
+    if not 16 <= len(raw) <= 256:
+        return edges
+    for shift in range(3):
+        data = bytes(shift) + raw
+        inner = base64.b64encode(data).decode("ascii")[4 if shift else 0 : len(data) // 3 * 4]
+        left = (4 - shift) if shift else 0
+        rest = len(data) % 3
+        edges[inner] = (left, rest + 1 if rest else 0)
+    return edges
+
+
+def key_spans(
+    text: str,
+    anchors: dict[str, list[tuple[str, int]]],
+    edges: dict[str, tuple[int, int]] | None = None,
+) -> Iterator[tuple[int, int]]:
     # Find a maximal match once, even when a long representation contains many anchors.
+    # A match continues across a line break when the form goes on after it, as a PEM key
+    # or a service-account JSON file splits one Base64 body into lines.
     covered: dict[tuple[str, int], int] = {}
     for pos in range(len(text) - 7):
         for form, offset in anchors.get(text[pos : pos + 8], ()):
             diagonal = (form, pos - offset)
             if pos < covered.get(diagonal, 0):
                 continue
-            start, end = pos, pos + 8
-            while (
-                start > max(0, pos - offset) and text[start - 1] == form[offset + start - pos - 1]
-            ):
-                start -= 1
-            limit = min(len(text), pos + len(form) - offset)
-            while end < limit and text[end] == form[offset + end - pos]:
-                end += 1
-            covered[diagonal] = end
+            start, first = pos, offset
+            while first:
+                brk = _break_before(text, start)
+                if brk and start > brk and text[start - brk - 1] == form[first - 1]:
+                    start -= brk
+                elif start and text[start - 1] == form[first - 1]:
+                    start -= 1
+                    first -= 1
+                else:
+                    break
+            end, last = pos + 8, offset + 8
+            diagonals = [diagonal]
+            while last < len(form):
+                if end < len(text) and text[end] == form[last]:
+                    end += 1
+                    last += 1
+                elif (
+                    (brk := _break_at(text, end))
+                    and end + brk < len(text)
+                    and text[end + brk] == form[last]
+                ):
+                    end += brk
+                    diagonals.append((form, end - last))
+                else:
+                    break
+            for seen in diagonals:
+                covered[seen] = end
             if end - start >= _MIN_CHUNK:
+                if edges and (edge := edges.get(form)):
+                    if first == 0:
+                        start = _edge(text, start, edge[0], -1)
+                    if last == len(form):
+                        end = _edge(text, end, edge[1], 1)
                 yield start, end
 
 

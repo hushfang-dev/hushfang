@@ -42,6 +42,32 @@ class IntegerAndBitForms(unittest.TestCase):
             with self.subTest(form=form[:6]):
                 self.assertEqual(registry.redact(f"bits {form} ok"), "bits *** ok")
 
+    def test_grouped_float_and_negated_integers(self):
+        registry = key_registry()
+        number = int.from_bytes(RAW)
+        order = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141  # secp256k1
+        for form in (
+            f"{number:,}",
+            f"{number:_}",
+            f"{number:_x}",
+            f"{number:#_x}",
+            f"{number:_b}",
+            f"{int.from_bytes(RAW, 'little'):,}",
+            repr(float(number)),
+            str(number - order),
+            f"{order - number:064x}",
+            hex(order - number),
+        ):
+            with self.subTest(form=form[:12]):
+                self.assertEqual(registry.redact(f"n={form} ok"), "n=*** ok")
+
+    def test_short_floats_stay_visible(self):
+        registry = key_registry()
+        number = int.from_bytes(RAW)
+        for text in (f"{float(number):e}", f"{float(number):.3g}", "1.5e+76"):
+            with self.subTest(text=text):
+                self.assertEqual(registry.redact(f"n={text}"), f"n={text}")
+
     def test_leading_zero_dropped_by_hex(self):
         registry = SecretRegistry()
         raw = b"\x00\x0a" + RAW[2:]
@@ -63,6 +89,22 @@ class KeyEnvelopes(unittest.TestCase):
                 start = (len(header) + 2) // 3 * 4 + 4
                 inner = body[start : start + 32]
                 self.assertNotIn(inner, registry.redact(body))
+
+    def test_no_key_bit_stays_visible_at_the_edges(self):
+        # The Base64 characters next to the key mix key bits with header or trailer bits.
+        # PEM line breaks, real or JSON-escaped, can fall anywhere inside the key.
+        registry = key_registry()
+        for size in range(7, 31):
+            header = bytes([0x30, 0x77]) + bytes(range(0x41, 0x41 + size))
+            der = header + RAW + b"\xa0\x07\x06\x05+\x81\x04\x00\n" + bytes(range(0x61, 0x7A))
+            body = base64.b64encode(der).decode()
+            bits = range(8 * len(header), 8 * (len(header) + len(RAW)))
+            secret = {i for i in range(len(body)) if 6 * i + 5 >= bits.start and 6 * i < bits.stop}
+            for width, newline in ((64, "\n"), (24, "\\n"), (len(body), "")):
+                lines = [body[i : i + width] for i in range(0, len(body), width)]
+                text = "-----BEGIN EC PRIVATE KEY-----" + newline + newline.join(lines)
+                with self.subTest(header=size, width=width):
+                    self.assertFalse(_visible(text, registry.redact(text), body) & secret)
 
     def test_large_pem_lines_and_truncation(self):
         der, private = _rsa_der()
@@ -96,6 +138,21 @@ class KeyEnvelopes(unittest.TestCase):
         for text in (own_public, other_public):
             with self.subTest(text=text[:12]):
                 self.assertEqual(registry.redact(text), text)
+
+
+def _visible(text: str, safe: str, body: str) -> set[int]:
+    """Indexes of the Base64 body characters that the redacted text still shows."""
+    position, shown = 0, set()
+    for segment in safe.split("***"):
+        start = text.index(segment, position)
+        shown.update(range(start, start + len(segment)))
+        position = start + len(segment)
+    indexes, cursor = [], text.index(body[:4])
+    for char in body:
+        cursor = text.index(char, cursor)
+        indexes.append(cursor)
+        cursor += 1
+    return {i for i, at in enumerate(indexes) if at in shown}
 
 
 def _der(tag: int, content: bytes) -> bytes:

@@ -162,7 +162,7 @@
     {
       "id": "libraries-ecdsa-sec1-pem",
       "name": "SEC1 PEM line of a registered key",
-      "purpose": "ecdsa and cryptography place the scalar seven bytes into the DER, shifting its Base64. The characters shared with the header can keep one key byte.",
+      "purpose": "ecdsa and cryptography place the scalar seven bytes into the DER, shifting its Base64. The characters shared with the header carry key bits too, so they are masked; only the header characters stay.",
       "scope": "supported",
       "secrets": [
         {
@@ -170,8 +170,9 @@
         }
       ],
       "msg": "pem=MHQCAQEEIEwIg6aRApN9YjFHG127YgT+USlhcIJ5KuRo0Bo/NiMYoAcGBSuBBAAK",
-      "expected": "pem=MHQCAQEEIEwI***oAcGBSuBBAAK",
+      "expected": "pem=MHQCAQEEI***oAcGBSuBBAAK",
       "forbidden": [
+        "EwI",
         "Bo/NiMY",
         "RApN9YjFHG127YgT"
       ]
@@ -187,8 +188,9 @@
         }
       ],
       "msg": "MC4CAQAwBQYDK2VwBCIEIEwIg6aRApN9YjFHG127YgT+USlhcIJ5KuRo0Bo/NiMY",
-      "expected": "MC4CAQAwBQYDK2VwBCIEIEwI***",
+      "expected": "MC4CAQAwBQYDK2VwBCIEI***",
       "forbidden": [
+        "EwI",
         "RApN9YjFHG127YgT"
       ]
     },

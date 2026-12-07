@@ -15,6 +15,7 @@ from pydantic import AnyUrl, Secret, SecretBytes, SecretStr
 
 from .crypto import (
     MASTER_HEADER_CHARS,
+    envelope_edges,
     key_encodings,
     key_material,
     mnemonic_secrets,
@@ -92,6 +93,7 @@ def _binary_envelopes(value: str | bytes, batch: Registration) -> None:
         batch.forms.update(encodings)
         if len(value) <= 256:
             batch.key_forms.update(encodings)
+            batch.edges.update(envelope_edges(value))
 
 
 def _literal(value: str | bytes, batch: Registration) -> None:
@@ -251,12 +253,15 @@ def _key_envelopes(value: str | bytes, batch: Registration, *, whole: bool = Fal
         batch.passwords.add(raw)
         key_forms = key_encodings(raw) | _encoded(raw)
         batch.forms.update(key_forms)
+        edges = envelope_edges(raw)
         if len(raw) == 64 and not whole:
             batch.passwords.add(raw[:32])
             key_forms = key_encodings(raw[:32]) | _encoded(raw[:32])
             batch.forms.update(key_forms)
+            edges = envelope_edges(raw[:32])
         if len(raw) <= 256:
             batch.key_forms.update(key_forms)
+            batch.edges.update(edges)
         elif len(raw) <= _MAX_INDEXED_ENVELOPE and (start := _rsa_private_start(raw)):
             # PEM lines, JSON service-account files and truncated locals show an RSA key
             # in pieces. Index its Base64 from the private exponent on, at the alignment
