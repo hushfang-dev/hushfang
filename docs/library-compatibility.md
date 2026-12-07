@@ -90,7 +90,7 @@ The AWS access key ID and the minio access key are identifiers and stay visible 
 | eth-account 0.14 / eth-keys 0.8 | `PrivateKey` repr and `str` are the hex key, `HexBytes` key, the whole mnemonic in `Provided words: '...'`, key in locals on a signing error | Masked |
 | web3 8.0 | Provider URL with the project key in DEBUG request lines and connection errors | Masked; method name kept |
 | coincurve 21 | `to_int()`, `to_hex()`, `to_der()`, `to_pem()` | Masked |
-| ecdsa 0.19 | `secret_multiplier`, SEC1 PEM and DER | Masked (new: Base64 shifted by the DER header). Not in the pinned set because of CVE-2024-23342; install it to run the test |
+| ecdsa 0.19 | `secret_multiplier`, SEC1 PEM and DER | Not checked in CI. CVE-2024-23342 has no fixed release, so ecdsa is left out of the pinned set; coincurve and cryptography cover the same integer and SEC1 forms. The test runs if you install ecdsa yourself |
 | cryptography 51 | `private_numbers().private_value`, SEC1, PKCS#8 and OpenSSH PEM, Ed25519 raw bytes | Masked (new: SEC1, Ed25519 PKCS#8 and OpenSSH envelopes) |
 | PyNaCl 1.6 | `bytes(SigningKey)`, the 64-byte libsodium keypair, Hex and Base64 encoders, a typo'd hex seed in locals | Masked |
 | bip-utils 2.14 | The phrase in locals on checksum and word errors, WIF of a registered key | Masked. A derived seed is not masked until registered |
