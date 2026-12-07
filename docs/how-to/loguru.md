@@ -81,7 +81,7 @@ logger.add(RedactingSink(registry, sys.stdout), format="{message}", diagnose=Tru
 
 
 def connect(password):
-    raise ConnectionRefusedError(f"refused for {password[:4]}...")
+    raise ConnectionRefusedError("refused for " + password[:4] + "...")
 
 
 try:
@@ -99,8 +99,8 @@ Traceback (most recent call last):
     -> <function connect at ...>
 
   File ".../example.py", line 15, in connect
-    raise ConnectionRefusedError(f"refused for {password[:4]}...")
-                                                -> '***'
+    raise ConnectionRefusedError("refused for " + password[:4] + "...")
+                                                  -> '***'
 
 ConnectionRefusedError: refused for Tr0u...
 ```
