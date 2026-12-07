@@ -14,8 +14,10 @@ import json
 import re
 from collections.abc import Iterator
 
-# Header, claims and signature in Base64url. The header is a JSON object, so it starts eyJ.
-_JWT = re.compile(r"(?<![\w-])eyJ[A-Za-z0-9_-]{4,}\.([A-Za-z0-9_-]{2,})\.([A-Za-z0-9_-]{16,})")
+# Header, claims and signature in Base64url. A compact header starts eyJ, but JSON allows
+# whitespace around the object and its members (RFC 7515, section 3), which changes the first
+# characters, so any three segments are a candidate: decoding and verification decide.
+_JWT = re.compile(r"(?<![\w-])[A-Za-z0-9_-]{4,}\.([A-Za-z0-9_-]{2,})\.([A-Za-z0-9_-]{16,})")
 _HASHES = {"256": "sha256", "384": "sha384", "512": "sha512"}
 # DER DigestInfo prefixes of EMSA-PKCS1-v1_5 (RFC 8017, section 9.2).
 _DIGEST_INFO = {
@@ -42,7 +44,10 @@ def _signed(token: str, secrets: tuple[bytes, ...], rsa_keys: frozenset[tuple[in
     header_text, _, rest = token.partition(".")
     claims, _, signature_text = rest.partition(".")
     try:
-        header = json.loads(_decode(header_text))
+        raw = _decode(header_text)
+        if not raw.lstrip(b" \t\r\n").startswith(b"{"):
+            return False
+        header = json.loads(raw)
         signature = _decode(signature_text)
     except (ValueError, binascii.Error, RecursionError):
         return False
@@ -77,7 +82,7 @@ def jwt_spans(
 ) -> Iterator[tuple[int, int]]:
     """The claims and signature of each JWT in `text` that a registered key signed. The
     header is shared by every token from the same issuer and stays visible."""
-    if "eyJ" not in text:
+    if "." not in text:
         return
     for match in _JWT.finditer(text):
         token = match[0]

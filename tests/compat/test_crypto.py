@@ -4,6 +4,7 @@ The private key is the example key from the eth-account documentation, and the m
 public BIP-39 test vector (python-mnemonic vectors.json). Neither protects any funds.
 """
 
+import base64
 import hashlib
 import hmac
 import unittest
@@ -363,6 +364,34 @@ class PyjwtAndHmacTests(LeakAssertions):
         )
         signed = tuple(token.partition(".")[2] for token in tokens.values())
         self.assertMasked(seen, signed, keep=(other,), channels=("repr",))
+
+    def test_rs256_tokens_with_whitespace_in_the_header(self):
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives import serialization as s
+        from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+        def encode(data: bytes) -> str:
+            return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+        def sign(key: rsa.RSAPrivateKey, header: str) -> str:
+            message = encode(header.encode()) + "." + encode(b'{"sub":"1"}')
+            signature = key.sign(message.encode(), padding.PKCS1v15(), hashes.SHA256())
+            return message + "." + encode(signature)
+
+        key, unregistered = (
+            rsa.generate_private_key(public_exponent=65537, key_size=2048) for _ in range(2)
+        )
+        pem = key.private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption())
+        secrets = registry()
+        secrets.register(SecretKey(pem.decode()))
+        headers = ('{ "alg":"RS256","typ":"JWT"}', '{\n"alg":"RS256"}', ' {"alg":"RS256"}')
+        tokens = {f"rs256-{i}": sign(key, header) for i, header in enumerate(headers)}
+        others = tuple(sign(unregistered, header) for header in headers)
+        seen = observe(
+            secrets, nothing, expect_error=False, show=lambda: {**tokens, "others": others}
+        )
+        signed = tuple(token.partition(".")[2] for token in tokens.values())
+        self.assertMasked(seen, signed, keep=others, channels=("repr",))
 
 
 if __name__ == "__main__":

@@ -337,11 +337,15 @@ class MnemonicDerivationTests(unittest.TestCase):
         self.assertEqual(secrets.redact(f"root={other}"), f"root={other}")
 
 
-def _hs256(secret: bytes, claims: str = '{"sub":"42","iat":1767225600}') -> str:
+def _hs256(
+    secret: bytes,
+    claims: str = '{"sub":"42","iat":1767225600}',
+    header: str = '{"alg":"HS256","typ":"JWT"}',
+) -> str:
     def encode(data: bytes) -> str:
         return base64.urlsafe_b64encode(data).decode().rstrip("=")
 
-    message = encode(b'{"alg":"HS256","typ":"JWT"}') + "." + encode(claims.encode())
+    message = encode(header.encode()) + "." + encode(claims.encode())
     return message + "." + encode(hmac.digest(secret, message.encode(), "sha256"))
 
 
@@ -364,6 +368,33 @@ class SignedJwtTests(unittest.TestCase):
         for token in (JWT, _hs256(b"another-signing-secret-77")):
             with self.subTest(token=token[-8:]):
                 self.assertEqual(secrets.redact(f"Bearer {token}"), f"Bearer {token}")
+
+    def test_a_header_with_whitespace(self):
+        # JSON allows whitespace around the object and its members, so the header need not
+        # start eyJ.
+        secrets = registry(SecretStr(self.SECRET))
+        for header in (
+            '{ "alg":"HS256","typ":"JWT"}',
+            '{\n"alg":"HS256"}',
+            ' {"alg":"HS256"}',
+            '\r\n\t{"alg" : "HS256"}',
+        ):
+            token = _hs256(self.SECRET.encode(), header=header)
+            other = _hs256(b"another-signing-secret-77", header=header)
+            with self.subTest(header=header):
+                self.assertFalse(token.startswith("eyJ"))
+                prefix = token.partition(".")[0]
+                self.assertEqual(secrets.redact(f"jwt={token}"), f"jwt={prefix}.***")
+                self.assertEqual(secrets.redact(f"jwt={other}"), f"jwt={other}")
+
+    def test_dotted_names_stay(self):
+        secrets = registry(SecretStr(self.SECRET))
+        for text in (
+            "host=api.internal.example-service-name.io",
+            "module=hushfang.signatures.jwt_spans_for_text",
+            "version=1234.5678.abcdefghijklmnopqrstuvwxyz",
+        ):
+            self.assertEqual(secrets.redact(text), text)
 
     def test_a_forged_signature_stays(self):
         header, claims, _ = _hs256(self.SECRET.encode()).split(".")
