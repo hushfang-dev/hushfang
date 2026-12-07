@@ -8,7 +8,14 @@ from html import escape
 from importlib.resources import files
 from pathlib import Path
 
-from .latency_report import METHOD, WORKLOAD, duration, environment, latency_tables, reference_run
+from .latency_report import (
+    METHOD,
+    duration,
+    environment,
+    latency_tables,
+    reference_run,
+    workload,
+)
 
 
 def _compact_size(n: int) -> str:
@@ -129,7 +136,7 @@ def latency_html(run) -> str:
         + "</dl></aside></div>"
         + f'<p class="env">{escape(environment(run))}</p>'
         + '<details class="methods"><summary>Measurements and method</summary><div class="detail">'
-        + f"{sections}<p>{escape(WORKLOAD)}</p><p>{escape(METHOD)}</p>"
+        + f"{sections}<p>{escape(workload(run))}</p><p>{escape(METHOD)}</p>"
         + "<p>Reproduce with <code>task bench:latency</code>.</p></div></details>"
     )
 

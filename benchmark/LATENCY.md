@@ -58,3 +58,7 @@ The clean line and the line containing one exact token have equal input length. 
 | 1,000,000 | 12.43 s | 1,536.6 |
 
 Reproduce the full sweep with `task bench:latency`. For a quick run use `task bench:latency -- --sizes 1 1000`.
+
+## Short password pieces
+
+`task bench:latency -- --values urls` registers `SecretURL` values whose unescaped password leaves a five-character piece after a slash. Such a piece is masked only as a whole word, by its own search. On a Linux x86_64 cloud runner with Python 3.13 and Hushfang 0.4.0, 31 paired samples gave a clean-line added p50 of 7.06 µs at 1 URL, 15.15 µs at 1,000 URLs and 15.36 µs at 10,000 URLs. This run was not on the reference machine, so compare it only with itself.

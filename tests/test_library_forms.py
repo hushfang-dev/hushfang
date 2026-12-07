@@ -248,6 +248,37 @@ class UnescapedUrlPasswords(unittest.TestCase):
             with self.subTest(message=message):
                 self.assertTrue(registry.redact(message).endswith(expected))
 
+    def test_a_large_registry_finds_short_pieces_by_word(self):
+        # Many URLs switch the short-piece search to a lookup of each word of the record.
+        # Both searches must agree, on punctuation, combining marks and lower-case forms
+        # that Unicode makes longer than the original piece.
+        url = "redis://:Zr9!xK2/wq8Lm@cache:6379/0"
+        other = "redis://:Pq4!zY7/Z\u01309k@cache:6379/0"
+        small, large = SecretRegistry(), SecretRegistry()
+        small.register(SecretURL(url), SecretURL(other))
+        large.register(
+            SecretURL(url),
+            SecretURL(other),
+            *(SecretURL(f"redis://:h{i:05x}Qa/K{i:03x}q@cache:6379/0") for i in range(600)),
+        )
+        for message, expected in (
+            ("value as 'wq8Lm'", "value as '***'"),
+            ("wq8Lm", "***"),
+            ("host=wq8lm,port=6379", "host=***,port=6379"),
+            ("job=awq8Lmb", "job=awq8Lmb"),
+            ("job=wq8Lm_1", "job=wq8Lm_1"),
+            ("accent=wq8Lm\u0301", "accent=wq8Lm\u0301"),
+            ("host=Z\u01309k", "host=***"),
+            ("host=zi\u03079k", "host=***"),
+            ("public=release", "public=release"),
+        ):
+            # The padding keeps the small registry on its search for each piece.
+            message, expected = f"request_id=r-42 {message}", f"request_id=r-42 {expected}"
+            with self.subTest(message=message):
+                self.assertEqual(small.redact(message), expected)
+                self.assertEqual(large.redact(message), expected)
+        self.assertEqual(large.redact("port 'K02aq' is invalid"), "port '***' is invalid")
+
     def test_delimited_policy_keeps_the_host_after_a_piece(self):
         # A URL is not learned as one token, so no fragment of it reaches the public host.
         for secret in (SecretStr, SecretURL):

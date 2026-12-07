@@ -18,7 +18,7 @@ from time import perf_counter_ns
 
 from pydantic import SecretStr
 
-from hushfang import RedactingFormatter, SecretRegistry
+from hushfang import RedactingFormatter, SecretRegistry, SecretURL
 
 SIZES = (1, 10, 100, 1_000, 10_000, 100_000, 1_000_000)
 MESSAGE = "request=r-17 attempt=2 credential=%s"
@@ -28,6 +28,15 @@ def token(index: int) -> str:
     # A unique suffix and deterministic mixed prefixes avoid a shared leading literal.
     prefix = hashlib.blake2s(index.to_bytes(8, "big"), digest_size=12).hexdigest()
     return f"{prefix}{index:08x}"
+
+
+def url(index: int) -> tuple[SecretURL, str]:
+    """A URL whose unescaped password leaves a distinct 5-character piece after its slash."""
+    piece = f"{chr(65 + index % 26)}{index // 26:03x}q"
+    if index >= 26 * 16**3:
+        raise ValueError("The URL cohort supports up to 106,496 values")
+    password = f"h{hashlib.blake2s(index.to_bytes(8, 'big'), digest_size=6).hexdigest()}Qa/{piece}"
+    return SecretURL(f"redis://:{password}@cache:6379/0"), piece
 
 
 def measure_calls(plain, protected, value: str, expected: str, samples: int) -> dict:
@@ -65,13 +74,19 @@ def peak_mib() -> float | None:
     return round(rss / (1024**2 if sys.platform == "darwin" else 1024), 1)
 
 
-def measure_size(size: int, samples: int) -> dict:
-    values = [SecretStr(token(i)) for i in range(size)]
+def measure_size(size: int, samples: int, kind: str = "tokens") -> dict:
+    if kind == "urls":
+        urls = [url(i) for i in range(size)]
+        values = [value for value, _ in urls]
+        last = urls[-1][1]
+        del urls
+    else:
+        values = [SecretStr(token(i)) for i in range(size)]
+        last = values[-1].get_secret_value()
     registry = SecretRegistry(token_mode="exact")
     start = perf_counter_ns()
     registry.register(*values)
     registration_ns = perf_counter_ns() - start
-    last = values[-1].get_secret_value()
     del values
     plain = logging.Formatter("%(message)s")
     protected = RedactingFormatter(registry, "%(message)s")
@@ -92,13 +107,19 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--sizes", nargs="+", type=int, default=SIZES)
     parser.add_argument("--samples", type=int, default=31)
     parser.add_argument("--output", type=Path, default=Path("hushbench-report/latency"))
+    parser.add_argument(
+        "--values",
+        choices=("tokens", "urls"),
+        default="tokens",
+        help="Register 32-character tokens, or URLs with short password pieces",
+    )
     parser.add_argument("--worker", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     sizes = [args.worker] if args.worker is not None else args.sizes
     if min(sizes) < 1 or args.samples < 1:
         parser.error("Sizes and sample counts must be positive")
     if args.worker is not None:
-        print(json.dumps(measure_size(args.worker, args.samples)))
+        print(json.dumps(measure_size(args.worker, args.samples, args.values)))
         return
 
     cpu = platform.processor() or platform.machine()
@@ -118,7 +139,10 @@ def main(argv: list[str] | None = None) -> None:
         ).hexdigest(),
         "pydantic": version("pydantic"),
         "samples": args.samples,
-        "message_bytes": len((MESSAGE % token(0)).encode()),
+        "values_kind": args.values,
+        "message_bytes": len(
+            (MESSAGE % (url(0)[1] if args.values == "urls" else token(0))).encode()
+        ),
         "rows": [],
     }
     for size in sorted(set(sizes)):
@@ -132,6 +156,8 @@ def main(argv: list[str] | None = None) -> None:
                 str(size),
                 "--samples",
                 str(args.samples),
+                "--values",
+                args.values,
             ],
             env={**os.environ, "PYTHONHASHSEED": "7"},
             text=True,

@@ -222,6 +222,12 @@ def merged_spans(spans: list[tuple[int, int]]) -> Iterator[tuple[int, int]]:
     yield left, right
 
 
+# Every position that no word character precedes. `\w` is `str.isalnum()` plus `_`, so this
+# is a superset of the starts that `_bounded` accepts: it also counts a combining mark as a
+# break, and `_bounded` then rejects the match.
+_WORD_STARTS = re.compile(r"(?<!\w)(?=.)", re.DOTALL)
+
+
 def _word_char(char: str) -> bool:
     return char.isalnum() or char == "_" or unicodedata.category(char).startswith("M")
 
@@ -367,6 +373,7 @@ class Matcher:
     rsa_keys: frozenset[tuple[int, int]] = frozenset()
 
     form_lengths: tuple[int, ...] = ()
+    bounded_lengths: tuple[int, ...] = ()
     jwt_cache: dict[str, bool] = field(default_factory=dict)
 
     def extend(self, batch: Registration, mode: TokenMode) -> "Matcher":
@@ -410,6 +417,7 @@ class Matcher:
             tuple(dict.fromkeys((*self.signing_keys, *batch.signing_keys)))[:MAX_SIGNING_KEYS],
             self.rsa_keys.union(batch.rsa_keys),
             tuple(sorted(set(self.form_lengths).union(map(len, batch.forms)))),
+            tuple(sorted(set(self.bounded_lengths).union(map(len, batch.bounded_forms)))),
         )
 
     def _literal_spans(self, text: str) -> Iterator[tuple[int, int]]:
@@ -434,6 +442,29 @@ class Matcher:
                 yield pos, pos + len(form)
                 pos = text.find(form, pos + 1)
 
+    def _bounded_spans(self, text: str) -> Iterator[tuple[int, int]]:
+        """Short pieces that stand as whole words."""
+        lengths = self.bounded_lengths
+        size = len(text)
+        if len(self.bounded_forms) * 8 < size * len(lengths):
+            for form in self.bounded_forms:
+                pos = text.find(form)
+                while pos != -1:
+                    if _bounded(text, pos, pos + len(form)):
+                        yield pos, pos + len(form)
+                    pos = text.find(form, pos + 1)
+            return
+        # A large registry: look up the words of the record instead of finding each piece.
+        # A whole word starts where no word character precedes it.
+        for start in _WORD_STARTS.finditer(text):
+            begin = start.start()
+            for width in lengths:
+                end = begin + width
+                if end > size:
+                    break
+                if text[begin:end] in self.bounded_forms and _bounded(text, begin, end):
+                    yield begin, end
+
     def spans(self, text: str, mode: TokenMode) -> Iterator[tuple[int, int]]:
         short = []
         for start, end in self._literal_spans(text):
@@ -443,12 +474,8 @@ class Matcher:
             yield start, end
         # Two overlapping short credentials can cover an entire identifier together.
         yield from _short_word_spans(text, short, join=mode == "auto")
-        for form in self.bounded_forms:
-            pos = text.find(form)
-            while pos != -1:
-                if _bounded(text, pos, pos + len(form)):
-                    yield pos, pos + len(form)
-                pos = text.find(form, pos + 1)
+        if self.bounded_forms:
+            yield from self._bounded_spans(text)
         if self.prefixes:
             for token in _TOKEN.finditer(text):
                 value = token[0]
