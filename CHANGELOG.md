@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 This release closes the coverage gaps that 0.3.0 documented as known.
 
