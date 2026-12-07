@@ -61,4 +61,4 @@ Reproduce the full sweep with `task bench:latency`. For a quick run use `task be
 
 ## Short password pieces
 
-`task bench:latency -- --values urls` registers `SecretURL` values whose unescaped password leaves a five-character piece after a slash. Such a piece is masked only as a whole word, by its own search. On a Linux x86_64 cloud runner with Python 3.13 and Hushfang 0.4.0, 31 paired samples gave a clean-line added p50 of 7.06 µs at 1 URL, 15.15 µs at 1,000 URLs and 15.36 µs at 10,000 URLs. This run was not on the reference machine, so compare it only with itself.
+`task bench:latency -- --values urls` (registry sizes 1 to 100,000 by default) registers `SecretURL` values whose unescaped password leaves a five-character piece after a slash. Such a piece is masked only as a whole word, by its own search. On a Linux x86_64 cloud runner with Python 3.13 and Hushfang 0.4.0, 31 paired samples gave a clean-line added p50 of 7.06 µs at 1 URL, 15.15 µs at 1,000 URLs and 15.36 µs at 10,000 URLs. This run was not on the reference machine, so compare it only with itself.

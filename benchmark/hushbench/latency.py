@@ -21,6 +21,9 @@ from pydantic import SecretStr
 from hushfang import RedactingFormatter, SecretRegistry, SecretURL
 
 SIZES = (1, 10, 100, 1_000, 10_000, 100_000, 1_000_000)
+# Distinct five-character pieces that `url` can generate.
+URL_LIMIT = 26 * 16**3
+URL_SIZES = (1, 10, 100, 1_000, 10_000, 100_000)
 MESSAGE = "request=r-17 attempt=2 credential=%s"
 
 
@@ -32,9 +35,9 @@ def token(index: int) -> str:
 
 def url(index: int) -> tuple[SecretURL, str]:
     """A URL whose unescaped password leaves a distinct 5-character piece after its slash."""
+    if not 0 <= index < URL_LIMIT:
+        raise ValueError(f"The URL cohort supports up to {URL_LIMIT:,} values")
     piece = f"{chr(65 + index % 26)}{index // 26:03x}q"
-    if index >= 26 * 16**3:
-        raise ValueError("The URL cohort supports up to 106,496 values")
     password = f"h{hashlib.blake2s(index.to_bytes(8, 'big'), digest_size=6).hexdigest()}Qa/{piece}"
     return SecretURL(f"redis://:{password}@cache:6379/0"), piece
 
@@ -104,7 +107,13 @@ def measure_size(size: int, samples: int, kind: str = "tokens") -> dict:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sizes", nargs="+", type=int, default=SIZES)
+    parser.add_argument(
+        "--sizes",
+        nargs="+",
+        type=int,
+        help=f"Registry sizes (default: {', '.join(map(str, SIZES))}; "
+        f"with --values urls: {', '.join(map(str, URL_SIZES))})",
+    )
     parser.add_argument("--samples", type=int, default=31)
     parser.add_argument("--output", type=Path, default=Path("hushbench-report/latency"))
     parser.add_argument(
@@ -116,8 +125,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--worker", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     sizes = [args.worker] if args.worker is not None else args.sizes
+    if sizes is None:
+        sizes = URL_SIZES if args.values == "urls" else SIZES
     if min(sizes) < 1 or args.samples < 1:
         parser.error("Sizes and sample counts must be positive")
+    if args.values == "urls" and max(sizes) > URL_LIMIT:
+        parser.error(f"The URL cohort supports up to {URL_LIMIT:,} registered values")
     if args.worker is not None:
         print(json.dumps(measure_size(args.worker, args.samples, args.values)))
         return
