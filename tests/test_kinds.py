@@ -99,6 +99,24 @@ class ConnectionStringTests(unittest.TestCase):
         public = "Server=tcp:sql.example.net,1433;Uid=report AccountName=acme"
         self.assertEqual(secrets.redact(public), public)
 
+    def test_public_endpoints_of_a_connection_string_stay_visible(self):
+        azure = SecretDSN(
+            "DefaultEndpointsProtocol=http;AccountName=devacct;"
+            f"AccountKey={ACCOUNT_KEY};BlobEndpoint=http://127.0.0.1:10000/devacct;"
+        )
+        postgres = SecretDSN("postgresql://app:Tr0ub4dor-x9Q@db.internal:5432/orders")
+        for mode in ("auto", "exact", "delimited"):
+            with self.subTest(mode=mode):
+                secrets = SecretRegistry(token_mode=mode)
+                secrets.register(azure, postgres)
+                for public in (
+                    "GET http://127.0.0.1:10000/devacct/orders?restype=container failed",
+                    "could not connect to db.internal:5432/orders",
+                ):
+                    self.assertEqual(secrets.redact(public), public)
+                self.assertEqual(secrets.redact(f"key {ACCOUNT_KEY}"), "key ***")
+                self.assertEqual(secrets.redact("auth Tr0ub4dor-x9Q"), "auth ***")
+
     def test_semicolon_values_keep_spaces_and_quotes(self):
         dsn = SecretDSN('Server=tcp:x;User ID=report;Password=two words;Token="q;""r";')
         secrets = registry(dsn)

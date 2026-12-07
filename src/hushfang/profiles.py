@@ -329,6 +329,29 @@ def _unquote_property(raw: str) -> str:
     return raw
 
 
+def _dsn_literal(value: str | bytes, batch: Registration) -> None:
+    """The whole connection string as written, without learning it as a token: most of it is
+    public, so a fragment of it, such as a host and path, must not match. The credential steps
+    learn the password and key properties as tokens."""
+    structured = isinstance(value, str) and bool(
+        _URL_SCHEME.match(value) or _JDBC.match(value) or _properties(value)
+    )
+    _literal(value, replace(batch, tokens=set()) if structured else batch)
+
+
+def _dsn_password_pieces(value: str | bytes, batch: Registration) -> None:
+    """Cut pieces of the credential properties, not of the whole string: a piece of a
+    connection string can be a public endpoint such as `BlobEndpoint=http://host/account`."""
+    if isinstance(value, str) and not _URL_SCHEME.match(value) and not _JDBC.match(value):
+        properties = _properties(value)
+        if properties:
+            for name, _, secret in properties:
+                if secret and _SECRET_PROPERTY.search(re.sub(r"[\s_.\-]", "", name).lower()):
+                    _password_pieces(secret, batch)
+            return
+    _password_pieces(value, batch)
+
+
 def _connection_properties(value: str | bytes, batch: Registration) -> None:
     """Credential properties of libpq, ODBC, ADO.NET and JDBC strings. Host, port, database
     and user properties stay visible."""
@@ -396,7 +419,9 @@ GENERIC = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts))
 MNEMONIC = Profile((_phrase_runs, _binary_envelopes, _literal, _url_parts))
 KEY = Profile((_key_envelopes, _literal, _url_parts), fragments=False)
 SEED = Profile((_seed_envelopes, _literal, _url_parts), fragments=False)
-DSN = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts, _connection_properties))
+DSN = Profile(
+    (_binary_envelopes, _dsn_literal, _dsn_password_pieces, _url_parts, _connection_properties)
+)
 TOKEN = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts, _token_variants))
 CREDENTIALS = Profile((_credential_pair,))
 
