@@ -357,14 +357,14 @@ def x25519_secrets(seed: bytes) -> list[bytes]:
     return [bytes(digest[:32]), bytes(digest[32:])]
 
 
-def bip39_seed(phrase: str, passphrase: str = "") -> bytes | None:
+def bip39_seed(phrase: str, passphrase: str | None = None) -> bytes | None:
     """The BIP-39 seed of a phrase of 12 to 24 words. The checksum is not checked: wallets
     derive the seed from the words as typed, and a leak of the seed does not depend on it."""
     words = unicodedata.normalize("NFKD", phrase).split()
     if len(words) not in _MNEMONIC_LENGTHS:
         return None
     sentence = " ".join(words).encode("utf-8")
-    salt = ("mnemonic" + unicodedata.normalize("NFKD", passphrase)).encode("utf-8")
+    salt = ("mnemonic" + unicodedata.normalize("NFKD", passphrase or "")).encode("utf-8")
     return hashlib.pbkdf2_hmac("sha512", sentence, salt, 2048)
 
 

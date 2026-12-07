@@ -281,7 +281,7 @@ def _mnemonic_derivations(value: str | bytes, batch: Registration, options: Opti
         _key_envelopes(raw, batch, whole=True)
     spellings = dict.fromkeys((value, value.lower()))
     for phrase in spellings:
-        for passphrase in ("", *passphrases):
+        for passphrase in (None, *passphrases):
             seed = bip39_seed(phrase, passphrase)
             if seed is not None:
                 _key_envelopes(seed, batch, whole=True)
