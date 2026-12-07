@@ -1,4 +1,5 @@
 import base64
+import hmac
 import unittest
 
 from pydantic import BaseModel, SecretStr
@@ -334,6 +335,41 @@ class MnemonicDerivationTests(unittest.TestCase):
         assert other_seed is not None
         other = seed_secrets(other_seed).extended[0]
         self.assertEqual(secrets.redact(f"root={other}"), f"root={other}")
+
+
+def _hs256(secret: bytes, claims: str = '{"sub":"42","iat":1767225600}') -> str:
+    def encode(data: bytes) -> str:
+        return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+    message = encode(b'{"alg":"HS256","typ":"JWT"}') + "." + encode(claims.encode())
+    return message + "." + encode(hmac.digest(secret, message.encode(), "sha256"))
+
+
+class SignedJwtTests(unittest.TestCase):
+    SECRET = "jwt-signing-S3cret-2026-Qx7Lm9"  # gitleaks:allow
+
+    def test_a_jwt_signed_with_a_registered_secret(self):
+        token = _hs256(self.SECRET.encode())
+        header = token.partition(".")[0]
+        for secret in (SecretStr(self.SECRET), SecretToken(self.SECRET), SecretKey(self.SECRET)):
+            secrets = registry(secret)
+            with self.subTest(kind=type(secret).__name__):
+                self.assertEqual(
+                    secrets.redact(f"Bearer {token} request_id=r-7"),
+                    f"Bearer {header}.*** request_id=r-7",
+                )
+
+    def test_a_jwt_signed_with_another_secret_stays(self):
+        secrets = registry(SecretStr(self.SECRET))
+        for token in (JWT, _hs256(b"another-signing-secret-77")):
+            with self.subTest(token=token[-8:]):
+                self.assertEqual(secrets.redact(f"Bearer {token}"), f"Bearer {token}")
+
+    def test_a_forged_signature_stays(self):
+        header, claims, _ = _hs256(self.SECRET.encode()).split(".")
+        forged = f"{header}.{claims}." + base64.urlsafe_b64encode(bytes(32)).decode().rstrip("=")
+        secrets = registry(SecretStr(self.SECRET))
+        self.assertEqual(secrets.redact(forged), forged)
 
 
 class WalletDerivationTests(unittest.TestCase):

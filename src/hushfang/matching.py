@@ -14,6 +14,7 @@ from typing import Literal
 from urllib.parse import quote_from_bytes, unquote_to_bytes
 
 from .crypto import Triple, key_anchors, key_spans, phrase_spans
+from .signatures import MAX_SIGNING_KEYS, jwt_spans
 
 TokenMode = Literal["auto", "exact", "delimited"]
 
@@ -135,6 +136,10 @@ class Registration:
     # registry matches exact values only.
     fragment_forms: set[str] = field(default_factory=set)
     bounded_forms: set[str] = field(default_factory=set)
+    # Keys that can sign a JWT: HMAC secrets in registration order, and RSA moduli and
+    # public exponents of registered private keys.
+    signing_keys: list[bytes] = field(default_factory=list)
+    rsa_keys: set[tuple[int, int]] = field(default_factory=set)
 
 
 def _random_piece(text: str, minimum: int = _MIN_PIECE) -> bool:
@@ -358,8 +363,11 @@ class Matcher:
     han: bool = False
     edges: dict[str, tuple[int, int]] = field(default_factory=dict)
     bounded_forms: frozenset[str] = frozenset()
+    signing_keys: tuple[bytes, ...] = ()
+    rsa_keys: frozenset[tuple[int, int]] = frozenset()
 
     form_lengths: tuple[int, ...] = ()
+    jwt_cache: dict[str, bool] = field(default_factory=dict)
 
     def extend(self, batch: Registration, mode: TokenMode) -> "Matcher":
         tokens = batch.tokens
@@ -399,6 +407,8 @@ class Matcher:
             self.han or batch.han,
             {**self.edges, **batch.edges},
             self.bounded_forms.union(batch.bounded_forms),
+            tuple(dict.fromkeys((*self.signing_keys, *batch.signing_keys)))[:MAX_SIGNING_KEYS],
+            self.rsa_keys.union(batch.rsa_keys),
             tuple(sorted(set(self.form_lengths).union(map(len, batch.forms)))),
         )
 
@@ -465,6 +475,8 @@ class Matcher:
                         yield token.span()
         if self.anchors:
             yield from key_spans(text, self.anchors, self.edges)
+        if self.signing_keys or self.rsa_keys:
+            yield from jwt_spans(text, self.signing_keys, self.rsa_keys, self.jwt_cache)
         if self.phrases:
             yield from phrase_spans(text, self.phrases, self.han)
         if self.passwords:

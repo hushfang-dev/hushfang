@@ -341,6 +341,29 @@ class PyjwtAndHmacTests(LeakAssertions):
                 seen = observe(registry(), action)
                 self.assertMasked(seen, (JWT_SECRET,), channels=("locals",))
 
+    def test_tokens_signed_with_a_registered_key(self):
+        import jwt
+        from cryptography.hazmat.primitives import serialization as s
+        from cryptography.hazmat.primitives.asymmetric import rsa
+
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        pem = key.private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption())
+        secrets = registry()
+        secrets.register(SecretKey(pem.decode()))
+        claims = {"sub": "1", "iat": 1767225600}
+        tokens = {
+            "hs256": jwt.encode(claims, JWT_SECRET + "-pad", algorithm="HS256"),
+            "hs512": jwt.encode(claims, JWT_SECRET, algorithm="HS512"),
+            "rs256": jwt.encode(claims, pem, algorithm="RS256"),
+        }
+        secrets.register(SecretStr(JWT_SECRET + "-pad"))
+        other = jwt.encode(claims, "an-unregistered-secret-of-32-bytes!", algorithm="HS256")
+        seen = observe(
+            secrets, nothing, expect_error=False, show=lambda: {**tokens, "other": other}
+        )
+        signed = tuple(token.partition(".")[2] for token in tokens.values())
+        self.assertMasked(seen, signed, keep=(other,), channels=("repr",))
+
 
 if __name__ == "__main__":
     unittest.main()

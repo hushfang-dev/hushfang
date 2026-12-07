@@ -38,6 +38,7 @@ from .matching import (
     add_pieces,
     random_base64,
 )
+from .signatures import signing_key
 from .types import (
     SecretCredentials,
     SecretDSN,
@@ -147,6 +148,25 @@ def _case_variants(text: str) -> set[str]:
     ):
         return set()
     return {text.lower(), text.upper()} - {text}
+
+
+def _signing_secret(value: str | bytes, batch: Registration) -> None:
+    """A secret that may sign JWTs with HMAC: a JWT it signed is masked by its signature."""
+    raw = value.encode("utf-8", "surrogatepass") if isinstance(value, str) else value
+    for secret in (raw, raw.strip()):
+        if signing_key(secret):
+            batch.signing_keys.append(secret)
+
+
+def _signing_key(value: str | bytes, batch: Registration) -> None:
+    """Key material: its bytes may be an HMAC secret, and an RSA key verifies RS256 JWTs."""
+    _signing_secret(value, batch)
+    raw = key_material(value)
+    if not raw:
+        return
+    _signing_secret(raw, batch)
+    if len(raw) > 256 and (public := _rsa_public(raw)):
+        batch.rsa_keys.add(public)
 
 
 def _password_pieces(value: str | bytes, batch: Registration) -> None:
@@ -372,6 +392,20 @@ def _der_items(data: bytes, start: int, end: int) -> list[tuple[int, int, int, i
 
 def _rsa_private_start(raw: bytes) -> int | None:
     """Offset of the private exponent in a PKCS#1 or PKCS#8 RSA private key, else None."""
+    fields = _rsa_fields(raw)
+    return fields[3][1] if fields else None
+
+
+def _rsa_public(raw: bytes) -> tuple[int, int] | None:
+    """The modulus and public exponent of a PKCS#1 or PKCS#8 RSA private key."""
+    fields = _rsa_fields(raw)
+    if not fields:
+        return None
+    (_, _, modulus, modulus_end), (_, _, exponent, exponent_end) = fields[1:3]
+    return int.from_bytes(raw[modulus:modulus_end]), int.from_bytes(raw[exponent:exponent_end])
+
+
+def _rsa_fields(raw: bytes) -> list[tuple[int, int, int, int]] | None:
     try:
         ((tag, _, content, end),) = _der_items(raw, 0, len(raw))
         if tag != 0x30:
@@ -387,7 +421,7 @@ def _rsa_private_start(raw: bytes) -> int | None:
     # RSAPrivateKey: version, modulus, publicExponent, privateExponent, primes, CRT values.
     if len(fields) < 9 or any(tag != 0x02 for tag, *_ in fields[:9]):
         return None
-    return fields[3][1]
+    return fields
 
 
 def _seed_envelopes(value: str | bytes, batch: Registration) -> None:
@@ -567,16 +601,18 @@ def _credential_pair(value: str | bytes, batch: Registration) -> None:
     _joined_pair(identifier, secret, batch)
 
 
-GENERIC = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts))
+GENERIC = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts, _signing_secret))
 MNEMONIC = Profile(
     (_phrase_runs, _binary_envelopes, _literal, _url_parts), derive=_mnemonic_derivations
 )
-KEY = Profile((_key_envelopes, _literal, _url_parts), fragments=False)
+KEY = Profile((_key_envelopes, _literal, _url_parts, _signing_key), fragments=False)
 SEED = Profile((_seed_envelopes, _literal, _url_parts), fragments=False, derive=_seed_wallet)
 DSN = Profile(
     (_binary_envelopes, _dsn_literal, _dsn_password_pieces, _url_parts, _connection_properties)
 )
-TOKEN = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts, _token_variants))
+TOKEN = Profile(
+    (_binary_envelopes, _literal, _password_pieces, _url_parts, _token_variants, _signing_secret)
+)
 CREDENTIALS = Profile((_credential_pair,))
 
 # Looked up along the secret's method resolution order: the most specific kind wins.
