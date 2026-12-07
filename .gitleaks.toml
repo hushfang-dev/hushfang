@@ -15,6 +15,12 @@ regexes = [
 ]
 
 [[rules.allowlists]]
+description = "Synthetic tokens in the documentation and its runnable examples"
+condition = "AND"
+paths = ["^docs/", "^examples/"]
+regexes = ["^tok_(live|test)_(8f3K29xQm4Lp7Vb2|Lm4Qx8Vb2Zr7)$"]
+
+[[rules.allowlists]]
 description = "Exact public benchmark examples in the wallet suite, before and after it left the default corpus"
 condition = "AND"
 regexTarget = "line"

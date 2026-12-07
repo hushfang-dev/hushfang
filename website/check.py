@@ -47,7 +47,8 @@ with ThreadingHTTPServer(
             height = page.locator(".site-head").bounding_box()["height"]
             for route in (
                 "docs/",
-                "httpx/",
+                "examples/",
+                "examples/requests/",
                 "hushbench/",
                 "hushbench/http/",
                 "hushbench/precision/",
@@ -63,7 +64,7 @@ with ThreadingHTTPServer(
             expect(page).to_have_url(origin + "/hushbench/")
             page.get_by_role("navigation", name="Report sections").get_by_text("Cases").click()
             expect(page).to_have_url(origin + "/hushbench/#cases")
-        page.goto(origin + "/docs/libraries/")
+        page.goto(origin + "/docs/reference/library-compatibility/")
         tables = page.locator(".table-wrap").filter(has=page.get_by_role("table"))
         expect(tables).to_have_count(8)
         for width in (320, 390, 430, 820, 1280):
@@ -86,7 +87,7 @@ with ThreadingHTTPServer(
         )
         assert section_link.bounding_box()["height"] >= 44
         section_link.click()
-        expect(page).to_have_url(origin + "/docs/libraries/#databases")
+        expect(page).to_have_url(origin + "/docs/reference/library-compatibility/#databases")
         expect(page.locator("#databases")).to_be_in_viewport()
         source_link = page.get_by_role("link", name="Test source · test_databases.py")
         assert source_link.bounding_box()["height"] >= 44
@@ -129,23 +130,36 @@ with ThreadingHTTPServer(
         expect(menu.locator("nav")).to_be_hidden()
         menu.get_by_text("Browse documentation").click()
         guide_nav = page.get_by_role("navigation", name="Documentation guides")
-        expect(guide_nav.locator(".guide-group > p")).to_have_text(
-            ["Getting started", "Advanced usage", "In your project", "About Hushfang"]
+        expect(guide_nav.locator(".guide-section")).to_have_text(
+            ["Get started", "How-to guides", "Concepts", "Reference", "Examples"]
         )
-        project = guide_nav.locator(".guide-group").filter(has_text="In your project")
-        expect(project.locator("li a")).to_have_text(
-            ["Reveal boundaries with ast-grep", "Pull request quality gate"]
+        how_to = guide_nav.locator(".guide-group").filter(has_text="How-to guides")
+        expect(how_to.locator(".guide-subgroup")).to_have_text(
+            ["Logging", "Client libraries", "Secrets and errors", "Verify"]
         )
-        project.get_by_role("link", name="Pull request quality gate").click()
-        expect(page.get_by_role("heading", level=1)).to_have_text(
-            "A quality gate for secret handling"
-        )
+        how_to.get_by_role("link", name="Databases").click()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Databases")
+        expect(page.locator(".example")).to_have_count(6)
+        expect(page.locator(".example .output").first).to_contain_text("***")
         page.set_viewport_size({"width": 1280, "height": 844})
-        expect(guide_nav.locator('[aria-current="page"]')).to_have_text("Pull request quality gate")
-        guide_nav.get_by_role("link", name="Reveal boundaries with ast-grep").click()
-        expect(page).to_have_url(origin + "/docs/reveal-policy/")
+        expect(guide_nav.locator('[aria-current="page"]')).to_have_text("Databases")
+        expect(page.get_by_role("navigation", name="On this page")).to_be_visible()
+        pager = page.get_by_role("navigation", name="Previous and next page")
+        pager.get_by_role("link", name="Next Cloud SDKs").click()
+        expect(page).to_have_url(origin + "/docs/how-to/cloud-sdks/")
+        page.locator(".example-links").first.get_by_role(
+            "link", name="Full output and download"
+        ).click()
+        expect(page).to_have_url(origin + "/examples/boto3/")
+        expect(page.locator("pre.output")).to_contain_text("x-amz-security-token:***")
+        page.goto(origin + "/docs/design/")
+        expect(page).to_have_url(origin + "/docs/concepts/logging-design/")
+        page.goto(origin + "/httpx/")
+        expect(page).to_have_url(origin + "/examples/httpx-failure/")
+        guide_nav.get_by_role("link", name="Reveal boundaries").click()
+        expect(page).to_have_url(origin + "/docs/how-to/reveal-boundaries/")
         page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=origin)
-        page.goto(origin + "/docs/")
+        page.goto(origin + "/docs/get-started/installation/")
         for method, command in (
             ("pip", "python -m pip install hushfang"),
             ("uv", "uv add hushfang"),
@@ -172,13 +186,11 @@ with ThreadingHTTPServer(
         expect(panel.get_by_role("status")).to_have_text("Text selected. Use your copy shortcut.")
         assert page.evaluate("getSelection().toString()") == panel.locator("pre").text_content()
         assert page.locator(".codehilite .kn").count() > 0
-        page.get_by_role("link", name="field-only logging", exact=True).last.click()
-        expect(page.get_by_role("heading", level=1)).to_have_text(
-            "Logging without a runtime registry"
-        )
+        page.goto(origin + "/docs/get-started/quickstart/")
+        expect(page.locator(".output-label").first).to_have_text("Output")
         trail = page.get_by_role("navigation", name="Breadcrumb")
-        trail.get_by_role("link", name="Getting started").click()
-        expect(page.get_by_role("heading", level=1)).to_have_text("Getting started")
+        trail.get_by_role("link", name="Get started").click()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Get started")
         trail.get_by_role("link", name="Documentation").click()
         expect(page).to_have_url(origin + "/docs/")
         trail.get_by_role("link", name="Hushfang").click()

@@ -268,6 +268,33 @@ def main():
         words(phrase) + [{"seed": seed64.hex()}] + key(master_xprv),
         master_hex,
     )
+    # Without a passphrase the seed and master key follow from the phrase alone.
+    open_seed = Mnemonic.to_seed(phrase, passphrase="")
+    open_master = hmac.digest(b"Bitcoin seed", open_seed, "sha512")
+    open_xprv = Mnemonic.to_hd_master_key(open_seed)
+    open_pub = SigningKey.from_string(open_master[:32], curve=SECP256k1).verifying_key
+    open_xpub = checked(
+        bytes.fromhex("0488b21e") + bytes(9) + open_master[32:] + open_pub.to_string("compressed")
+    )
+    for slug, name, value, public in (
+        ("phrase-seed", "Seed derived from a registered phrase", open_seed.hex(), False),
+        ("phrase-master", "Master xprv derived from a registered phrase", open_xprv, False),
+        (
+            "phrase-master-hex",
+            "Master key derived from a registered phrase",
+            open_master[:32].hex(),
+            False,
+        ),
+        ("phrase-master-public", "Master xpub of a registered phrase", open_xpub, True),
+    ):
+        case(
+            slug,
+            name,
+            "Register only the phrase: the BIP-39 seed and the master key follow from it, the xpub stays public.",
+            words(phrase),
+            value,
+            public=public,
+        )
     OUT.write_text(
         json.dumps(
             dict(schema_version=1, category="wallet", cases=rows), indent=2, ensure_ascii=True

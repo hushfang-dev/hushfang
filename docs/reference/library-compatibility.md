@@ -2,7 +2,7 @@
 
 Hushfang is tested against the clients that most Python services hand credentials to: HTTP clients, database drivers, cloud SDKs, message brokers and signing libraries. Each test runs the real package, makes it fail against a loopback endpoint or with a broken input, and records every place the credential could be written. The test first proves that the library exposes the value, then proves that Hushfang masks it and that the public context, such as a request ID or an error reason, is still there.
 
-Run `task test:libraries` to repeat the tests with the pinned versions in [`tests/compat/requirements.txt`](../tests/compat/requirements.txt). They are optional. The library itself still depends only on Pydantic, and the default test run skips a test whose library is not installed. `task bench:libraries` compares all Hushbench adapters on 16 lines captured from these libraries.
+Run `task test:libraries` to repeat the tests with the pinned versions in [`tests/compat/requirements.txt`](../../tests/compat/requirements.txt). They are optional. The library itself still depends only on Pydantic, and the default test run skips a test whose library is not installed. `task bench:libraries` compares all Hushbench adapters on 16 lines captured from these libraries.
 
 ## Where a credential appears
 
@@ -27,10 +27,10 @@ Register the value in the form your settings load it. Hushfang derives the other
 | API token, password, AWS secret key, session token | `SecretStr` | JSON and Python escapes, URL encodings, Base64 and hex of the bytes, Basic headers, libpq conninfo escaping, token prefixes and runs of a truncated Base64 key |
 | DSN or broker URL with a password | `SecretURL` or `SecretStr` with the URL | The password, its percent-encoded forms, the user and password pair in Basic headers, tokens in the path and query, and the pieces an unescaped `/ ? # @ :` splits off |
 | Private key: hex, `0x` hex, WIF, xprv, PEM, Base58 keypair, JSON byte array, raw bytes | `SecretKey` | Big- and little-endian integers, hex in any case and with separators, Base64 and Base58, bit and octal strings, `bytes` and list reprs, WIF, the key inside PEM, DER and OpenSSH envelopes, and pieces of at least 15 characters |
-| Seed | `SecretSeed` | All 64 bytes of a BIP-39 seed |
-| Recovery phrase | `SecretMnemonic` | Any three consecutive words, with any separator, case, accents or escapes |
+| Seed | `SecretSeed` | All 64 bytes of a BIP-39 seed. A registered phrase covers its own seed |
+| Recovery phrase | `SecretMnemonic` | Any three consecutive words, with any separator, case, accents or escapes. The BIP-39 seed without a passphrase, the BIP32 and SLIP-10 master private keys and the master xprv |
 
-Register derived secrets as well. Hushfang never derives keys. A BIP-39 seed, a child key, a JWT minted with your signing secret and an X25519 key converted from an Ed25519 seed are new values. Register each one when your code creates it.
+Register other derived secrets as well. A phrase covers its seed and master keys, but a seed with a passphrase, a child key, a JWT minted with your signing secret and an X25519 key converted from an Ed25519 seed are new values. Register each one when your code creates it.
 
 ## Compatibility matrix
 
@@ -45,7 +45,7 @@ Register derived secrets as well. Hushfang never derives keys. A BIP-39 seed, a 
 | aiohttp 3.14 | `BasicAuth` named-tuple repr with the raw password, query in `ClientResponseError` | Masked |
 | urllib3 2.8 | `Retrying ... after connection broken by ...: /path?api_key=...` at WARNING, `MaxRetryError` | Masked; retry counters kept |
 
-[Test source · `test_http.py`](../tests/compat/test_http.py)
+[Test source · `test_http.py`](../../tests/compat/test_http.py)
 
 ### Databases
 
@@ -58,7 +58,7 @@ Register derived secrets as well. Hushfang never derives keys. A BIP-39 seed, a 
 | redis-py 8.2 | `connection_kwargs` repr, AUTH failure locals, and an unescaped `/` that turns part of the password into a port error | Masked, including the split piece (new) |
 | PyMongo 4.20 | An unescaped `#` or `@` that turns part of the password into the host in `InvalidURI` and server errors | Masked (new). Selection timeouts are safe by themselves |
 
-[Test source · `test_databases.py`](../tests/compat/test_databases.py)
+[Test source · `test_databases.py`](../../tests/compat/test_databases.py)
 
 ### Object storage and cloud SDKs
 
@@ -69,7 +69,7 @@ Register derived secrets as well. Hushfang never derives keys. A BIP-39 seed, a 
 | azure-storage-blob 12.31 | A truncated account key in a signing error's locals. azure-core redacts headers in its own HTTP log | Masked (new: runs of a cut Base64 key) |
 | google-auth 2.63 | Service-account JSON in locals when the key is damaged: every undamaged PEM line of the RSA key | Masked from the private exponent on (new: lines of large PEM keys). Lines holding only the header, modulus and public exponent stay visible |
 
-[Test source · `test_cloud.py`](../tests/compat/test_cloud.py)
+[Test source · `test_cloud.py`](../../tests/compat/test_cloud.py)
 
 The AWS access key ID and the minio access key are identifiers and stay visible unless you register them.
 
@@ -81,7 +81,7 @@ The AWS access key ID and the minio access key are identifiers and stay visible 
 | confluent-kafka 2.16 | Configuration dictionary in the caller's locals. librdkafka redacts `sasl.password` in its own debug output | Masked |
 | pika 1.5 | `URLParameters` URL in locals. `PlainCredentials` has no value in its repr | Masked |
 
-[Test source · `test_messaging.py`](../tests/compat/test_messaging.py)
+[Test source · `test_messaging.py`](../../tests/compat/test_messaging.py)
 
 ### Signing and key libraries
 
@@ -93,10 +93,10 @@ The AWS access key ID and the minio access key are identifiers and stay visible 
 | ecdsa 0.19 | `secret_multiplier`, SEC1 PEM and DER | Not checked in CI. CVE-2024-23342 has no fixed release, so ecdsa is left out of the pinned set; coincurve and cryptography cover the same integer and SEC1 forms. The test runs if you install ecdsa yourself |
 | cryptography 51 | `private_numbers().private_value`, SEC1, PKCS#8 and OpenSSH PEM, Ed25519 raw bytes | Masked (new: SEC1, Ed25519 PKCS#8 and OpenSSH envelopes) |
 | PyNaCl 1.6 | `bytes(SigningKey)`, the 64-byte libsodium keypair, Hex and Base64 encoders, a typo'd hex seed in locals | Masked |
-| bip-utils 2.14 | The phrase in locals on checksum and word errors, WIF of a registered key | Masked. A derived seed is not masked until registered |
+| bip-utils 2.14 | The phrase in locals on checksum and word errors, WIF of a registered key | Masked, with the seed and master keys of a registered phrase. A child key is not masked until registered |
 | PyJWT 2.15, `hmac` | The signing secret in locals on unsupported algorithms, key type errors and `hmac.new` with text | Masked |
 
-[Test source · `test_crypto.py`](../tests/compat/test_crypto.py)
+[Test source · `test_crypto.py`](../../tests/compat/test_crypto.py)
 
 ## Transformations
 
@@ -119,7 +119,7 @@ For text secrets, the libpq conninfo escaping, the runs of a truncated Base64 ke
 
 ## Known gaps
 
-- **Derived secrets.** Hushfang recognizes registered values and their encodings. It does not compute a BIP-39 seed from a phrase, child keys from a seed, a JWT from its signing key or an X25519 key from an Ed25519 seed. Register each derived secret. `tests/compat/test_crypto.py` keeps an expected-failure test for the seed, so a future change in this policy is visible.
+- **Derived secrets.** A registered phrase covers its BIP-39 seed without a passphrase and its master keys. Hushfang does not compute child keys, a seed with a passphrase, a JWT from its signing key or an X25519 key from an Ed25519 seed. Register each of them. `tests/compat/test_crypto.py` keeps an expected-failure test for a child key, so a future change in this policy is visible.
 - **Short pieces of a malformed URL.** When an unescaped `/`, `?`, `#`, `@` or `:` splits a password, Hushfang masks the pieces of at least six characters that mix letters and digits. A shorter piece such as `wq8Lm` can stay visible in a host or port error. Percent-encode the password in the DSN.
 - **Truncated Base64 with short runs.** A truncated key is masked when its last visible run between `+` and `/` has at least 12 characters with letters and digits. The AWS example secret cut to `wJalrXUtnFEMI/K7MDENG/bPxRfi` stays visible.
 - **Edge bytes of an envelope.** Inside a PEM or DER envelope, the Base64 characters that also encode header bytes stay visible and can carry up to one key byte at each edge.

@@ -1,6 +1,25 @@
-# Where a secret can surface
+# Examples
 
-Run any example from a checkout with uv. Both run offline after dependency installation.
+Every example runs offline after its dependencies are installed, and asserts or shows that the credential is masked. The site shows each one with the output of its last run: [hushfang.dev/examples](https://hushfang.dev/examples/).
+
+## Libraries
+
+[`libraries/`](libraries/) holds one example for each of the 24 libraries Hushfang is tested with. Each makes the real client fail against a closed loopback port, a local server, a mock transport or a damaged input, and logs the failure through a `RedactingFormatter`.
+
+```sh
+uv run --with-editable . --script examples/libraries/requests_demo.py
+```
+
+To run all of them in one environment and save their output:
+
+```sh
+uv run --locked --all-packages --with-requirements tests/compat/requirements.txt \
+  python website/run_examples.py --output hushbench-report/examples
+```
+
+`tests/compat/test_examples.py` runs them in the library test job and checks that each library really exposed a credential and that none is left in the output. Guides: [HTTP clients](../docs/how-to/http-clients.md) · [Databases](../docs/how-to/databases.md) · [Cloud SDKs](../docs/how-to/cloud-sdks.md) · [Message brokers](../docs/how-to/message-brokers.md) · [Signing keys and wallets](../docs/how-to/signing-keys.md)
+
+## Walkthroughs
 
 | Example | What the client receives | What remains useful in the diagnostic |
 | --- | --- | --- |

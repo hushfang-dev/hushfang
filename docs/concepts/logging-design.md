@@ -1,4 +1,4 @@
-# Design principles for logging secrets
+# Designing logs for incidents
 
 A system can prevent every disclosure through its logs by dropping every event. An operator then loses the evidence needed to explain a failure. A practical design has to account for three things together: what escapes, what remains useful to a reader and how much traffic the system can handle. Broader matching can hide useful identifiers and cost more CPU on every record.
 
@@ -14,7 +14,7 @@ Give credentials a secret type when they are created or first read. At this poin
 
 ## Carry what the application knows to the log handler
 
-An application can register a credential before handing it to a client. A formatter can then recognize that value even in a message like `retry failed for %s`, which carries no field name. Hushfang prepares common encodings at registration. When a client emits a Basic authorization header, the matcher can decode the header and check its password against the registry, even if the application registered only the password. The same relationship between registration and output is visible in the [runnable SDK retry example](../README.md#run-the-example).
+An application can register a credential before handing it to a client. A formatter can then recognize that value even in a message like `retry failed for %s`, which carries no field name. Hushfang prepares common encodings at registration. When a client emits a Basic authorization header, the matcher can decode the header and check its password against the registry, even if the application registered only the password. The same relationship between registration and output is visible in the [runnable SDK retry example](../get-started/quickstart.md).
 
 A registry has a cost. It holds sensitive material in memory. Its owner should decide which requests share it, how rotations overlap with queued records and when to discard old values. A four-digit PIN can occur inside an ordinary job ID. Matching shorter fragments broadens that ambiguity.
 
@@ -30,7 +30,7 @@ Generate a request ID independent of the credential and carry it through the ope
 
 Field names help while a payload is still structured. If an SDK passes a dictionary with a `password` key as a logging argument, a Hushfang formatter configured with `mask_extra={"password"}` can mask that field even for a value the registry has never seen. If the SDK serializes the dictionary as JSON, its member names can still identify private fields. Hushfang can mask a configured JSON member in the rendered text. If the client logs only the value or flattens the payload into free text, a registry can still recognize a known value. A string of 64 hexadecimal characters alone gives little basis for deciding whether it is a public digest or a private key.
 
-[See all four combinations in Hushbench](../benchmark/RESULTS.md#password-field).
+[See all four combinations in Hushbench](../../benchmark/RESULTS.md#password-field).
 
 On the final failure, record the traceback where the application decides to give up. Logging the same exception at each intermediate layer creates more copies of anything the exception contains. If the error reporter captures frame locals, a discarded request body or raw credential can reappear in its attachment. Configure that capture separately and inspect the actual report alongside the text log.
 
@@ -46,4 +46,4 @@ For a failed request, keep the operation, public request ID, retry count and exc
 
 Exercise the actual output path with synthetic credentials and public lookalikes. Count exposed values, changed public records, dropped events and formatting failures separately. Measure formatting cost at realistic record sizes and registry sizes. A passing fixture establishes what happens to that input on that path. Each newly observed failure is a reason to add another fixture.
 
-[Hushfang's current coverage](../README.md#coverage) · [How Hushbench tests these principles](../benchmark/README.md)
+[Hushfang's current coverage](limits.md) · [How Hushbench tests these principles](../../benchmark/README.md)

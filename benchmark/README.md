@@ -2,7 +2,7 @@
 
 Hushbench compares what Python logging adapters actually emit for the same synthetic event. Use it to inspect a redaction failure, test an adapter change or contribute a regression case. The runner, corpus and report generator live in this workspace package.
 
-[Detailed results by scenario](RESULTS.md) · [Public vector datasets](SOURCES.md) · [Download reports for five Python versions](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml) · [Design principles](../docs/design-principles.md)
+[Detailed results by scenario](RESULTS.md) · [Public vector datasets](SOURCES.md) · [Download reports for five Python versions](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml) · [Designing logs for incidents](../docs/concepts/logging-design.md)
 
 ![Hushbench runtime comparison on desktop](report-preview.png)
 
@@ -12,7 +12,7 @@ Hushbench compares what Python logging adapters actually emit for the same synth
 
 The Hushfang maintainer writes and curates these fixtures, and the `supported` scope is Hushfang's own contract. Treat a comparison as evidence of how each adapter behaves on that contract, not as an independent ranking. To keep one domain from setting the headline:
 
-- Domain suites run separately. The 78 wallet fixtures, which only a typed key or recovery phrase can match, live in [supplemental-wallet](supplemental-wallet) and run with `task bench:wallet`. The 16 library fixtures in [supplemental-libraries](supplemental-libraries) run with `task bench:libraries`. Their messages were captured from the real clients in `tests/compat`, and the expected output was reviewed case by case after the fixes those tests motivated, so Hushfang matches all of them by construction. Read that suite as a regression record for those fixes, not as a comparison.
+- Domain suites run separately. The 82 wallet fixtures, which only a typed key or recovery phrase can match (four of them check the seed, master key and xpub a registered phrase implies), live in [supplemental-wallet](supplemental-wallet) and run with `task bench:wallet`. The 16 library fixtures in [supplemental-libraries](supplemental-libraries) run with `task bench:libraries`. Their messages were captured from the real clients in `tests/compat`, and the expected output was reviewed case by case after the fixes those tests motivated, so Hushfang matches all of them by construction. Read that suite as a regression record for those fixes, not as a comparison.
 - Reports show a category-balanced exact rate next to the raw count. Each category contributes equally, whatever its size.
 - The default corpus keeps exploratory cases that Hushfang fails by design, such as credentials an SDK read from its own configuration, and public controls that penalize over-masking. A test fails if one category exceeds 30% of the corpus or exploratory cases drop below five.
 - Hushfang and loggingredactor receive the same field names: `password`, `api_key` and `Authorization`. Hushfang ignores case and loggingredactor compares exactly. The Airflow filter keeps its default sensitive-field list, and logmask has no field rule.
@@ -51,7 +51,7 @@ CI runs on CPython 3.11 through 3.15. Download the **hushbench-python-matrix** a
 
 ## Runtime maskers
 
-`task bench:runtimes` runs the same text-registration cases through Hushfang, logmask, loggingredactor, Python's standard formatter, the Airflow Task SDK logging filter and the GitHub Actions runner's native masking assembly. The runner receives formatted text. Airflow receives the log record. Binary registrations are excluded from every column in this comparison. The regular `task bench` includes them. [Runtime results and configurations](RUNTIMES.md) · [Runtime registry research](../docs/runtime-registry.md)
+`task bench:runtimes` runs the same text-registration cases through Hushfang, logmask, loggingredactor, Python's standard formatter, the Airflow Task SDK logging filter and the GitHub Actions runner's native masking assembly. The runner receives formatted text. Airflow receives the log record. Binary registrations are excluded from every column in this comparison. The regular `task bench` includes them. [Runtime results and configurations](RUNTIMES.md) · [Comparison with other tools](../docs/concepts/comparison.md)
 
 ## HTTP request failures
 
@@ -65,7 +65,7 @@ The [HTTP fixtures](hushbench/corpus/http.json) contain five credential-bearing 
 
 ## Secret kinds
 
-The [kinds supplement](supplemental-kinds/kinds.json) declares each secret with its kind: a connection string, a bearer token or an identifier and secret pair. Six cases contain a credential in a spelling that only the kind predicts, such as the password alone from a libpq string or `user:password` in Base64. Two public controls keep the host, database, user and account identifier readable. Adapters without typed registration receive the whole declared value as one string. Run `task bench:kinds`. These fixtures are scored separately from the shared events. [Choosing a kind](../docs/secret-handling.md#choose-a-kind)
+The [kinds supplement](supplemental-kinds/kinds.json) declares each secret with its kind: a connection string, a bearer token or an identifier and secret pair. Seven cases contain a credential in a spelling that only the kind predicts, such as the password alone from a libpq string, the same password in upper case or `user:password` in Base64. Three public controls keep the host, database, user, account identifier and storage endpoint readable. Adapters without typed registration receive the whole declared value as one string. Run `task bench:kinds`. These fixtures are scored separately from the shared events. [Choosing a kind](../docs/how-to/settings.md#choose-a-kind)
 
 ## Registry latency
 
@@ -82,7 +82,7 @@ The [kinds supplement](supplemental-kinds/kinds.json) declares each secret with 
 | Errors and drops | Setup and render errors, empty output and the formatter's omission diagnostic count as failed cases. No observed leak on a dropped event says little about the adapter. |
 | Formatting time | Median microseconds for constructing and formatting one record over warmed batches at 1, 32 and 128 registered credentials. Registration, I/O and transport are excluded. |
 
-The standard formatter is the baseline. Hushfang receives typed secrets and the shared named-field rule. The 0.2.1 default uses bounded token fragments. The second configuration, hushfang-tokens, uses the explicit delimited policy. Competing adapters receive the original values in their supported input types. Logmask runs its public masker on formatted text. Loggingredactor receives escaped literal patterns and the same field rule before formatting. Each adapter gets a fresh record and the same declared values. These configurations and the small, project-maintained corpus affect the comparison. [Adapter implementations](hushbench/adapters.py)
+The standard formatter is the baseline. Hushfang receives typed secrets and the shared named-field rule. The default (`auto`, since 0.2.1) uses bounded token fragments. The second configuration, hushfang-tokens, uses the explicit delimited policy. Competing adapters receive the original values in their supported input types. Logmask runs its public masker on formatted text. Loggingredactor receives escaped literal patterns and the same field rule before formatting. Each adapter gets a fresh record and the same declared values. These configurations and the small, project-maintained corpus affect the comparison. [Adapter implementations](hushbench/adapters.py)
 
 ## When a dictionary becomes text
 
@@ -120,6 +120,6 @@ Add one distinct mechanism per case. When broad matching could destroy useful da
 
 Use synthetic values throughout. Reports intentionally retain the unmasked input and each adapter's actual output. A public control has an empty `forbidden` list. The loader checks that each forbidden value occurs in the original event and is absent from the expected output. It also rejects duplicate names and IDs. Use `{"hex":"deadc0de"}` for binary secrets. The `private_key` and `mnemonic` objects declare a value’s role before it reaches the adapter. `scalar` is a synonym of `private_key` whose field name secret scanners do not flag. Fixtures can include format arguments, a named extra field, exception text, an explicit exception cause and stack information.
 
-Use `supported` for the shared contract, `token-policy` for both fragment-aware policies, `default-policy` for the 0.2.1 default and `exploratory` for a target outside a contract. Every case counts toward each adapter’s totals. CI requires exact output for each Hushfang profile on its declared contract. An exploratory failure stays visible for comparison. Run `task bench:precision` for a separate corpus of public lookalikes, passphrases, URL credentials and XML-RPC header octets. To add an adapter, implement the builder in [adapters.py](hushbench/adapters.py), pin its dependency in [pyproject.toml](pyproject.toml) and refresh the workspace lock.
+Use `supported` for the shared contract, `token-policy` for both fragment-aware policies, `default-policy` for the default `auto` policy and `exploratory` for a target outside a contract. Every case counts toward each adapter’s totals. CI requires exact output for each Hushfang profile on its declared contract. An exploratory failure stays visible for comparison. Run `task bench:precision` for a separate corpus of public lookalikes, passphrases, URL credentials and XML-RPC header octets. To add an adapter, implement the builder in [adapters.py](hushbench/adapters.py), pin its dependency in [pyproject.toml](pyproject.toml) and refresh the workspace lock.
 
 [Library and example](../README.md) · [Corpus loader and schema](hushbench/scenarios.py)

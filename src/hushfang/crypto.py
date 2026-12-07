@@ -1,8 +1,10 @@
-"""Recognition of explicitly registered private material. No signing or key derivation."""
+"""Recognition of explicitly registered private material, and the seed and master keys that
+wallets derive from a recovery phrase. No signing."""
 
 import base64
 import binascii
 import hashlib
+import hmac
 import json
 import re
 import unicodedata
@@ -106,6 +108,49 @@ def key_material(value: str | bytes) -> bytes | None:
     if isinstance(value, bytes):
         return value
     return _key_bytes(value.strip())
+
+
+# BIP-39 phrases have 12 to 24 words in steps of three.
+_MNEMONIC_LENGTHS = frozenset({12, 15, 18, 21, 24})
+# BIP32 and SLIP-10 master key derivation: HMAC-SHA512 keys and the curve orders that a
+# valid master key must stay below. Ed25519 accepts any 32-byte value.
+_MASTER_CURVES = (
+    (b"Bitcoin seed", _ORDER),
+    (b"Nist256p1 seed", 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551),
+    (b"ed25519 seed", None),
+)
+
+
+# Every depth-0 xprv or tprv starts with the same 16 Base58 characters, set by the version
+# and the zero depth, fingerprint and child number. They identify no key.
+MASTER_HEADER_CHARS = 16
+
+
+def mnemonic_secrets(phrase: str) -> tuple[bytes | None, list[bytes], list[str]]:
+    """The BIP-39 seed of a recovery phrase without a passphrase, its BIP32 and SLIP-10
+    master private keys, and the extended private keys (xprv, tprv) that print the BIP32 one.
+
+    A phrase of another length returns nothing. The checksum is not checked: wallets derive
+    the seed from the words as typed, and a leak of the seed does not depend on it.
+    """
+    words = unicodedata.normalize("NFKD", phrase).split()
+    if len(words) not in _MNEMONIC_LENGTHS:
+        return None, [], []
+    sentence = " ".join(words).encode("utf-8")
+    seed = hashlib.pbkdf2_hmac("sha512", sentence, b"mnemonic", 2048)
+    keys, extended = [], []
+    for label, order in _MASTER_CURVES:
+        digest = hmac.digest(label, seed, "sha512")
+        # SLIP-10 retries with the digest until the key is valid; it fails with odds of 2^-127.
+        while order and not 0 < int.from_bytes(digest[:32]) < order:
+            digest = hmac.digest(label, digest, "sha512")
+        key, chain = digest[:32], digest[32:]
+        keys.append(key)
+        if label == b"Bitcoin seed":
+            for version in _PRIVATE_VERSIONS:
+                payload = version + bytes(9) + chain + b"\x00" + key
+                extended.append(_base58(payload + _checksum(payload)))
+    return seed, keys, extended
 
 
 def key_encodings(raw: bytes) -> set[str]:

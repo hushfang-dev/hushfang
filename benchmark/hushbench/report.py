@@ -154,7 +154,7 @@ def site_header(root: str, icon: str, section: str) -> str:
             root=escape(root, quote=True),
             icon=escape(icon, quote=True),
             docs="page" if section == "docs" else "false",
-            httpx="page" if section == "httpx" else "false",
+            examples="page" if section == "examples" else "false",
             bench="page" if section == "hushbench" else "false",
         )
     )

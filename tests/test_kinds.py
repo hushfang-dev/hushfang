@@ -7,12 +7,14 @@ from hushfang import (
     SecretCredentials,
     SecretDSN,
     SecretKey,
+    SecretMnemonic,
     SecretRegistry,
     SecretSeed,
     SecretText,
     SecretToken,
     SecretURL,
 )
+from hushfang.crypto import mnemonic_secrets
 from hushfang.matching import Registration
 from hushfang.profiles import CREDENTIALS, DSN, GENERIC, KEY, SEED, TOKEN, add_secret, profile_for
 
@@ -99,6 +101,24 @@ class ConnectionStringTests(unittest.TestCase):
         public = "Server=tcp:sql.example.net,1433;Uid=report AccountName=acme"
         self.assertEqual(secrets.redact(public), public)
 
+    def test_public_endpoints_of_a_connection_string_stay_visible(self):
+        azure = SecretDSN(
+            "DefaultEndpointsProtocol=http;AccountName=devacct;"
+            f"AccountKey={ACCOUNT_KEY};BlobEndpoint=http://127.0.0.1:10000/devacct;"
+        )
+        postgres = SecretDSN("postgresql://app:Tr0ub4dor-x9Q@db.internal:5432/orders")
+        for mode in ("auto", "exact", "delimited"):
+            with self.subTest(mode=mode):
+                secrets = SecretRegistry(token_mode=mode)
+                secrets.register(azure, postgres)
+                for public in (
+                    "GET http://127.0.0.1:10000/devacct/orders?restype=container failed",
+                    "could not connect to db.internal:5432/orders",
+                ):
+                    self.assertEqual(secrets.redact(public), public)
+                self.assertEqual(secrets.redact(f"key {ACCOUNT_KEY}"), "key ***")
+                self.assertEqual(secrets.redact("auth Tr0ub4dor-x9Q"), "auth ***")
+
     def test_semicolon_values_keep_spaces_and_quotes(self):
         dsn = SecretDSN('Server=tcp:x;User ID=report;Password=two words;Token="q;""r";')
         secrets = registry(dsn)
@@ -153,6 +173,38 @@ class TokenTests(unittest.TestCase):
         self.assertEqual(secrets.redact(token.upper()), "***")
         self.assertEqual(secrets.redact(token[:20] + "..."), "***...")
         self.assertEqual(secrets.redact("prefix sk_live_ only"), "prefix sk_live_ only")
+
+    def test_passwords_of_connection_strings_and_pairs_match_in_any_case(self):
+        secrets = SecretRegistry()
+        secrets.register(
+            SecretDSN("host=db.internal user=app password=Hunter2Moon"),
+            SecretDSN("postgresql://app:Kelp%2177Fig@db.internal/orders"),
+            SecretDSN("jdbc:postgresql://db.internal/orders?user=app&password=Moss9Lark4"),
+            SecretCredentials.from_pair("svc-reporter", "Plum88Rivet"),
+        )
+        for value in ("Hunter2Moon", "Kelp!77Fig", "Moss9Lark4", "Plum88Rivet"):
+            for spelling in (value.upper(), value.lower()):
+                with self.subTest(spelling=spelling):
+                    self.assertEqual(secrets.redact(f"auth {spelling}"), "auth ***")
+        public = "HOST=DB.INTERNAL USER=APP svc-reporter"
+        self.assertEqual(secrets.redact(public), public)
+
+    def test_encoded_case_variants_of_passwords_are_masked(self):
+        secrets = SecretRegistry()
+        secrets.register(
+            SecretDSN("host=db.internal user=app password=Hunter2Moon"),
+            SecretDSN("postgresql://app:Kelp%2177Fig@db.internal/orders"),
+            SecretCredentials.from_pair("svc-reporter", "Plum88Rivet"),
+        )
+        for value in ("Hunter2Moon", "Kelp!77Fig", "Plum88Rivet"):
+            for spelling in (value.upper(), value.lower()):
+                for user in ("app", "svc-reporter", "someone-else"):
+                    basic = base64.b64encode(f"{user}:{spelling}".encode()).decode()
+                    with self.subTest(spelling=spelling, user=user):
+                        self.assertEqual(secrets.redact(f"Basic {basic}"), "Basic ***")
+                encoded = base64.b64encode(spelling.encode()).decode()
+                with self.subTest(spelling=spelling, form="base64"):
+                    self.assertEqual(secrets.redact(f"pw={encoded}"), "pw=***")
 
     def test_case_variants_are_limited_to_tokens(self):
         for secret in (SecretText("Cedar47Mint99Plum"), SecretToken("Short1Tok3n")):
@@ -214,6 +266,71 @@ class CredentialTests(unittest.TestCase):
             settings.model_dump(mode="json"),
             {"creds": "**********", "token": "**********", "dsn": "**********"},
         )
+
+
+class MnemonicDerivationTests(unittest.TestCase):
+    # The BIP-39 test phrase. Its seed and xprv are the published test vectors.
+    PHRASE = "abandon " * 11 + "about"
+    SEED = (
+        "5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc1"
+        "9a5ac40b389cd370d086206dec8aa6c43daea6690f20ad3d8d48b2d2ce9e38e4"
+    )
+    MASTER_KEYS = (
+        "1837c1be8e2995ec11cda2b066151be2cfb48adf9e47b151d46adab3a21cdf67",  # BIP32 secp256k1
+        "8e78e451bfb137afc6ab230725d621f0880801989328d970073288856d7ab996",  # SLIP-10 P-256
+        "560f9f3c94558b6551928bb781cf6092c6b8800b4fc544af2c9444ed126d51aa",  # SLIP-10 Ed25519
+    )
+    XPRV = "".join(
+        (
+            "xprv9s21ZrQH143K3GJpoapnV8SFfukcVBSfeCficPSGfubmSFDxo1ku",
+            "HnLisriDvSnRRuL2Qrg5ggqHKNVpxR86QEC8w35uxmGoggxtQTPvfUu",
+        )
+    )
+    XPUB = "".join(
+        (
+            "xpub661MyMwAqRbcFkPHucMnrGNzDwb6teAX1RbKQmqtEF8kK3Z7LZ59",
+            "qafCjB9eCRLiTVG3uxBxgKvRgbubRhqSKXnGGb1aoaqLrpMBDrVxga8",
+        )
+    )
+
+    def test_vectors(self):
+        seed, keys, extended = mnemonic_secrets("  " + self.PHRASE.replace(" ", "   ") + "\n")
+        assert seed is not None
+        self.assertEqual(seed.hex(), self.SEED)
+        self.assertEqual([key.hex() for key in keys], list(self.MASTER_KEYS))
+        self.assertIn(self.XPRV, extended)
+        self.assertEqual(mnemonic_secrets("only three words"), (None, [], []))
+
+    def test_derived_secrets_are_masked_and_public_keys_stay(self):
+        secrets = registry(SecretMnemonic(self.PHRASE))
+        seed = bytes.fromhex(self.SEED)
+        for leak in (
+            f"seed={self.SEED}",
+            f"seed={self.SEED[:40]}",
+            f"seed={base64.b64encode(seed).decode()}",
+            *(f"master={key}" for key in self.MASTER_KEYS),
+            f"root={self.XPRV}",
+        ):
+            with self.subTest(leak=leak[:16]):
+                self.assertEqual(secrets.redact(leak), leak.partition("=")[0] + "=***")
+        public = f"root={self.XPUB}"
+        self.assertEqual(secrets.redact(public), public)
+
+    def test_a_phrase_in_another_case_covers_the_lowercase_derivation(self):
+        for phrase in (self.PHRASE.upper(), self.PHRASE.title()):
+            secrets = registry(SecretMnemonic(phrase))
+            with self.subTest(phrase=phrase[:12]):
+                self.assertEqual(secrets.redact(f"seed={self.SEED}"), "seed=***")
+                self.assertEqual(secrets.redact(f"root={self.XPRV}"), "root=***")
+                self.assertEqual(secrets.redact(f"master={self.MASTER_KEYS[0]}"), "master=***")
+                self.assertEqual(secrets.redact(f"root={self.XPUB}"), f"root={self.XPUB}")
+
+    def test_a_truncated_xprv_is_masked_after_the_shared_header(self):
+        secrets = registry(SecretMnemonic(self.PHRASE))
+        self.assertEqual(secrets.redact(f"root={self.XPRV[:40]}"), f"root={self.XPRV[:16]}***")
+        # Another wallet's master xprv shares only the header and stays as it was.
+        other = mnemonic_secrets("zoo " * 11 + "wrong")[2][0]
+        self.assertEqual(secrets.redact(f"root={other}"), f"root={other}")
 
 
 if __name__ == "__main__":
