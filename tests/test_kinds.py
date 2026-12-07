@@ -298,6 +298,13 @@ class MnemonicDerivationTests(unittest.TestCase):
         public = f"root={self.XPUB}"
         self.assertEqual(secrets.redact(public), public)
 
+    def test_a_truncated_xprv_is_masked_after_the_shared_header(self):
+        secrets = registry(SecretMnemonic(self.PHRASE))
+        self.assertEqual(secrets.redact(f"root={self.XPRV[:40]}"), f"root={self.XPRV[:16]}***")
+        # Another wallet's master xprv shares only the header and stays as it was.
+        other = mnemonic_secrets("zoo " * 11 + "wrong")[2][0]
+        self.assertEqual(secrets.redact(f"root={other}"), f"root={other}")
+
 
 if __name__ == "__main__":
     unittest.main()

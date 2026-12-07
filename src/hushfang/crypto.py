@@ -121,6 +121,11 @@ _MASTER_CURVES = (
 )
 
 
+# Every depth-0 xprv or tprv starts with the same 16 Base58 characters, set by the version
+# and the zero depth, fingerprint and child number. They identify no key.
+MASTER_HEADER_CHARS = 16
+
+
 def mnemonic_secrets(phrase: str) -> tuple[bytes | None, list[bytes], list[str]]:
     """The BIP-39 seed of a recovery phrase without a passphrase, its BIP32 and SLIP-10
     master private keys, and the extended private keys (xprv, tprv) that print the BIP32 one.

@@ -13,7 +13,13 @@ from urllib.parse import parse_qsl, quote, unquote, unquote_to_bytes, urlsplit
 
 from pydantic import AnyUrl, Secret, SecretBytes, SecretStr
 
-from .crypto import key_encodings, key_material, mnemonic_secrets, phrase_triples
+from .crypto import (
+    MASTER_HEADER_CHARS,
+    key_encodings,
+    key_material,
+    mnemonic_secrets,
+    phrase_triples,
+)
 from .matching import (
     Registration,
     _add_bytes,
@@ -227,7 +233,9 @@ def _mnemonic_derivations(value: str | bytes, batch: Registration) -> None:
     for key in keys:
         _key_envelopes(key, batch)
     batch.forms.update(extended)
-    batch.key_forms.update(extended)
+    # A truncated xprv is matched by its key part. The shared header would match the start of
+    # any other master xprv, so it is not indexed.
+    batch.key_forms.update(text[MASTER_HEADER_CHARS:] for text in extended)
 
 
 def _key_envelopes(value: str | bytes, batch: Registration, *, whole: bool = False) -> None:

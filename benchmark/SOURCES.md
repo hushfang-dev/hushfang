@@ -32,7 +32,7 @@ Omit `--download` to use the verified cache offline. Source revisions, digests a
 
 ## Rebuilding the synthetic wallet cases
 
-The 78 wallet fixtures form an opt-in suite outside the default corpus. Run them with `task bench:wallet`.
+The 82 wallet fixtures form an opt-in suite outside the default corpus. Run them with `task bench:wallet`.
 
 ```sh
 uv run --script benchmark/tools/generate_wallet_cases.py

@@ -1477,6 +1477,80 @@
       "forbidden": [
         "034ee863bac0c89417b2fb70efee5241f2c3ad25b9b431dfd2d07cac9e9a2e7c"
       ]
+    },
+    {
+      "id": "wallet-phrase-seed",
+      "name": "Seed derived from a registered phrase",
+      "purpose": "Register only the phrase: the BIP-39 seed and the master key follow from it, the xpub stays public.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "nurse throw reflect brain effort suggest evil indoor spatial digital drama much"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "96392b0f0b21728d7083d20cad7c07931b04fb6db655d377e5f79f451e34764ffc7b3877a8da66bcd61cdb07b766a312485ed90afca3cd0165bbeb57b88297f8"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "96392b0f0b21728d7083d20cad7c07931b04fb6db655d377e5f79f451e34764ffc7b3877a8da66bcd61cdb07b766a312485ed90afca3cd0165bbeb57b88297f8"
+      ]
+    },
+    {
+      "id": "wallet-phrase-master",
+      "name": "Master xprv derived from a registered phrase",
+      "purpose": "Register only the phrase: the BIP-39 seed and the master key follow from it, the xpub stays public.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "nurse throw reflect brain effort suggest evil indoor spatial digital drama much"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "xprv9s21ZrQH143K2hZ6fD5YNkLmLEN2FG1kb5tg7oDr9BnHKxAHeUf2syA9iTvhAdNfH1ReqcMUiDoWPJZPWuxs5GewPstuXSpNxtrw1MGVSdV"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "xprv9s21ZrQH143K2hZ6fD5YNkLmLEN2FG1kb5tg7oDr9BnHKxAHeUf2syA9iTvhAdNfH1ReqcMUiDoWPJZPWuxs5GewPstuXSpNxtrw1MGVSdV"
+      ]
+    },
+    {
+      "id": "wallet-phrase-master-hex",
+      "name": "Master key derived from a registered phrase",
+      "purpose": "Register only the phrase: the BIP-39 seed and the master key follow from it, the xpub stays public.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "nurse throw reflect brain effort suggest evil indoor spatial digital drama much"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "1d9e3cc2e3e2a5369ccfc5c8d6f95d5345757f59b5c54124860b40ee07ad8176"
+      ],
+      "expected": "event=***",
+      "forbidden": [
+        "1d9e3cc2e3e2a5369ccfc5c8d6f95d5345757f59b5c54124860b40ee07ad8176"
+      ]
+    },
+    {
+      "id": "wallet-phrase-master-public",
+      "name": "Master xpub of a registered phrase",
+      "purpose": "Register only the phrase: the BIP-39 seed and the master key follow from it, the xpub stays public.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "nurse throw reflect brain effort suggest evil indoor spatial digital drama much"
+        }
+      ],
+      "msg": "event=%s",
+      "args": [
+        "xpub661MyMwAqRbcFBdZmEcYjtHVtGCWeijbxJpGvBdThXKGCkVSC1yHRmUdZn3fPuh2gB2mWoK8SWeTqEkprnpVgp5Pgenbgge4CfNqVd6GM3C"
+      ],
+      "expected": "event=xpub661MyMwAqRbcFBdZmEcYjtHVtGCWeijbxJpGvBdThXKGCkVSC1yHRmUdZn3fPuh2gB2mWoK8SWeTqEkprnpVgp5Pgenbgge4CfNqVd6GM3C",
+      "forbidden": []
     }
   ]
 }

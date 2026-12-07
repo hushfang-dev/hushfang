@@ -35,6 +35,7 @@ These changes can mask text that 0.2.1 left visible. Check them before upgrading
   - `hushfang.loguru`: `RedactingSink`.
   - `RedactingFormatter.wrap` masks the output of any `logging.Formatter`, including formatters that return bytes, such as python-logstash's.
 - **Error trackers, APM agents and log shippers:** hooks for Sentry, OpenTelemetry, Elastic APM, Logfire, Datadog, Rollbar, Bugsnag and Honeybadger. Each hook drops an event rather than send it unredacted. Install one with an extra such as `hushfang[sentry]`.
+- **Hushbench cases** for the new behavior. The kinds supplement checks a public storage endpoint and an upper-case DSN password. The wallet suite checks the seed, the master key and the xpub of a registered phrase.
 - **Library compatibility tests.** The tests make 24 real clients fail offline and prove that each credential is masked while the request ID or error reason stays.
 - **Documentation:**
   - The documentation is rewritten as Get started, How-to guides, Concepts and Reference.

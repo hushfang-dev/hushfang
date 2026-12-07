@@ -125,6 +125,36 @@
       "msg": "user svc-reporter denied by policy",
       "expected": "user svc-reporter denied by policy",
       "forbidden": []
+    },
+    {
+      "id": "kinds-dsn-public-endpoint",
+      "name": "Public storage endpoint from a connection string",
+      "purpose": "A storage client logs the endpoint it calls. The account key in the same connection string must not turn the endpoint into a secret.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "dsn": "DefaultEndpointsProtocol=http;AccountName=devacct;AccountKey=ZGV2YWNjdA==;BlobEndpoint=http://127.0.0.1:10000/devacct;"
+        }
+      ],
+      "msg": "GET http://127.0.0.1:10000/devacct/orders?restype=container failed for devacct",
+      "expected": "GET http://127.0.0.1:10000/devacct/orders?restype=container failed for devacct",
+      "forbidden": []
+    },
+    {
+      "id": "kinds-dsn-password-uppercase",
+      "name": "Uppercased password from a libpq connection string",
+      "purpose": "A case-insensitive store echoes the password in upper case. Only the password property is declared secret.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "dsn": "host=db.internal port=5432 dbname=orders user=app password=Tern41Quay"
+        }
+      ],
+      "msg": "auth failed for app: TERN41QUAY",
+      "expected": "auth failed for app: ***",
+      "forbidden": [
+        "TERN41QUAY"
+      ]
     }
   ]
 }
