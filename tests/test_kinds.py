@@ -277,6 +277,7 @@ class MnemonicDerivationTests(unittest.TestCase):
 
     def test_vectors(self):
         seed, keys, extended = mnemonic_secrets("  " + self.PHRASE.replace(" ", "   ") + "\n")
+        assert seed is not None
         self.assertEqual(seed.hex(), self.SEED)
         self.assertEqual([key.hex() for key in keys], list(self.MASTER_KEYS))
         self.assertIn(self.XPRV, extended)
