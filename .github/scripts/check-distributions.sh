@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
+uv run --no-project --python 3.14 python "$root/.github/scripts/check-release.py"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 uv build --no-sources --package hushfang --out-dir "$stage/dist"

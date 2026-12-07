@@ -18,11 +18,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.13.13'
-      - name: Check release version
-        if: github.event_name == 'release'
+      - name: Check project and release versions
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: test "$RELEASE_TAG" = "v$(uv version --short --package hushfang)"
+        run: uv run --no-project --python 3.14 python .github/scripts/check-release.py
       - name: Build wheel and source distribution
         run: uv build --no-sources --package hushfang --out-dir "$RUNNER_TEMP/packages"
       - name: Install and test each distribution in isolation
