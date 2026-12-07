@@ -7,12 +7,14 @@ from hushfang import (
     SecretCredentials,
     SecretDSN,
     SecretKey,
+    SecretMnemonic,
     SecretRegistry,
     SecretSeed,
     SecretText,
     SecretToken,
     SecretURL,
 )
+from hushfang.crypto import mnemonic_secrets
 from hushfang.matching import Registration
 from hushfang.profiles import CREDENTIALS, DSN, GENERIC, KEY, SEED, TOKEN, add_secret, profile_for
 
@@ -172,6 +174,20 @@ class TokenTests(unittest.TestCase):
         self.assertEqual(secrets.redact(token[:20] + "..."), "***...")
         self.assertEqual(secrets.redact("prefix sk_live_ only"), "prefix sk_live_ only")
 
+    def test_passwords_of_connection_strings_and_pairs_match_in_any_case(self):
+        secrets = SecretRegistry()
+        secrets.register(
+            SecretDSN("host=db.internal user=app password=Hunter2Moon"),
+            SecretDSN("postgresql://app:Kelp%2177Fig@db.internal/orders"),
+            SecretCredentials.from_pair("svc-reporter", "Plum88Rivet"),
+        )
+        for value in ("Hunter2Moon", "Kelp!77Fig", "Plum88Rivet"):
+            for spelling in (value.upper(), value.lower()):
+                with self.subTest(spelling=spelling):
+                    self.assertEqual(secrets.redact(f"auth {spelling}"), "auth ***")
+        public = "HOST=DB.INTERNAL USER=APP svc-reporter"
+        self.assertEqual(secrets.redact(public), public)
+
     def test_case_variants_are_limited_to_tokens(self):
         for secret in (SecretText("Cedar47Mint99Plum"), SecretToken("Short1Tok3n")):
             with self.subTest(secret=type(secret).__name__):
@@ -232,6 +248,54 @@ class CredentialTests(unittest.TestCase):
             settings.model_dump(mode="json"),
             {"creds": "**********", "token": "**********", "dsn": "**********"},
         )
+
+
+class MnemonicDerivationTests(unittest.TestCase):
+    # The BIP-39 test phrase. Its seed and xprv are the published test vectors.
+    PHRASE = "abandon " * 11 + "about"
+    SEED = (
+        "5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc1"
+        "9a5ac40b389cd370d086206dec8aa6c43daea6690f20ad3d8d48b2d2ce9e38e4"
+    )
+    MASTER_KEYS = (
+        "1837c1be8e2995ec11cda2b066151be2cfb48adf9e47b151d46adab3a21cdf67",  # BIP32 secp256k1
+        "8e78e451bfb137afc6ab230725d621f0880801989328d970073288856d7ab996",  # SLIP-10 P-256
+        "560f9f3c94558b6551928bb781cf6092c6b8800b4fc544af2c9444ed126d51aa",  # SLIP-10 Ed25519
+    )
+    XPRV = "".join(
+        (
+            "xprv9s21ZrQH143K3GJpoapnV8SFfukcVBSfeCficPSGfubmSFDxo1ku",
+            "HnLisriDvSnRRuL2Qrg5ggqHKNVpxR86QEC8w35uxmGoggxtQTPvfUu",
+        )
+    )
+    XPUB = "".join(
+        (
+            "xpub661MyMwAqRbcFkPHucMnrGNzDwb6teAX1RbKQmqtEF8kK3Z7LZ59",
+            "qafCjB9eCRLiTVG3uxBxgKvRgbubRhqSKXnGGb1aoaqLrpMBDrVxga8",
+        )
+    )
+
+    def test_vectors(self):
+        seed, keys, extended = mnemonic_secrets("  " + self.PHRASE.replace(" ", "   ") + "\n")
+        self.assertEqual(seed.hex(), self.SEED)
+        self.assertEqual([key.hex() for key in keys], list(self.MASTER_KEYS))
+        self.assertIn(self.XPRV, extended)
+        self.assertEqual(mnemonic_secrets("only three words"), (None, [], []))
+
+    def test_derived_secrets_are_masked_and_public_keys_stay(self):
+        secrets = registry(SecretMnemonic(self.PHRASE))
+        seed = bytes.fromhex(self.SEED)
+        for leak in (
+            f"seed={self.SEED}",
+            f"seed={self.SEED[:40]}",
+            f"seed={base64.b64encode(seed).decode()}",
+            *(f"master={key}" for key in self.MASTER_KEYS),
+            f"root={self.XPRV}",
+        ):
+            with self.subTest(leak=leak[:16]):
+                self.assertEqual(secrets.redact(leak), leak.partition("=")[0] + "=***")
+        public = f"root={self.XPUB}"
+        self.assertEqual(secrets.redact(public), public)
 
 
 if __name__ == "__main__":

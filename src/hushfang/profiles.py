@@ -9,11 +9,11 @@ import base64
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from urllib.parse import parse_qsl, quote, unquote_to_bytes, urlsplit
+from urllib.parse import parse_qsl, quote, unquote, unquote_to_bytes, urlsplit
 
 from pydantic import AnyUrl, Secret, SecretBytes, SecretStr
 
-from .crypto import key_encodings, key_material, phrase_triples
+from .crypto import key_encodings, key_material, mnemonic_secrets, phrase_triples
 from .matching import (
     Registration,
     _add_bytes,
@@ -52,6 +52,7 @@ _SECRET_PROPERTY = re.compile(
 _USER_PROPERTY = frozenset({"user", "uid", "username", "userid"})
 _JWT = re.compile(r"[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}")
 _MIN_CASE_VARIANT = 16
+_MIN_CASE_CHANGE = 8
 _MAX_INDEXED_ENVELOPE = 16384
 
 
@@ -99,6 +100,21 @@ def _literal(value: str | bytes, batch: Registration) -> None:
     for part in stripped.split():
         if part != stripped and _looks_like_token(part):
             _add_text(part, batch.forms, batch.passwords, batch.tokens)
+
+
+def _case_variants(text: str) -> set[str]:
+    """Upper- and lower-case spellings of a password or token, as an error message or a
+    case-insensitive store prints it. Only for the password of a connection string or a
+    credential pair, and for long tokens: a plain SecretStr keeps its exact case, because a
+    public slug can share its lowercase spelling. Only values with letters and digits."""
+    if not (
+        _MIN_CASE_CHANGE <= len(text) <= 256
+        and any(c.isalpha() for c in text)
+        and any(c.isdigit() for c in text)
+        and not any(c.isspace() for c in text)
+    ):
+        return set()
+    return {text.lower(), text.upper()} - {text}
 
 
 def _password_pieces(value: str | bytes, batch: Registration) -> None:
@@ -197,6 +213,21 @@ def _phrase_runs(value: str | bytes, batch: Registration) -> None:
         phrases, han = phrase_triples(value)
         batch.phrases.update(phrases)
         batch.han |= han
+
+
+def _mnemonic_derivations(value: str | bytes, batch: Registration) -> None:
+    """Wallet code logs what it derives from a phrase: the BIP-39 seed, the master private
+    keys and the extended private key. Mask them like registered keys."""
+    if not isinstance(value, str):
+        return
+    seed, keys, extended = mnemonic_secrets(value)
+    if seed is None:
+        return
+    _key_envelopes(seed, batch, whole=True)
+    for key in keys:
+        _key_envelopes(key, batch)
+    batch.forms.update(extended)
+    batch.key_forms.update(extended)
 
 
 def _key_envelopes(value: str | bytes, batch: Registration, *, whole: bool = False) -> None:
@@ -342,6 +373,13 @@ def _dsn_literal(value: str | bytes, batch: Registration) -> None:
 def _dsn_password_pieces(value: str | bytes, batch: Registration) -> None:
     """Cut pieces of the credential properties, not of the whole string: a piece of a
     connection string can be a public endpoint such as `BlobEndpoint=http://host/account`."""
+    if isinstance(value, str) and _URL_SCHEME.match(value):
+        try:
+            password = urlsplit(value).password
+        except ValueError:
+            password = None
+        if password:
+            batch.forms.update(_case_variants(unquote(password)))
     if isinstance(value, str) and not _URL_SCHEME.match(value) and not _JDBC.match(value):
         properties = _properties(value)
         if properties:
@@ -368,6 +406,7 @@ def _connection_properties(value: str | bytes, batch: Registration) -> None:
         if not secret or not _SECRET_PROPERTY.search(name):
             continue
         _literal(secret, batch)
+        batch.forms.update(_case_variants(secret))
         # Keep the spelling inside quotes or braces, escapes included, as the string wrote it.
         quoted = len(raw) >= 2 and raw[0] in "{'\""
         batch.forms.update(f for f in (raw, raw[1:-1] if quoted else raw) if f and f != secret)
@@ -388,7 +427,7 @@ def _token_variants(value: str | bytes, batch: Registration) -> None:
             for segment in (claims + "." + signature, signature):
                 _add_text(segment, batch.forms, batch.passwords, batch.tokens)
         elif len(part) >= _MIN_CASE_VARIANT and _looks_like_token(part):
-            batch.forms.update(v for v in (part.lower(), part.upper()) if v != part)
+            batch.forms.update(_case_variants(part))
 
 
 def _joined_pair(identifier: str, secret: str, batch: Registration) -> None:
@@ -412,11 +451,12 @@ def _credential_pair(value: str | bytes, batch: Registration) -> None:
         return
     identifier, _, secret = value.partition(":")
     _literal(secret, batch)
+    batch.forms.update(_case_variants(secret))
     _joined_pair(identifier, secret, batch)
 
 
 GENERIC = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts))
-MNEMONIC = Profile((_phrase_runs, _binary_envelopes, _literal, _url_parts))
+MNEMONIC = Profile((_phrase_runs, _binary_envelopes, _literal, _url_parts, _mnemonic_derivations))
 KEY = Profile((_key_envelopes, _literal, _url_parts), fragments=False)
 SEED = Profile((_seed_envelopes, _literal, _url_parts), fragments=False)
 DSN = Profile(

@@ -215,14 +215,38 @@ class BipUtilsTests(LeakAssertions):
         seen = observe(registry(), nothing, expect_error=False, show=lambda: {"wif": wif})
         self.assertMasked(seen, (wif,), channels=("repr",))
 
-    @unittest.expectedFailure
-    def test_derived_seed_is_not_known_until_registered(self):
-        # Known gap: Hushfang never derives keys. Register SecretSeed(seed) and each child key.
-        from bip_utils import Bip39SeedGenerator
+    def test_seed_and_master_keys_derived_from_a_registered_phrase(self):
+        from bip_utils import (
+            Bip32Slip10Ed25519,
+            Bip32Slip10Nist256p1,
+            Bip32Slip10Secp256k1,
+            Bip39SeedGenerator,
+        )
 
         seed = Bip39SeedGenerator(MNEMONIC).Generate()
-        seen = observe(registry(), nothing, expect_error=False, show=lambda: {"seed": seed.hex()})
-        self.assertMasked(seen, (seed.hex(),), channels=("repr",))
+        bip32 = Bip32Slip10Secp256k1.FromSeed(seed)
+        derived = {
+            "seed": seed.hex(),
+            "bip32": bip32.PrivateKey().Raw().ToHex(),
+            "xprv": bip32.PrivateKey().ToExtended(),
+            "p256": Bip32Slip10Nist256p1.FromSeed(seed).PrivateKey().Raw().ToHex(),
+            "ed25519": Bip32Slip10Ed25519.FromSeed(seed).PrivateKey().Raw().ToHex(),
+            "xpub": bip32.PublicKey().ToExtended(),
+        }
+        seen = observe(registry(), nothing, expect_error=False, show=lambda: derived)
+        private = tuple(value for name, value in derived.items() if name != "xpub")
+        self.assertMasked(seen, private, keep=(derived["xpub"],), channels=("repr",))
+
+    @unittest.expectedFailure
+    def test_child_key_is_not_known_until_registered(self):
+        # Known gap: child keys depend on a derivation path. Register each one you derive.
+        from bip_utils import Bip39SeedGenerator, Bip44, Bip44Changes, Bip44Coins
+
+        seed = Bip39SeedGenerator(MNEMONIC).Generate()
+        account = Bip44.FromSeed(seed, Bip44Coins.ETHEREUM).Purpose().Coin().Account(0)
+        child = account.Change(Bip44Changes.CHAIN_EXT).AddressIndex(0).PrivateKey().Raw().ToHex()
+        seen = observe(registry(), nothing, expect_error=False, show=lambda: {"key": child})
+        self.assertMasked(seen, (child,), channels=("repr",))
 
 
 @unittest.skipUnless(installed("jwt"), "PyJWT is not installed")
