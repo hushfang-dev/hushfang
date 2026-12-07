@@ -185,6 +185,15 @@ class PynaclTests(LeakAssertions):
         )
         self.assertMasked(seen, KEY_FORMS, channels=("repr",))
 
+    def test_curve25519_conversion(self):
+        import nacl.encoding
+        import nacl.signing
+
+        converted = nacl.signing.SigningKey(RAW).to_curve25519_private_key()
+        forms = (bytes(converted).hex(), converted.encode(nacl.encoding.Base64Encoder).decode())
+        seen = observe(registry(), nothing, expect_error=False, show=lambda: {"x25519": forms})
+        self.assertMasked(seen, forms, channels=("repr",))
+
     def test_bad_hex_seed(self):
         import nacl.encoding
         import nacl.signing
@@ -242,16 +251,76 @@ class BipUtilsTests(LeakAssertions):
                 private = tuple(value for name, value in derived.items() if name != "xpub")
                 self.assertMasked(seen, private, keep=(derived["xpub"],), channels=("repr",))
 
-    @unittest.expectedFailure
-    def test_child_key_is_not_known_until_registered(self):
-        # Known gap: child keys depend on a derivation path. Register each one you derive.
-        from bip_utils import Bip39SeedGenerator, Bip44, Bip44Changes, Bip44Coins
+    def test_child_keys_on_common_paths(self):
+        from bip_utils import (
+            Bip39SeedGenerator,
+            Bip44,
+            Bip44Changes,
+            Bip44Coins,
+            Bip84,
+            Bip84Coins,
+        )
 
         seed = Bip39SeedGenerator(MNEMONIC).Generate()
-        account = Bip44.FromSeed(seed, Bip44Coins.ETHEREUM).Purpose().Coin().Account(0)
-        child = account.Change(Bip44Changes.CHAIN_EXT).AddressIndex(0).PrivateKey().Raw().ToHex()
-        seen = observe(registry(), nothing, expect_error=False, show=lambda: {"key": child})
-        self.assertMasked(seen, (child,), channels=("repr",))
+        ethereum = Bip44.FromSeed(seed, Bip44Coins.ETHEREUM).Purpose().Coin().Account(0)
+        bitcoin = Bip84.FromSeed(seed, Bip84Coins.BITCOIN).Purpose().Coin().Account(0)
+        solana = Bip44.FromSeed(seed, Bip44Coins.SOLANA).Purpose().Coin().Account(2)
+        change = Bip44Changes.CHAIN_INT
+        derived = {
+            "ethereum": ethereum.Change(Bip44Changes.CHAIN_EXT).AddressIndex(0),
+            "bitcoin": bitcoin.Change(change).AddressIndex(3),
+            "solana": solana.Change(Bip44Changes.CHAIN_EXT),
+        }
+        shown = {name: node.PrivateKey().Raw().ToHex() for name, node in derived.items()}
+        shown["wif"] = derived["bitcoin"].PrivateKey().ToWif()
+        shown["zprv"] = bitcoin.PrivateKey().ToExtended()
+        public = {
+            "zpub": bitcoin.PublicKey().ToExtended(),
+            "address": derived["ethereum"].PublicKey().ToAddress(),
+        }
+        seen = observe(registry(), nothing, expect_error=False, show=lambda: {**shown, **public})
+        self.assertMasked(
+            seen, tuple(shown.values()), keep=tuple(public.values()), channels=("repr",)
+        )
+
+    def test_other_paths_and_passphrases_need_their_own_registration(self):
+        from bip_utils import (
+            Bip32Slip10Secp256k1,
+            Bip39SeedGenerator,
+            Bip44,
+            Bip44Changes,
+            Bip44Coins,
+        )
+
+        seed = Bip39SeedGenerator(MNEMONIC).Generate()
+        far = Bip44.FromSeed(seed, Bip44Coins.ETHEREUM).Purpose().Coin().Account(0)
+        far_key = far.Change(Bip44Changes.CHAIN_EXT).AddressIndex(50).PrivateKey().Raw().ToHex()
+        protected = Bip39SeedGenerator(MNEMONIC).Generate("TREZOR")
+        shown = {
+            "far": far_key,
+            "seed": protected.hex(),
+            "master": Bip32Slip10Secp256k1.FromSeed(protected).PrivateKey().Raw().ToHex(),
+        }
+        plain = observe(registry(), nothing, expect_error=False, show=lambda: shown)
+        self.assertEqual(plain.leaked(shown.values()), plain.leaked(shown.values(), redacted=False))
+        secrets = SecretRegistry()
+        secrets.register(SecretMnemonic(MNEMONIC, passphrase="TREZOR", paths=["m/44'/60'/0'/0/50"]))
+        seen = observe(secrets, nothing, expect_error=False, show=lambda: shown)
+        self.assertMasked(seen, tuple(shown.values()), channels=("repr",))
+
+    def test_entropy_bits_in_decoder_locals(self):
+        from bip_utils import Bip39MnemonicDecoder
+
+        entropy = bytes(Bip39MnemonicDecoder().Decode(MNEMONIC))
+        seen = observe(registry(), nothing, expect_error=False, show=lambda: {"e": entropy.hex()})
+        self.assertMasked(seen, (entropy.hex(),), channels=("repr",))
+        # A phrase with a bad checksum, registered as loaded: the decoder keeps its bits.
+        typo = MNEMONIC.replace("yellow", "year")
+        secrets = SecretRegistry()
+        secrets.register(SecretMnemonic(typo))
+        seen = observe(secrets, lambda: Bip39MnemonicDecoder().Decode(typo))
+        bits = f"{int.from_bytes(entropy):0128b}"
+        self.assertMasked(seen, (bits[:96],), keep=("Invalid checksum",), channels=("locals",))
 
 
 @unittest.skipUnless(installed("jwt"), "PyJWT is not installed")

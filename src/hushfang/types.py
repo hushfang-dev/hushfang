@@ -172,16 +172,78 @@ class SecretKey(_Guarded[str | bytes], Secret[str | bytes]):  # ty: ignore[incom
     __slots__ = ()
 
 
+def _options(value: _Guarded) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The passphrases and extra derivation paths given with a seed or a recovery phrase."""
+    payload = _payload.__get__(value)
+    return payload[2] if len(payload) > 2 else ((), ())
+
+
+def _set_options(
+    credential: _Guarded,
+    value: object,
+    passphrases: tuple[str, ...],
+    paths: Iterable[str],
+) -> None:
+    from .crypto import parse_path
+
+    if isinstance(paths, (str, bytes)):
+        raise TypeError("Pass an iterable of derivation paths")
+    extra = tuple(paths)
+    if not all(isinstance(path, str) for path in extra):
+        raise TypeError("Derivation paths are text, such as m/44'/60'/0'/0/0")
+    for path in extra:
+        parse_path(path)
+    if isinstance(value, _Guarded):
+        inherited_phrases, inherited_paths = _options(value)
+        passphrases, extra = (*inherited_phrases, *passphrases), (*inherited_paths, *extra)
+    secret, forms = _payload.__get__(credential)[:2]
+    _payload.__set__(credential, (secret, forms, (passphrases, extra)))
+
+
 class SecretSeed(SecretKey):
-    """All bytes of a seed are sensitive, including both halves of a BIP-39 seed."""
+    """All bytes of a seed are sensitive, including both halves of a BIP-39 seed.
+
+    The master keys and the child keys on common wallet paths are masked too. Pass `paths`
+    to add the derivation paths your code uses, such as `m/44'/60'/0'/0/7`.
+    """
 
     __slots__ = ()
+
+    def __init__(
+        self,
+        value: str | bytes | SecretKey,
+        *,
+        paths: Iterable[str] = (),
+        aliases: Iterable[str] = (),
+    ) -> None:
+        super().__init__(value, aliases=aliases)
+        _set_options(self, value, (), paths)
 
 
 class SecretMnemonic(SecretText):
-    """A recovery phrase whose consecutive words may appear separately in a log."""
+    """A recovery phrase whose consecutive words may appear separately in a log.
+
+    Its entropy, BIP-39 seed, master keys and child keys on common wallet paths are masked
+    too. Pass the `passphrase` your wallet adds to the phrase, and `paths` for other
+    derivation paths your code uses.
+    """
 
     __slots__ = ()
+
+    def __init__(
+        self,
+        value: str | SecretText,
+        *,
+        passphrase: str | SecretStr | None = None,
+        paths: Iterable[str] = (),
+        aliases: Iterable[str] = (),
+    ) -> None:
+        super().__init__(value, aliases=aliases)
+        if isinstance(passphrase, SecretStr):
+            passphrase = passphrase.get_secret_value()
+        if passphrase is not None and not isinstance(passphrase, str):
+            raise TypeError("The passphrase is text")
+        _set_options(self, value, (passphrase,) if passphrase else (), paths)
 
 
 class SecretURL(SecretText):

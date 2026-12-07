@@ -14,7 +14,7 @@ from hushfang import (
     SecretToken,
     SecretURL,
 )
-from hushfang.crypto import mnemonic_secrets
+from hushfang.crypto import bip39_seed, seed_secrets
 from hushfang.matching import Registration
 from hushfang.profiles import CREDENTIALS, DSN, GENERIC, KEY, SEED, TOKEN, add_secret, profile_for
 
@@ -294,12 +294,13 @@ class MnemonicDerivationTests(unittest.TestCase):
     )
 
     def test_vectors(self):
-        seed, keys, extended = mnemonic_secrets("  " + self.PHRASE.replace(" ", "   ") + "\n")
+        seed = bip39_seed("  " + self.PHRASE.replace(" ", "   ") + "\n")
         assert seed is not None
         self.assertEqual(seed.hex(), self.SEED)
-        self.assertEqual([key.hex() for key in keys], list(self.MASTER_KEYS))
-        self.assertIn(self.XPRV, extended)
-        self.assertEqual(mnemonic_secrets("only three words"), (None, [], []))
+        derived = seed_secrets(seed)
+        self.assertEqual([key.hex() for key in derived.keys[:3]], list(self.MASTER_KEYS))
+        self.assertIn(self.XPRV, derived.extended)
+        self.assertIsNone(bip39_seed("only three words"))
 
     def test_derived_secrets_are_masked_and_public_keys_stay(self):
         secrets = registry(SecretMnemonic(self.PHRASE))
@@ -329,8 +330,114 @@ class MnemonicDerivationTests(unittest.TestCase):
         secrets = registry(SecretMnemonic(self.PHRASE))
         self.assertEqual(secrets.redact(f"root={self.XPRV[:40]}"), f"root={self.XPRV[:16]}***")
         # Another wallet's master xprv shares only the header and stays as it was.
-        other = mnemonic_secrets("zoo " * 11 + "wrong")[2][0]
+        other_seed = bip39_seed("zoo " * 11 + "wrong")
+        assert other_seed is not None
+        other = seed_secrets(other_seed).extended[0]
         self.assertEqual(secrets.redact(f"root={other}"), f"root={other}")
+
+
+class WalletDerivationTests(unittest.TestCase):
+    """Child keys and conversions, checked against the BIP-84 test vectors and keys that
+    bip-utils and PyNaCl derive for the same public phrase and seed."""
+
+    PHRASE = "abandon " * 11 + "about"
+    ETHEREUM = (
+        "1ab42cc412b618bdea3a599e3c9bae199ebf030895b039e9db1e30dafb12b727"  # m/44'/60'/0'/0/0
+    )
+    WIF = "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d"  # m/84'/0'/0'/0/0
+    ZPRV = "".join(
+        (
+            "zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfv",
+            "qWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE",
+        )
+    )
+    ZPUB = "".join(
+        (
+            "zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1",
+            "ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs",
+        )
+    )
+    SOLANA_PAIR = "".join(  # m/44'/501'/0'/0', seed and public key in Base58
+        (
+            "27npWoNE4HfmLeQo1TyWcW7NEA28qnsnDK7kcttDQEWrCWnro83HMJ97rMmpvYYZ",
+            "RwDAvG4KRuB7hTBacvwD7bgi",
+        )
+    )
+    SOLANA_PUBLIC = "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk"
+    ADDRESS = "0x9858EfFD232B4033E47d90003D41EC34EcaEda94"
+
+    def test_child_keys_on_common_paths(self):
+        secrets = registry(SecretMnemonic(self.PHRASE))
+        for leak in (self.ETHEREUM, "0x" + self.ETHEREUM, self.WIF, self.ZPRV, self.SOLANA_PAIR):
+            with self.subTest(leak=leak[:12]):
+                self.assertEqual(secrets.redact(f"key={leak}"), "key=***")
+        for public in (self.ZPUB, self.SOLANA_PUBLIC, self.ADDRESS):
+            with self.subTest(public=public[:12]):
+                self.assertEqual(secrets.redact(f"pub={public}"), f"pub={public}")
+
+    def test_a_registered_seed_covers_its_wallet_keys(self):
+        seed = bip39_seed(self.PHRASE)
+        assert seed is not None
+        secrets = registry(SecretSeed(seed))
+        self.assertEqual(secrets.redact(f"key={self.ETHEREUM}"), "key=***")
+        self.assertEqual(secrets.redact(f"pub={self.ZPUB}"), f"pub={self.ZPUB}")
+
+    def test_extra_paths_and_passphrases(self):
+        plain = registry(SecretMnemonic(self.PHRASE))
+        far = "m/44'/60'/0'/0/50"
+        mnemonic = SecretMnemonic(self.PHRASE, passphrase="TREZOR", paths=[far])
+        protected = bip39_seed(self.PHRASE, "TREZOR")
+        assert protected is not None
+        derived = seed_secrets(protected, ((0x8000002C, 0x8000003C, 0x80000000, 0, 50),))
+        leaks = (protected.hex(), derived.keys[0].hex(), derived.keys[-1].hex(), "TREZOR")
+        secrets = registry(mnemonic)
+        for leak in leaks:
+            with self.subTest(leak=leak[:12]):
+                self.assertEqual(plain.redact(f"k={leak}"), f"k={leak}")
+                self.assertEqual(secrets.redact(f"k={leak}"), "k=***")
+        # A copy keeps the options; the value itself compares equal.
+        self.assertEqual(
+            secrets.redact(f"k={leaks[2]}"),
+            registry(SecretMnemonic(mnemonic)).redact(f"k={leaks[2]}"),
+        )
+        self.assertEqual(mnemonic, SecretMnemonic(self.PHRASE))
+
+    def test_invalid_paths_are_rejected(self):
+        for paths in ("m/44'/0'", ["44/0"], ["m/44'/x"], [44], ["m/2147483648"]):
+            with self.subTest(paths=paths), self.assertRaises((TypeError, ValueError)):
+                SecretMnemonic(self.PHRASE, paths=paths)  # ty: ignore[invalid-argument-type]
+
+    def test_entropy_bits(self):
+        phrase = "legal winner thank year wave sausage worth useful legal winner thank yellow"
+        secrets = registry(SecretMnemonic(phrase))
+        # Each word is an 11-bit index into the wordlist; the last four bits are a checksum.
+        bits = "01111111" * 16 + "1000"
+        self.assertEqual(secrets.redact(f"bits={bits}"), "bits=***")
+        self.assertEqual(secrets.redact("entropy=" + "7f" * 16), "entropy=***")
+
+    def test_ripemd160_without_openssl(self):
+        # The parent fingerprint of an account xprv needs RIPEMD-160 when OpenSSL omits it.
+        import hashlib
+        from unittest import mock
+
+        from hushfang.crypto import _ripemd160
+
+        def missing(name, *args, **kwargs):
+            raise ValueError("unsupported hash type " + name)
+
+        with mock.patch.object(hashlib, "new", missing):
+            digest = _ripemd160(b"abc")
+            self.assertEqual(registry(SecretMnemonic(self.PHRASE)).redact(self.ZPRV), "***")
+        self.assertEqual(digest.hex(), "8eb208f7e05d987a9b044a8e98c6b087f15a0bfc")
+
+    def test_ed25519_seed_conversions(self):
+        key = "4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318"  # gitleaks:allow
+        secrets = registry(SecretKey(key))
+        x25519 = "40a51f5d7591dfe6d13a0a42c2e2dd4aeb1a2aec59cf165d81361afb54ebcc63"
+        pair = "2XAnC1UuoiLJxbjCq2YxSWfyGSLTGtSCqNpGpMgspYeFh35r4CCqCLNGZA7N1LoyxoXnXXyCwcqkQud8pa5QriQC"
+        public = "9fijMemJYwXS5QD85Qxsq7iKqvSebgb6LvpGftgkeigk"
+        self.assertEqual(secrets.redact(f"x={x25519} p={pair}"), "x=*** p=***")
+        self.assertEqual(secrets.redact(f"pub={public}"), f"pub={public}")
 
 
 if __name__ == "__main__":
