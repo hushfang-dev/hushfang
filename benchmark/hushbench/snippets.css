@@ -1,3 +1,10 @@
+pre { font-size: .8125rem; }
+pre code, .article pre code { font-size: inherit; }
+
+@media (max-width: 600px) {
+  pre { font-size: .75rem; }
+}
+
 .snippet {
   position: relative;
   display: grid;
