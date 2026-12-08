@@ -4,7 +4,7 @@ Hushbench registered the same synthetic credentials with seven configurations an
 
 The shared set contains 82 events in 12 categories: 64 sensitive events and 18 public controls. Until this revision, 78 of 134 shared events exercised wallet representations that only a typed key or recovery phrase can match. Those fixtures now form an opt-in suite in [supplemental-wallet](supplemental-wallet/wallet.json). The HTTP, XML/HTML and case-folding fixtures joined the shared set, along with structured payloads, values an SDK read without registering them and additional public controls.
 
-[View the published 0.2.0 scoreboard](https://github.com/yupasik/hushfang/blob/v0.2.0/benchmark/report-preview.png).
+[View the published 0.2.0 scoreboard](https://github.com/hushfang-dev/hushfang/blob/v0.2.0/benchmark/report-preview.png).
 
 ## Reading the results
 
@@ -26,7 +26,7 @@ task bench:runtimes -- --corpus benchmark/supplemental-precision --output hushbe
 task bench:runtimes -- --corpus benchmark/supplemental-wallet --output hushbench-report/runtimes/wallet
 ```
 
-Open `hushbench-report/runtimes/results.html` to inspect the recorded input, expected text and actual output from each adapter. The same directory contains JSON for analysis and Markdown for review. CI uploads all three formats in the **hushbench-runtime-comparison** artifact. [CI runs](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
+Open `hushbench-report/runtimes/results.html` to inspect the recorded input, expected text and actual output from each adapter. The same directory contains JSON for analysis and Markdown for review. CI uploads all three formats in the **hushbench-runtime-comparison** artifact. [CI runs](https://github.com/hushfang-dev/hushfang/actions/workflows/evaluation.yml)
 
 - **Apache Airflow** uses the Task SDK's stdlib filter and default sensitive fields. **GitHub Actions** uses the official pinned runner assembly with the eleven encoders configured by its host. Its timings include the Python.NET call. The test exercises both masking engines inside a local process. [Platform adapters](hushbench/platforms.py)
 - **Hushfang** receives typed values. Its two rows select the default and delimited token policies. **logmask** masks formatted text. **loggingredactor** filters structured records using escaped literal patterns and the same named-field rule as Hushfang (`password`, `api_key`, `Authorization`). Hushfang matches those names regardless of case, and loggingredactor compares them exactly. **stdlib** shows what the unprotected handler would have emitted. [Python adapters](hushbench/adapters.py)
@@ -209,4 +209,4 @@ Median of 5 batches of 250 calls after warm-up. Lower is faster.
 | airflow | 8.65 | 10.79 | 12.07 |
 | actions-runner | 18.99 | 45.28 | 143.2 |
 
-The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.
+The [registry latency study](https://github.com/hushfang-dev/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.

@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "benchmark"))
 from hushbench.report import breadcrumbs, html_report, site_header  # noqa: E402
 
-REPO = "https://github.com/yupasik/hushfang"
+REPO = "https://github.com/hushfang-dev/hushfang"
 # Sections of the documentation. A string starts a group of pages inside a section. A page whose
 # source file is missing (for example a guide on another branch) is left out.
 NAV = (

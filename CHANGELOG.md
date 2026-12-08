@@ -89,4 +89,4 @@ These changes can mask text that 0.2.1 left visible. Check them before upgrading
 
 ## 0.2.0 and earlier
 
-See the [GitHub releases](https://github.com/yupasik/hushfang/releases).
+See the [GitHub releases](https://github.com/hushfang-dev/hushfang/releases).

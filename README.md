@@ -1,10 +1,10 @@
 # Hushfang
 
-![Hushfang, value-based redaction for Python logs](https://raw.githubusercontent.com/yupasik/hushfang/1a1fda46ad239c53e15324972bfdd4874e46f925/docs/brand/readme.svg)
+![Hushfang, value-based redaction for Python logs](https://raw.githubusercontent.com/hushfang-dev/hushfang/1a1fda46ad239c53e15324972bfdd4874e46f925/docs/brand/readme.svg)
 
 [![PyPI](https://img.shields.io/pypi/v/hushfang.svg)](https://pypi.org/project/hushfang/)
-[![Python 3.11–3.15 tested](https://img.shields.io/badge/Python-3.11%E2%80%933.15-blue.svg)](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/yupasik/hushfang/blob/main/LICENSE)
+[![Python 3.11–3.15 tested](https://img.shields.io/badge/Python-3.11%E2%80%933.15-blue.svg)](https://github.com/hushfang-dev/hushfang/actions/workflows/evaluation.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/hushfang-dev/hushfang/blob/main/LICENSE)
 
 **Mask a secret where your code knows it best: where it is read, received or generated.**
 
@@ -85,8 +85,8 @@ Hushfang masks registered values in text that reaches its formatter. It does not
 
 ## Contributing
 
-Install [uv](https://docs.astral.sh/uv/), [Task](https://taskfile.dev/) and Gitleaks, then run `task setup` and `task hooks`. `task` lists the commands: `task test`, `task test:libraries`, `task bench`. Every pull request runs the [quality gate](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml).
+Install [uv](https://docs.astral.sh/uv/), [Task](https://taskfile.dev/) and Gitleaks, then run `task setup` and `task hooks`. `task` lists the commands: `task test`, `task test:libraries`, `task bench`. Every pull request runs the [quality gate](https://github.com/hushfang-dev/hushfang/actions/workflows/evaluation.yml).
 
 ## License
 
-[MIT](https://github.com/yupasik/hushfang/blob/main/LICENSE). Test vectors in `benchmark/licenses` keep their original licenses.
+[MIT](https://github.com/hushfang-dev/hushfang/blob/main/LICENSE). Test vectors in `benchmark/licenses` keep their original licenses.

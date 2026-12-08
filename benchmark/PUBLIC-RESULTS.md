@@ -22,4 +22,4 @@ Each cell is the number of exact outputs divided by the number of events in that
 | bip39 | 288/864 | 864/864 | 864/864 | 108/864 | 288/864 |
 | bitcoin | 54/86 | 86/86 | 86/86 | 54/86 | 54/86 |
 
-The public-vector HTML and JSON in each Python CI artifact include actual output for every case. [CI reports](https://github.com/yupasik/hushfang/actions/workflows/evaluation.yml) · [Source revisions and reproduction](SOURCES.md)
+The public-vector HTML and JSON in each Python CI artifact include actual output for every case. [CI reports](https://github.com/hushfang-dev/hushfang/actions/workflows/evaluation.yml) · [Source revisions and reproduction](SOURCES.md)
