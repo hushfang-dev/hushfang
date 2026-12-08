@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["hushfang", "pyjwt==2.15.1"]
 # ///
-"""PyJWT: key errors keep the signing secret in frame variables; a minted token is a new secret."""
+"""PyJWT: key errors keep the signing secret in frame variables; a token it signed is masked too."""
 
 import logging
 import sys
@@ -10,7 +10,7 @@ import traceback
 
 import jwt
 
-from hushfang import RedactingFormatter, SecretRegistry, SecretText, SecretToken
+from hushfang import RedactingFormatter, SecretRegistry, SecretText
 
 SIGNING_SECRET = SecretText("jwt-signing-S3cret-2026-Qx7Lm9-Kp4w")
 registry = SecretRegistry()
@@ -37,10 +37,10 @@ def main() -> None:
     except NotImplementedError:
         log.exception("token signing failed")
 
-    # A JWT minted with the secret is a new value. Register it as SecretToken when you create it.
+    # A JWT minted with the secret is recognized by its signature. Its claims and signature
+    # are masked; the header, which every token of this issuer shares, stays.
     token = jwt.encode({"sub": "user-42"}, SIGNING_SECRET.get_secret_value(), algorithm="HS256")
-    registry.register(SecretToken(token))
-    log.debug("outbound Authorization: Bearer %s", token)
+    log.debug("outbound Authorization: Bearer %s request_id=r-42", token)
 
 
 main()

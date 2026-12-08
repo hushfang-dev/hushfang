@@ -14,6 +14,7 @@ from typing import Literal
 from urllib.parse import quote_from_bytes, unquote_to_bytes
 
 from .crypto import Triple, key_anchors, key_spans, phrase_spans
+from .signatures import MAX_SIGNING_KEYS, jwt_spans
 
 TokenMode = Literal["auto", "exact", "delimited"]
 
@@ -37,6 +38,8 @@ _MIN_FRAGMENT = 10
 _BASE64ISH = re.compile(r"[A-Za-z0-9+/_-]+={0,2}")
 _URL_DELIMITERS = re.compile(r"[/?#@:]")
 _MIN_PIECE = 6
+# A shorter piece matches only as a whole word, such as a port or host in a parser error.
+_MIN_SHORT_PIECE = 4
 
 
 def _encoded(data: bytes) -> set[str]:
@@ -128,11 +131,20 @@ class Registration:
     key_forms: set[str] = field(default_factory=set)
     phrases: set[Triple] = field(default_factory=set)
     han: bool = False
+    edges: dict[str, tuple[int, int]] = field(default_factory=dict)
+    # Spellings in which any run of 15 or more characters identifies the secret, unless the
+    # registry matches exact values only.
+    fragment_forms: set[str] = field(default_factory=set)
+    bounded_forms: set[str] = field(default_factory=set)
+    # Keys that can sign a JWT: HMAC secrets in registration order, and RSA moduli and
+    # public exponents of registered private keys.
+    signing_keys: list[bytes] = field(default_factory=list)
+    rsa_keys: set[tuple[int, int]] = field(default_factory=set)
 
 
-def _random_piece(text: str) -> bool:
+def _random_piece(text: str, minimum: int = _MIN_PIECE) -> bool:
     return (
-        len(text) >= _MIN_PIECE
+        len(text) >= minimum
         and any(c.isdigit() for c in text)
         and any(c.isalpha() for c in text)
         and (
@@ -143,7 +155,7 @@ def _random_piece(text: str) -> bool:
     )
 
 
-def _delimited_pieces(password: str) -> set[str]:
+def _delimited_pieces(password: str, minimum: int = _MIN_PIECE) -> set[str]:
     """Pieces that a URL parser reports as a host, port or path when a password is not escaped.
 
     redis-py puts the text after an unescaped slash into a port error, and SQLAlchemy and
@@ -157,7 +169,30 @@ def _delimited_pieces(password: str) -> set[str]:
     parts = {password[left + 1 : right] for left, right in zip(bounds, bounds[1:], strict=False)}
     parts.update(password[:cut] for cut in cuts)
     parts.update(password[cut + 1 :] for cut in cuts)
-    return {form for part in parts if _random_piece(part) for form in (part, part.lower())}
+    return {form for part in parts if _random_piece(part, minimum) for form in (part, part.lower())}
+
+
+def add_pieces(password: str, batch: "Registration") -> None:
+    """Pieces of six or more characters match anywhere; shorter ones only as whole words."""
+    pieces = _delimited_pieces(password)
+    batch.forms.update(pieces)
+    batch.bounded_forms.update(_delimited_pieces(password, _MIN_SHORT_PIECE) - pieces)
+
+
+def random_base64(text: str) -> bool:
+    """A Base64 value with `+` or `/`, such as a cloud account key or an AWS secret key.
+
+    Every run of it is random, so a cut that keeps only short runs between `+` and `/` still
+    identifies it. A hyphenated label or a path is not Base64 of this shape."""
+    trimmed = text.rstrip("=")
+    return (
+        20 <= len(trimmed) <= 128
+        and bool(re.fullmatch(r"[A-Za-z0-9+/]+", trimmed))
+        and ("+" in trimmed or "/" in trimmed)
+        and any(c.isdigit() for c in trimmed)
+        and any(c.islower() for c in trimmed)
+        and any(c.isupper() for c in trimmed)
+    )
 
 
 def _looks_like_token(text: str) -> bool:
@@ -185,6 +220,12 @@ def merged_spans(spans: list[tuple[int, int]]) -> Iterator[tuple[int, int]]:
             left = start
         right = max(right, end)
     yield left, right
+
+
+# Every position that no word character precedes. `\w` is `str.isalnum()` plus `_`, so this
+# is a superset of the starts that `_bounded` accepts: it also counts a combining mark as a
+# break, and `_bounded` then rejects the match.
+_WORD_STARTS = re.compile(r"(?<!\w)(?=.)", re.DOTALL)
 
 
 def _word_char(char: str) -> bool:
@@ -326,8 +367,14 @@ class Matcher:
     token_anchors: dict[str, list[tuple[str, int]]] = field(default_factory=dict)
     phrases: frozenset[Triple] = frozenset()
     han: bool = False
+    edges: dict[str, tuple[int, int]] = field(default_factory=dict)
+    bounded_forms: frozenset[str] = frozenset()
+    signing_keys: tuple[bytes, ...] = ()
+    rsa_keys: frozenset[tuple[int, int]] = frozenset()
 
     form_lengths: tuple[int, ...] = ()
+    bounded_lengths: tuple[int, ...] = ()
+    jwt_cache: dict[str, bool] = field(default_factory=dict)
 
     def extend(self, batch: Registration, mode: TokenMode) -> "Matcher":
         tokens = batch.tokens
@@ -338,6 +385,8 @@ class Matcher:
         anchors = self.anchors.copy()
         additions = key_anchors(batch.key_forms)
         if mode != "exact":
+            for anchor, positions in key_anchors(batch.fragment_forms).items():
+                additions.setdefault(anchor, []).extend(positions)
             for anchor, positions in key_anchors(tokens).items():
                 if (
                     sum(
@@ -363,7 +412,12 @@ class Matcher:
             token_anchors,
             self.phrases.union(batch.phrases),
             self.han or batch.han,
+            {**self.edges, **batch.edges},
+            self.bounded_forms.union(batch.bounded_forms),
+            tuple(dict.fromkeys((*self.signing_keys, *batch.signing_keys)))[:MAX_SIGNING_KEYS],
+            self.rsa_keys.union(batch.rsa_keys),
             tuple(sorted(set(self.form_lengths).union(map(len, batch.forms)))),
+            tuple(sorted(set(self.bounded_lengths).union(map(len, batch.bounded_forms)))),
         )
 
     def _literal_spans(self, text: str) -> Iterator[tuple[int, int]]:
@@ -388,6 +442,29 @@ class Matcher:
                 yield pos, pos + len(form)
                 pos = text.find(form, pos + 1)
 
+    def _bounded_spans(self, text: str) -> Iterator[tuple[int, int]]:
+        """Short pieces that stand as whole words."""
+        lengths = self.bounded_lengths
+        size = len(text)
+        if len(self.bounded_forms) * 8 < size * len(lengths):
+            for form in self.bounded_forms:
+                pos = text.find(form)
+                while pos != -1:
+                    if _bounded(text, pos, pos + len(form)):
+                        yield pos, pos + len(form)
+                    pos = text.find(form, pos + 1)
+            return
+        # A large registry: look up the words of the record instead of finding each piece.
+        # A whole word starts where no word character precedes it.
+        for start in _WORD_STARTS.finditer(text):
+            begin = start.start()
+            for width in lengths:
+                end = begin + width
+                if end > size:
+                    break
+                if text[begin:end] in self.bounded_forms and _bounded(text, begin, end):
+                    yield begin, end
+
     def spans(self, text: str, mode: TokenMode) -> Iterator[tuple[int, int]]:
         short = []
         for start, end in self._literal_spans(text):
@@ -397,6 +474,8 @@ class Matcher:
             yield start, end
         # Two overlapping short credentials can cover an entire identifier together.
         yield from _short_word_spans(text, short, join=mode == "auto")
+        if self.bounded_forms:
+            yield from self._bounded_spans(text)
         if self.prefixes:
             for token in _TOKEN.finditer(text):
                 value = token[0]
@@ -422,7 +501,9 @@ class Matcher:
                     ):
                         yield token.span()
         if self.anchors:
-            yield from key_spans(text, self.anchors)
+            yield from key_spans(text, self.anchors, self.edges)
+        if self.signing_keys or self.rsa_keys:
+            yield from jwt_spans(text, self.signing_keys, self.rsa_keys, self.jwt_cache)
         if self.phrases:
             yield from phrase_spans(text, self.phrases, self.han)
         if self.passwords:

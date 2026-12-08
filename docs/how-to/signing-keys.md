@@ -5,12 +5,12 @@ A private key rarely appears in a log the way it was loaded. A library prints it
 | Secret | Register it as | Masked spellings include |
 | --- | --- | --- |
 | Private key: hex, `0x` hex, raw bytes, WIF, xprv, PEM | `SecretKey` | Big- and little-endian integers, hex in any case, Base64, Base58, WIF, bit and octal strings, byte reprs, the key inside PEM, DER and OpenSSH envelopes |
-| 64-byte BIP-39 seed | `SecretSeed` | Every byte of the seed in the same encodings |
-| Recovery phrase | `SecretMnemonic` | Any three consecutive words, in any case, with any separator, accents or escapes; its BIP-39 seed (no passphrase), master keys and master xprv |
-| HMAC or JWT signing secret | `SecretText` | The usual text encodings |
-| A JWT you mint | `SecretToken` | The token; the shared header stays visible |
+| 64-byte BIP-39 seed | `SecretSeed` | Every byte of the seed in the same encodings, its master keys and the child keys on common wallet paths |
+| Recovery phrase | `SecretMnemonic` | Any three consecutive words, in any case, with any separator, accents or escapes; its entropy, BIP-39 seed, master keys, master xprv and the child keys on common wallet paths |
+| HMAC or JWT signing secret | `SecretText` | The usual text encodings, and the claims and signature of a JWT it signed |
+| A JWT you receive from elsewhere | `SecretToken` | The token; the shared header stays visible |
 
-A registered `SecretMnemonic` also covers its BIP-39 seed without a passphrase and the supported master private keys, in the case you wrote and in lowercase, as bip-utils derives them. A seed with a passphrase, a child key, a JWT signed with your secret and an X25519 key converted from Ed25519 are new values: register each one when your code creates it. The bip-utils and PyJWT examples below show how.
+A registered `SecretMnemonic` also covers its entropy, its BIP-39 seed, the master private keys and the child keys on common Bitcoin, Ethereum and Solana paths, in the case you wrote and in lowercase, as bip-utils derives them. Pass `passphrase=` for a seed with a passphrase and `paths=` for other derivation paths; see [wallet derivations](../reference/kinds.md#wallet-derivations). A 32-byte `SecretKey` covers its X25519 conversion, and a JWT signed with a registered secret or RSA key is recognized by its signature.
 
 ## cryptography
 
@@ -21,7 +21,7 @@ PEM exports in PKCS#8 and OpenSSH format and a key of the wrong length in frame 
 
 ## PyNaCl
 
-`bytes(SigningKey)`, the Hex and Base64 encoders, and a hex seed with a typo in the frame variables. The verify key is public and stays visible.
+`bytes(SigningKey)`, the Hex and Base64 encoders, the X25519 key from `to_curve25519_private_key()` and a hex seed with a typo in the frame variables. The verify key is public and stays visible.
 
 <!-- example: pynacl_demo -->
 [PyNaCl example](../../examples/libraries/pynacl_demo.py)
@@ -49,14 +49,14 @@ An RPC provider URL often carries a project key in its path. web3 logs it in the
 
 ## bip-utils
 
-A bad checksum leaves the phrase in the frame variables. The registered phrase also covers its seed and master keys. A child key depends on the derivation path, so the example registers it right after derivation.
+A bad checksum leaves the phrase and its bits in the frame variables. The registered phrase also covers its seed, master keys and the child keys on common paths. The example passes one more path at registration.
 
 <!-- example: bip_utils_demo -->
 [bip-utils example](../../examples/libraries/bip_utils_demo.py)
 
 ## PyJWT
 
-Key and algorithm errors leave the signing secret in the frame variables. A token signed with that secret is a new value that can authenticate as your service: register it as `SecretToken` when you mint it.
+Key and algorithm errors leave the signing secret in the frame variables. A token signed with that secret can authenticate as your service. Hushfang recognizes it by its signature and masks its claims and signature; the header stays.
 
 <!-- example: pyjwt_demo -->
 [PyJWT example](../../examples/libraries/pyjwt_demo.py)

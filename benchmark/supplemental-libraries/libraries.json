@@ -117,8 +117,8 @@
     {
       "id": "libraries-sqlalchemy-host-piece",
       "name": "Unescaped hash in a DSN",
-      "purpose": "SQLAlchemy hides the password it parsed, but the rest of it becomes the host. The delimited token policy also masks the public host that follows.",
-      "scope": "default-policy",
+      "purpose": "SQLAlchemy hides the password it parsed, but the rest of it becomes the host. Both token policies mask that piece and keep the public host that follows.",
+      "scope": "supported",
       "secrets": [
         "postgresql://app:Qx7@kL9#mPz2vW8@db/orders"
       ],
@@ -162,7 +162,7 @@
     {
       "id": "libraries-ecdsa-sec1-pem",
       "name": "SEC1 PEM line of a registered key",
-      "purpose": "ecdsa and cryptography place the scalar seven bytes into the DER, shifting its Base64. The characters shared with the header can keep one key byte.",
+      "purpose": "ecdsa and cryptography place the scalar seven bytes into the DER, shifting its Base64. The characters shared with the header carry key bits too, so they are masked; only the header characters stay.",
       "scope": "supported",
       "secrets": [
         {
@@ -170,8 +170,9 @@
         }
       ],
       "msg": "pem=MHQCAQEEIEwIg6aRApN9YjFHG127YgT+USlhcIJ5KuRo0Bo/NiMYoAcGBSuBBAAK",
-      "expected": "pem=MHQCAQEEIEwI***oAcGBSuBBAAK",
+      "expected": "pem=MHQCAQEEI***oAcGBSuBBAAK",
       "forbidden": [
+        "EwI",
         "Bo/NiMY",
         "RApN9YjFHG127YgT"
       ]
@@ -187,8 +188,9 @@
         }
       ],
       "msg": "MC4CAQAwBQYDK2VwBCIEIEwIg6aRApN9YjFHG127YgT+USlhcIJ5KuRo0Bo/NiMY",
-      "expected": "MC4CAQAwBQYDK2VwBCIEIEwI***",
+      "expected": "MC4CAQAwBQYDK2VwBCIEI***",
       "forbidden": [
+        "EwI",
         "RApN9YjFHG127YgT"
       ]
     },
@@ -235,6 +237,66 @@
       "msg": "connected to cache:6379 db=0 request_id=req-41",
       "expected": "connected to cache:6379 db=0 request_id=req-41",
       "forbidden": []
+    },
+    {
+      "id": "libraries-bip-utils-child-key",
+      "name": "Ethereum child key of a registered phrase",
+      "purpose": "bip-utils derives m/44'/60'/0'/0/0 from the phrase. The phrase covers the child keys on common wallet paths; the address stays.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "mnemonic": "legal winner thank year wave sausage worth useful legal winner thank yellow"
+        }
+      ],
+      "msg": "derived m/44'/60'/0'/0/0 = 33fa40f84e854b941c2b0436dd4a256e1df1cb41b9c1c0ccc8446408c19b8bf9 addr=0x58A57ed9d8d624cBD12e2C467D34787555bB1b25",
+      "expected": "derived m/44'/60'/0'/0/0 = *** addr=0x58A57ed9d8d624cBD12e2C467D34787555bB1b25",
+      "forbidden": [
+        "4e854b941c2b0436dd4a256e1df1cb41"
+      ]
+    },
+    {
+      "id": "libraries-pyjwt-signed-token",
+      "name": "JWT signed with a registered secret",
+      "purpose": "PyJWT mints a token with the registered HMAC secret. The token is recognized by its signature; the issuer's header stays.",
+      "scope": "supported",
+      "secrets": [
+        "jwt-signing-S3cret-2026-Qx7Lm9"
+      ],
+      "msg": "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiJ9.8XaCrJSCXqPnsT6qT-s5BajgapfcIKj7QaT5kRyZl8c request_id=r-9",
+      "expected": "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.*** request_id=r-9",
+      "forbidden": [
+        "8XaCrJSCXqPnsT6qT-s5BajgapfcIKj7QaT5kRyZl8c"
+      ]
+    },
+    {
+      "id": "libraries-pynacl-x25519",
+      "name": "X25519 key converted from an Ed25519 seed",
+      "purpose": "PyNaCl's to_curve25519_private_key() hashes the registered seed. The conversion is masked like the seed.",
+      "scope": "supported",
+      "secrets": [
+        {
+          "scalar": "4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318"
+        }
+      ],
+      "msg": "x25519 private 40a51f5d7591dfe6d13a0a42c2e2dd4aeb1a2aec59cf165d81361afb54ebcc63",
+      "expected": "x25519 private ***",
+      "forbidden": [
+        "7591dfe6d13a0a42c2e2dd4aeb1a2aec"
+      ]
+    },
+    {
+      "id": "libraries-redis-short-port-piece",
+      "name": "Five-character piece of an unescaped password",
+      "purpose": "redis-py reports the text after an unescaped slash as a port. A piece of four or five characters is masked when it stands alone.",
+      "scope": "supported",
+      "secrets": [
+        "redis://:Zr9!xK2/wq8Lm@cache:6379/0"
+      ],
+      "msg": "Port could not be cast to integer value as 'wq8Lm'",
+      "expected": "Port could not be cast to integer value as '***'",
+      "forbidden": [
+        "wq8Lm"
+      ]
     }
   ]
 }

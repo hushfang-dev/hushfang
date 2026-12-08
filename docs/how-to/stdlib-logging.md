@@ -299,7 +299,7 @@ Some output never reaches a handler you configured:
 
 - `warnings.warn` writes to stderr. Call `logging.captureWarnings(True)` to route warnings through the `py.warnings` logger.
 - A library that adds its own handler, such as SQLAlchemy with `echo=True`, writes with its own formatter. Set the logger level instead of using `echo`.
-- `print()` and direct writes to `sys.stderr` are not logging at all.
+- `print()`, `http.client` debug output (`HTTPConnection.debuglevel = 1`) and direct writes to `sys.stderr` are not logging at all.
 
 ```python
 import logging
@@ -322,5 +322,24 @@ warnings.warn("token tok_live_8f3K29xQm4Lp7Vb2 expires soon", stacklevel=1)
 py.warnings .../example.py:14: UserWarning: token *** expires soon
   warnings.warn("token *** expires soon", stacklevel=1)
 ```
+
+To clean text that goes to the standard streams directly, wrap them with `redact_std_streams` at startup, before libraries create their own handlers. It redacts each line written to `sys.stdout` and `sys.stderr`, including a value that `print()` writes in pieces, and returns a function that restores the original streams.
+
+```python
+from hushfang import SecretRegistry, SecretToken, redact_std_streams
+
+registry = SecretRegistry()
+registry.register(SecretToken("tok_live_8f3K29xQm4Lp7Vb2"))
+restore = redact_std_streams(registry)
+
+print("header: Authorization: Bearer", "tok_live_8f3K29xQm4Lp7Vb2", "request_id=r-9")
+restore()
+```
+
+```output
+header: Authorization: Bearer *** request_id=r-9
+```
+
+Bytes written to `sys.stdout.buffer` or to the file descriptor, as C extensions such as librdkafka do, bypass the wrapper. Wrap any other text stream with `RedactingStream(registry, stream)`.
 
 More in [Limits](../concepts/limits.md#output-that-bypasses-logging).

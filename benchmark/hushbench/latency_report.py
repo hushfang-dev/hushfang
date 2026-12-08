@@ -10,6 +10,14 @@ WORKLOAD = (
     "Peak RSS is the worker's process high-water mark, including input objects and temporary "
     "allocations. Linux and macOS report RSS in this experiment."
 )
+URL_WORKLOAD = (
+    "Each row comes from a fresh process with the exact registry. "
+    "A single register(*values) call receives distinct synthetic SecretURL values whose "
+    "unescaped password leaves a 5-character piece after a slash, the piece that redis-py "
+    "reports as a port. The one-match line carries such a piece, so the rows measure the "
+    "search for short pieces that stand as whole words. Setup time and peak RSS are measured "
+    "as for the token rows."
+)
 METHOD = (
     "The clean line and the line containing one exact token have equal input length. "
     "Each path first checks the complete output and warms both formatters. "
@@ -26,6 +34,10 @@ def reference_run():
         .joinpath("latency-reference.json")
         .read_text(encoding="utf-8")
     )
+
+
+def workload(run):
+    return URL_WORKLOAD if run.get("values_kind") == "urls" else WORKLOAD
 
 
 def environment(run):
@@ -83,7 +95,7 @@ def latency_tables(run):
 
 
 def latency_markdown(run):
-    lines = ["# Registry latency", "", environment(run), "", WORKLOAD, "", METHOD]
+    lines = ["# Registry latency", "", environment(run), "", workload(run), "", METHOD]
     for title, headers, rows in latency_tables(run):
         lines.extend(
             [

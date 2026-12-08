@@ -66,7 +66,7 @@ WARNING request=r-17 attempt=2 rejected ***
 | **Error trackers** | [Sentry, OpenTelemetry, Elastic APM, Logfire, Datadog, Rollbar, Bugsnag, Honeybadger](https://hushfang.dev/docs/how-to/destinations/) get the masked payload, ECS and Logstash formatters too |
 | **Tested libraries** | [HTTP](https://hushfang.dev/docs/how-to/http-clients/): requests, httpx, aiohttp, urllib3 · [Databases](https://hushfang.dev/docs/how-to/databases/): psycopg, asyncpg, SQLAlchemy, PyMySQL, redis-py, PyMongo · [Cloud](https://hushfang.dev/docs/how-to/cloud-sdks/): boto3, MinIO, Azure Storage, google-auth · [Brokers](https://hushfang.dev/docs/how-to/message-brokers/): kafka-python, confluent-kafka, pika · [Keys](https://hushfang.dev/docs/how-to/signing-keys/): cryptography, PyNaCl, coincurve, eth-account, web3, bip-utils, PyJWT |
 
-Hushfang masks registered values in text that reaches its formatter. It does not guess unknown secrets. A registered recovery phrase also covers its supported seed and master-key derivations; other derived secrets need their own registration. [Limits](https://hushfang.dev/docs/concepts/limits/)
+Hushfang masks registered values in text that reaches its formatter. It does not guess unknown secrets. A registered recovery phrase or seed also covers the keys a wallet derives on common paths, and a signing secret covers the JWTs it signed; other derived secrets need their own registration. [Limits](https://hushfang.dev/docs/concepts/limits/)
 
 ## Documentation
 

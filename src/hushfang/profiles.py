@@ -6,6 +6,7 @@ as a database host or the public half of a key pair. Matching in log records sta
 """
 
 import base64
+import binascii
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -15,19 +16,29 @@ from pydantic import AnyUrl, Secret, SecretBytes, SecretStr
 
 from .crypto import (
     MASTER_HEADER_CHARS,
+    _base58,
+    anchored,
+    bip39_seed,
+    ed25519_public,
+    envelope_edges,
     key_encodings,
     key_material,
-    mnemonic_secrets,
+    mnemonic_entropy,
+    parse_path,
     phrase_triples,
+    seed_secrets,
+    x25519_secrets,
 )
 from .matching import (
     Registration,
     _add_bytes,
     _add_text,
-    _delimited_pieces,
     _encoded,
     _looks_like_token,
+    add_pieces,
+    random_base64,
 )
+from .signatures import MAX_SIGNING_KEYS, signing_key
 from .types import (
     SecretCredentials,
     SecretDSN,
@@ -37,6 +48,7 @@ from .types import (
     SecretToken,
     _aliases,
     _Guarded,
+    _options,
 )
 
 SupportedSecret = SecretStr | SecretBytes | Secret[AnyUrl] | SecretKey
@@ -62,22 +74,29 @@ _MIN_CASE_CHANGE = 8
 _MAX_INDEXED_ENVELOPE = 16384
 
 
+Options = tuple[tuple[str, ...], tuple[str, ...]]
+
+
 @dataclass(frozen=True, slots=True)
 class Profile:
     """Steps that add spellings for one kind of secret.
 
     `fragments` decides whether distinctive prefixes, suffixes and internal fragments of the
     value can match a truncated spelling. Key material keeps fragments off, because a generic
-    fragment of a key pair could match its public half.
+    fragment of a key pair could match its public half. `derive` adds the secrets a wallet
+    derives, with the passphrases and paths given at registration.
     """
 
     steps: tuple[Step, ...]
     fragments: bool = True
+    derive: Callable[[str | bytes, Registration, Options], None] | None = None
 
-    def apply(self, value: str | bytes, batch: Registration) -> None:
-        target = batch if self.fragments else replace(batch, tokens=set())
+    def apply(self, value: str | bytes, batch: Registration, options: Options = ((), ())) -> None:
+        target = batch if self.fragments else replace(batch, tokens=set(), fragment_forms=set())
         for step in self.steps:
             step(value, target)
+        if self.derive:
+            self.derive(value, target, options)
         batch.han |= target.han
 
 
@@ -92,6 +111,7 @@ def _binary_envelopes(value: str | bytes, batch: Registration) -> None:
         batch.forms.update(encodings)
         if len(value) <= 256:
             batch.key_forms.update(encodings)
+            batch.edges.update(envelope_edges(value))
 
 
 def _literal(value: str | bytes, batch: Registration) -> None:
@@ -99,10 +119,17 @@ def _literal(value: str | bytes, batch: Registration) -> None:
     if isinstance(value, bytes):
         _add_bytes(value, batch.forms, batch.passwords, batch.tokens)
         return
+    if _URL_SCHEME.match(value.strip()) or _JDBC.match(value.strip()):
+        # A URL is matched whole. Its host and path are public, so a fragment of it must not
+        # match; the URL step learns its userinfo and credential parameters as tokens.
+        batch = replace(batch, tokens=set())
     _add_text(value, batch.forms, batch.passwords, batch.tokens)
     stripped = value.strip()
     if stripped and stripped != value:
         _add_text(stripped, batch.forms, batch.passwords, batch.tokens)
+    if random_base64(stripped) and not _der_envelope(stripped):
+        # A truncated key can end in short runs between + and /, which no token rule matches.
+        batch.fragment_forms.add(stripped.rstrip("="))
     for part in stripped.split():
         if part != stripped and _looks_like_token(part):
             _add_text(part, batch.forms, batch.passwords, batch.tokens)
@@ -123,13 +150,32 @@ def _case_variants(text: str) -> set[str]:
     return {text.lower(), text.upper()} - {text}
 
 
+def _signing_secret(value: str | bytes, batch: Registration) -> None:
+    """A secret that may sign JWTs with HMAC: a JWT it signed is masked by its signature."""
+    raw = value.encode("utf-8", "surrogatepass") if isinstance(value, str) else value
+    for secret in {raw, raw.strip()}:
+        if signing_key(secret) and len(batch.signing_keys) < MAX_SIGNING_KEYS:
+            batch.signing_keys.append(secret)
+
+
+def _signing_key(value: str | bytes, batch: Registration) -> None:
+    """Key material: its bytes may be an HMAC secret, and an RSA key verifies RS256 JWTs."""
+    _signing_secret(value, batch)
+    raw = key_material(value)
+    if not raw:
+        return
+    _signing_secret(raw, batch)
+    if len(raw) > 256 and (public := _rsa_public(raw)):
+        batch.rsa_keys.add(public)
+
+
 def _password_pieces(value: str | bytes, batch: Registration) -> None:
     """A password used inside a URL reaches parser errors cut at a raw / ? # @ or :."""
     if not isinstance(value, str) or _URL_SCHEME.match(value) or _JDBC.match(value):
         return
     stripped = value.strip()
     if not any(char.isspace() for char in stripped):
-        batch.forms.update(_delimited_pieces(stripped))
+        add_pieces(stripped, batch)
 
 
 def _url_parts(value: str | bytes, batch: Registration) -> None:
@@ -168,7 +214,7 @@ def _url_parts(value: str | bytes, batch: Registration) -> None:
     # Register userinfo before the host check: a malformed URL can still carry a password.
     for candidate in candidates:
         _add_userinfo(candidate, batch)
-        forms.update(_delimited_pieces(candidate.partition(":")[2]))
+        add_pieces(candidate.partition(":")[2], batch)
     if not url.hostname:
         return
     for segment in url.path.split("/"):
@@ -221,42 +267,87 @@ def _phrase_runs(value: str | bytes, batch: Registration) -> None:
         batch.han |= han
 
 
-def _mnemonic_derivations(value: str | bytes, batch: Registration) -> None:
-    """Wallet code logs what it derives from a phrase: the BIP-39 seed, the master private
-    keys and the extended private key. Mask them like registered keys. Wallets such as
-    bip-utils lowercase the words before they derive, so a phrase in another case also covers
-    the lowercase derivation."""
+def _mnemonic_derivations(value: str | bytes, batch: Registration, options: Options) -> None:
+    """Wallet code logs what it derives from a phrase: the entropy bits, the BIP-39 seed, the
+    master and child private keys and the extended private keys. Mask them like registered
+    keys. Wallets such as bip-utils lowercase the words before they derive, so a phrase in
+    another case also covers the lowercase derivation."""
     if not isinstance(value, str):
         return
-    lowercase = value.lower()
-    if lowercase != value:
-        _mnemonic_derivations(lowercase, batch)
-    seed, keys, extended = mnemonic_secrets(value)
-    if seed is None:
-        return
-    _key_envelopes(seed, batch, whole=True)
-    for key in keys:
-        _key_envelopes(key, batch)
-    batch.forms.update(extended)
-    # A truncated xprv is matched by its key part. The shared header would match the start of
-    # any other master xprv, so it is not indexed.
-    batch.key_forms.update(text[MASTER_HEADER_CHARS:] for text in extended)
+    passphrases, paths = options
+    if entropy := mnemonic_entropy(value):
+        bits, raw = entropy
+        batch.forms.add(bits)
+        _key_envelopes(raw, batch, whole=True)
+    spellings = dict.fromkeys((value, value.lower()))
+    for phrase in spellings:
+        for passphrase in (None, *passphrases):
+            seed = bip39_seed(phrase, passphrase)
+            if seed is not None:
+                _key_envelopes(seed, batch, whole=True)
+                _seed_derivations(seed, batch, paths)
+    for passphrase in passphrases:
+        _literal(passphrase, batch)
 
 
-def _key_envelopes(value: str | bytes, batch: Registration, *, whole: bool = False) -> None:
+def _pair_forms(pair: bytes, batch: Registration) -> None:
+    """The spellings of a 64-byte Ed25519 key pair that do not start with the private seed's
+    own spelling: Base58, as Solana wallets print it, and the integer. The public half alone
+    stays visible."""
+    batch.forms.update((_base58(pair), str(int.from_bytes(pair))))
+
+
+def _seed_derivations(seed: bytes, batch: Registration, paths: tuple[str, ...]) -> None:
+    derived = seed_secrets(seed, tuple(parse_path(path) for path in paths))
+    for key in derived.keys:
+        _key_envelopes(key, batch, derived=True)
+    for pair in derived.pairs:
+        _pair_forms(pair, batch)
+    batch.forms.update(derived.extended)
+    # A truncated xprv is matched by its key part. The header of a master key is shared with
+    # every other master xprv, so it is not indexed.
+    batch.key_forms.update(text[MASTER_HEADER_CHARS:] for text in derived.extended)
+
+
+def _key_envelopes(
+    value: str | bytes, batch: Registration, *, whole: bool = False, derived: bool = False
+) -> None:
     """Parsed key bytes in every known encoding. A 64-byte key pair also indexes its private
-    half alone; with `whole`, every byte is private and only the full value is indexed."""
+    half alone; with `whole`, every byte is private and only the full value is indexed.
+
+    A 32-byte key may be an Ed25519 seed: its X25519 conversion and expanded key half are
+    masked, and so is the 64-byte key pair that Solana and libsodium print. Keys a wallet
+    derived (`derived`) skip these: their kind is known."""
     raw = key_material(value)
+    if raw and not whole and not derived and len(raw) in (32, 64):
+        seed = raw[:32]
+        for secret in x25519_secrets(seed):
+            _key_envelopes(secret, batch, derived=True)
+        if len(raw) == 32:
+            _pair_forms(seed + ed25519_public(seed), batch)
+    if raw and derived and len(raw) <= 256:
+        # A wallet derives dozens of keys. Their long spellings are found by the anchor index
+        # at a cost that does not grow with the number of keys; only the short spellings and
+        # those the index skips, such as bit strings, are kept as literal forms.
+        batch.passwords.add(raw)
+        key_forms = key_encodings(raw) | _encoded(raw)
+        batch.forms.update(form for form in key_forms if not anchored(form))
+        batch.key_forms.update(key_forms)
+        batch.edges.update(envelope_edges(raw))
+        return
     if raw:
         batch.passwords.add(raw)
         key_forms = key_encodings(raw) | _encoded(raw)
         batch.forms.update(key_forms)
+        edges = envelope_edges(raw)
         if len(raw) == 64 and not whole:
             batch.passwords.add(raw[:32])
             key_forms = key_encodings(raw[:32]) | _encoded(raw[:32])
             batch.forms.update(key_forms)
+            edges = envelope_edges(raw[:32])
         if len(raw) <= 256:
             batch.key_forms.update(key_forms)
+            batch.edges.update(edges)
         elif len(raw) <= _MAX_INDEXED_ENVELOPE and (start := _rsa_private_start(raw)):
             # PEM lines, JSON service-account files and truncated locals show an RSA key
             # in pieces. Index its Base64 from the private exponent on, at the alignment
@@ -265,6 +356,16 @@ def _key_envelopes(value: str | bytes, batch: Registration, *, whole: bool = Fal
             batch.key_forms.add(body[-(-start // 3) * 4 :])
     if isinstance(value, str) and raw and len(raw) != 64 and len(value) <= 512:
         batch.key_forms.add(value)
+
+
+def _der_envelope(text: str) -> bool:
+    """Base64 of a DER structure, such as a key file body. Its header and public fields are
+    shared with other keys, so its runs must not match on their own."""
+    try:
+        raw = base64.b64decode(text + "=" * (-len(text) % 4), validate=True)
+        return raw[:1] == b"\x30" and len(_der_items(raw, 0, len(raw))) == 1
+    except (ValueError, binascii.Error):
+        return False
 
 
 def _der_items(data: bytes, start: int, end: int) -> list[tuple[int, int, int, int]]:
@@ -291,6 +392,20 @@ def _der_items(data: bytes, start: int, end: int) -> list[tuple[int, int, int, i
 
 def _rsa_private_start(raw: bytes) -> int | None:
     """Offset of the private exponent in a PKCS#1 or PKCS#8 RSA private key, else None."""
+    fields = _rsa_fields(raw)
+    return fields[3][1] if fields else None
+
+
+def _rsa_public(raw: bytes) -> tuple[int, int] | None:
+    """The modulus and public exponent of a PKCS#1 or PKCS#8 RSA private key."""
+    fields = _rsa_fields(raw)
+    if not fields:
+        return None
+    (_, _, modulus, modulus_end), (_, _, exponent, exponent_end) = fields[1:3]
+    return int.from_bytes(raw[modulus:modulus_end]), int.from_bytes(raw[exponent:exponent_end])
+
+
+def _rsa_fields(raw: bytes) -> list[tuple[int, int, int, int]] | None:
     try:
         ((tag, _, content, end),) = _der_items(raw, 0, len(raw))
         if tag != 0x30:
@@ -306,11 +421,18 @@ def _rsa_private_start(raw: bytes) -> int | None:
     # RSAPrivateKey: version, modulus, publicExponent, privateExponent, primes, CRT values.
     if len(fields) < 9 or any(tag != 0x02 for tag, *_ in fields[:9]):
         return None
-    return fields[3][1]
+    return fields
 
 
 def _seed_envelopes(value: str | bytes, batch: Registration) -> None:
     _key_envelopes(value, batch, whole=True)
+
+
+def _seed_wallet(value: str | bytes, batch: Registration, options: Options) -> None:
+    """A BIP32 or SLIP-10 seed of 16 to 64 bytes: its master and child keys."""
+    raw = key_material(value)
+    if raw and 16 <= len(raw) <= 64:
+        _seed_derivations(raw, batch, options[1])
 
 
 def _properties(value: str) -> list[tuple[str, str, str]]:
@@ -479,14 +601,18 @@ def _credential_pair(value: str | bytes, batch: Registration) -> None:
     _joined_pair(identifier, secret, batch)
 
 
-GENERIC = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts))
-MNEMONIC = Profile((_phrase_runs, _binary_envelopes, _literal, _url_parts, _mnemonic_derivations))
-KEY = Profile((_key_envelopes, _literal, _url_parts), fragments=False)
-SEED = Profile((_seed_envelopes, _literal, _url_parts), fragments=False)
+GENERIC = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts, _signing_secret))
+MNEMONIC = Profile(
+    (_phrase_runs, _binary_envelopes, _literal, _url_parts), derive=_mnemonic_derivations
+)
+KEY = Profile((_key_envelopes, _literal, _url_parts, _signing_key), fragments=False)
+SEED = Profile((_seed_envelopes, _literal, _url_parts), fragments=False, derive=_seed_wallet)
 DSN = Profile(
     (_binary_envelopes, _dsn_literal, _dsn_password_pieces, _url_parts, _connection_properties)
 )
-TOKEN = Profile((_binary_envelopes, _literal, _password_pieces, _url_parts, _token_variants))
+TOKEN = Profile(
+    (_binary_envelopes, _literal, _password_pieces, _url_parts, _token_variants, _signing_secret)
+)
 CREDENTIALS = Profile((_credential_pair,))
 
 # Looked up along the secret's method resolution order: the most specific kind wins.
@@ -517,4 +643,5 @@ def add_secret(secret: SupportedSecret, batch: Registration) -> None:
         value = str(value)
     if not isinstance(value, (str, bytes)):
         raise TypeError("Register an explicit text or bytes representation for this secret")
-    profile_for(secret).apply(value, batch)
+    options = _options(secret) if isinstance(secret, _Guarded) else ((), ())
+    profile_for(secret).apply(value, batch, options)

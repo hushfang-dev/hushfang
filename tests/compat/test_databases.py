@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 from pydantic import SecretStr
 
-from hushfang import SecretRegistry, SecretURL
+from hushfang import SecretRegistry, SecretURL, redact_std_streams
 
 from .harness import LeakAssertions, installed, observe
 from .servers import CLOSED_PORT, Loopback
@@ -95,6 +95,34 @@ class SqlalchemyTests(LeakAssertions):
         self.assertMasked(
             seen, NEEDLES, keep=("no such table: missing", "('app', '***')"), channels=("log",)
         )
+
+    def test_echo_handler_on_a_redacting_stdout(self):
+        import io
+        import sys
+
+        import sqlalchemy as sa
+
+        # echo=True adds SQLAlchemy's own handler on sys.stdout. Wrapped first, it redacts.
+        saved, sys.stdout = sys.stdout, io.StringIO()
+        captured = sys.stdout
+        restore = redact_std_streams(registry())
+        try:
+            engine = sa.create_engine("sqlite://", echo=True)
+            with engine.begin() as connection:
+                connection.execute(sa.text("create table users (name text, secret text)"))
+                insert = sa.text("insert into users values (:name, :secret)")
+                connection.execute(insert, {"name": "app", "secret": PASSWORD})
+            engine.dispose()
+        finally:
+            restore()
+            sys.stdout = saved
+            engine_log = logging.getLogger("sqlalchemy.engine.Engine")
+            for handler in engine_log.handlers[:]:
+                engine_log.removeHandler(handler)
+            engine_log.setLevel(logging.NOTSET)
+        output = captured.getvalue()
+        self.assertIn("('app', '***')", output)
+        self.assertNotIn(PASSWORD, output)
 
     def test_unparsable_url_and_rendered_password(self):
         import sqlalchemy as sa

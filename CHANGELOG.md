@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.4.0
+
+This release closes the coverage gaps that 0.3.0 documented as known.
+
+### Changed defaults
+
+These changes can mask text that 0.3.0 left visible. Check them before upgrading if your tests compare log lines.
+
+- **What a wallet derives.** A `SecretMnemonic` or `SecretSeed` also masks:
+  - The entropy of an English phrase and its bits with the checksum, as bip-utils keeps them in frame variables.
+  - The child keys on common paths: the first five receive and change keys of the Bitcoin BIP44, BIP49, BIP84 and BIP86 accounts with the account xprv, yprv and zprv, the first five Ethereum keys under the BIP44 account and under Ledger Live accounts, and the first five Solana accounts with their Base58 key pairs.
+  - With a `SecretSeed`, its master keys.
+
+  Addresses, public keys and extended public keys stay visible. Derivation runs once at registration, about 0.2 seconds per phrase, and adds no cost per record.
+- **Ed25519 conversions.** A 32-byte `SecretKey` also masks its X25519 conversion (libsodium, PyNaCl `to_curve25519_private_key()`), the nonce half of the expanded key and the 64-byte key pair in Base58 and as an integer.
+- **Signed JWTs.** A JWT is masked when its HMAC signature (HS256, HS384, HS512) verifies with a registered text, token or key value, or its RS256, RS384 or RS512 signature with a registered RSA private key. The claims and signature are masked; the header stays. A header with whitespace in its JSON, which does not start `eyJ`, is recognized too. The first 1024 registered secrets are checked, and each token's result is cached.
+- **More integer spellings of a key:** digits grouped with `,` or `_`, the 17-digit `repr(float(n))`, and the negated scalar `order - n` for secp256k1, P-256 and Ed25519.
+- **Envelope edges.** Inside a PEM, DER or OpenSSH envelope, the Base64 characters that mix key and header bits are masked too, and a key split by a PEM line break, real or JSON-escaped, is matched across it.
+- **Truncated Base64.** A random Base64 value of 20 to 128 characters with `+` or `/`, such as an AWS secret key, is masked by any run of 15 characters. A cut such as `wJalrXUtnFEMI/K7MDENG/bPxRfi` is now masked.
+- **Short URL pieces.** A piece of four or five characters that an unescaped `/ ? # @ :` cuts from a password is masked when it stands alone, as in a port or host error. A large registry looks these pieces up by the words of a record, so their cost does not grow with the number of registered URLs.
+
+### Added
+
+- `SecretMnemonic(value, passphrase=..., paths=...)` and `SecretSeed(value, paths=...)` for a passphrase seed and derivation paths beyond the common ones. The passphrase itself is masked too.
+- `RedactingStream` and `redact_std_streams(registry)`: redact what libraries print to the standard streams, such as `http.client` debug output, the default `warnings` display and SQLAlchemy's `echo=True` handler.
+- Hushbench library cases for a child key, a signed JWT, an X25519 conversion and a short URL piece.
+
+### Fixed
+
+- With `token_mode="delimited"`, a URL registered as text is no longer learned as one token, so the public host after a masked password piece stays visible.
+
 ## 0.3.0
 
 Hushfang 0.3.0 chooses masks by the kind of a secret and follows a value into structlog, loguru, error trackers and 24 tested client libraries. Register a credential where your code reads, receives or generates it. Its kind then says which spellings to mask and which public parts to keep.

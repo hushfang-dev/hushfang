@@ -74,6 +74,10 @@ class _Replacement:
         return "".join(parts)
 
 
+# Where a stream may cut a long line: after a space or tab, which no word or token contains.
+_CUTS = (" ", "\t", "\x0b", "\x0c")
+
+
 class SecretRegistry:
     """An application-owned registry of sensitive spellings. Registration is atomic."""
 
@@ -119,6 +123,35 @@ class SecretRegistry:
             raise TypeError("Expected text. Use redact_bytes for binary output.")
         spans = list(self._matcher.spans(text, self._mode))
         return (replacement or self._replacement).render(text, spans, json_values)
+
+    def _redact_head(self, text: str, hold: int) -> tuple[str, int]:
+        """Redact the start of `text` that a stream can write before the rest arrives.
+
+        The cut follows a space or tab, so the rest starts a word in the same context as in
+        the whole text, and a value without such a break, such as a JWT, is never cut. It
+        leaves at least `hold` characters, or the longest literal spelling if that is longer,
+        so a value with a space that the next write completes is still held whole, and no
+        match spans it. Returns the redacted head and the index where the held rest starts,
+        0 when there is no such cut.
+        """
+        matcher = self._matcher
+        longest = matcher.form_lengths[-1] if matcher.form_lengths else 0
+        limit = len(text) - max(hold, longest)
+        merged: list[tuple[int, int]] | None = None
+        spans: list[tuple[int, int]] = []
+        while limit > 0:
+            cut = max(text.rfind(space, 0, limit) for space in _CUTS) + 1
+            if not cut:
+                break
+            if merged is None:
+                spans = list(matcher.spans(text, self._mode))
+                merged = list(merged_spans(spans[:]))
+            crossing = next((start for start, end in merged if start < cut < end), None)
+            if crossing is None:
+                head = [(start, end) for start, end in spans if end <= cut]
+                return self._replacement.render(text[:cut], head, frozenset()), cut
+            limit = crossing
+        return "", 0
 
     def redact_data(self, value: Any, *, default: Callable[[Any], Any] | None = None) -> Any:
         """Copy a JSON-like structure and redact every string, bytes value and string key.

@@ -1,7 +1,7 @@
-# SecretRegistry and RedactingFormatter
+# SecretRegistry, RedactingFormatter and RedactingStream
 
 ```python
-from hushfang import RedactingFormatter, SecretRegistry
+from hushfang import RedactingFormatter, RedactingStream, SecretRegistry, redact_std_streams
 ```
 
 ## SecretRegistry
@@ -101,3 +101,19 @@ log.warning("two placeholders %s %s", "only one")
 ```output
 [log record omitted: formatting failed]
 ```
+
+## RedactingStream
+
+<!-- fragment -->
+```python
+RedactingStream(registry, stream)
+redact_std_streams(registry)  # returns restore()
+```
+
+A text stream that redacts each line, then writes it to `stream`. Use it for output that bypasses logging: `print()`, `http.client` debug output, the default `warnings` display and handlers that a library attaches to `sys.stdout` or `sys.stderr` itself, such as SQLAlchemy's `echo=True`.
+
+- Text is held until a line ends at `\n` or `\r`, so a value written in pieces is matched whole. `flush()` writes a held partial line, redacted. A line longer than 64 KiB is written in parts. A part ends after a space or tab, never inside a match, and the last 4 KiB, or the longest registered spelling if that is longer, stays held, so a value that the next write completes is still masked and a word keeps its context. A line without such a break, such as one long token, is held up to 1 MiB. Past that, its unbroken run is replaced by the mask up to the next whitespace. After `os.fork()` the child's stream gets a fresh lock.
+- `isatty()`, `fileno()`, `encoding`, `errors` and other attributes come from the wrapped stream. Wrapping a `RedactingStream` again raises `TypeError`.
+- Bytes written to the wrapped stream's `buffer` or its file descriptor bypass the redaction.
+
+`redact_std_streams(registry)` wraps `sys.stdout` and `sys.stderr` and returns a function that flushes and restores them. A handler created before the call keeps the stream it was given, so call it at startup.
