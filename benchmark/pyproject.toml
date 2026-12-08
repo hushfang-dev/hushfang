@@ -25,7 +25,7 @@ dependencies = ["hushfang==0.4.0", "pydantic==2.14.4", "loggingredactor==0.0.7",
 hushbench = "hushbench.cli:main"
 
 [project.urls]
-Repository = "https://github.com/yupasik/hushfang/tree/main/benchmark"
+Repository = "https://github.com/hushfang-dev/hushfang/tree/main/benchmark"
 
 [tool.uv.build-backend]
 module-root = ""

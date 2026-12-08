@@ -36,8 +36,8 @@ evaluation = ["pydantic==2.14.4", "logmask==0.1.5; python_version >= '3.12'", "l
 
 [project.urls]
 Homepage = "https://hushfang.dev/"
-Repository = "https://github.com/yupasik/hushfang"
-Issues = "https://github.com/yupasik/hushfang/issues"
+Repository = "https://github.com/hushfang-dev/hushfang"
+Issues = "https://github.com/hushfang-dev/hushfang/issues"
 Documentation = "https://hushfang.dev/docs/"
 
 [dependency-groups]

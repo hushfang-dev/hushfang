@@ -214,7 +214,7 @@ def markdown(report):
     lines.extend(
         [
             "",
-            "The [registry latency study](https://github.com/yupasik/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.",
+            "The [registry latency study](https://github.com/hushfang-dev/hushfang/blob/1a1fda46ad239c53e15324972bfdd4874e46f925/benchmark/LATENCY.md) measures incremental formatter cost up to one million registered secrets.",
         ]
     )
     for adapter, reason in report["unavailable"].items():
