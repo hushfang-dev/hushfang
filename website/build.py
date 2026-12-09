@@ -276,7 +276,7 @@ def page_html(page, title, content):
 <title>{escape(title)} · Hushfang</title><link rel="icon" href="{local("assets/snake.png")}">
 <script src="{local("assets/theme.js")}"></script><link rel="stylesheet" href="{local("assets/fonts/plex.css")}"><link rel="stylesheet" href="{local("assets/theme.css")}"><link rel="stylesheet" href="{local("assets/style.css")}"><link rel="stylesheet" href="{local("assets/snippets.css")}">
 <link rel="stylesheet" href="{local("assets/navigation.css")}">
-<script defer src="{local("assets/tabs.js")}"></script><script defer src="{local("assets/snippets.js")}"></script></head><body>
+<script defer src="{local("assets/tabs.js")}"></script><script defer src="{local("assets/on-page.js")}"></script><script defer src="{local("assets/snippets.js")}"></script></head><body>
 {site_header(local(""), local("assets/snake.png"), page.partition("/")[0])}
 <main id="main" class="wrap">{content}</main><footer><div class="wrap">{brand}
 <nav aria-label="Project">{anchor("https://pypi.org/project/hushfang/", "PyPI")}{anchor(REPO, "Source on GitHub")}</nav></div></footer></body></html>'''
@@ -669,6 +669,7 @@ def main():
     assets.mkdir(parents=True, exist_ok=True)
     for source, name in [
         ("website/tabs.js", "tabs.js"),
+        ("website/on-page.js", "on-page.js"),
         ("benchmark/hushbench/theme.js", "theme.js"),
         ("benchmark/hushbench/snippets.js", "snippets.js"),
         ("benchmark/hushbench/snippets.css", "snippets.css"),
