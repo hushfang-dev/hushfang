@@ -192,7 +192,7 @@ nav a {
 .guide-section a { padding: 2px 0; text-decoration: none; font: inherit; }
 .guide-section a:hover { color: var(--ink); text-decoration: underline; }
 .guide-section a[aria-current] { color: var(--ink); }
-.guide-subgroup { margin: 12px 0 4px 30px; color: var(--muted); opacity: .78; font: 600 .62rem/1.5 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.guide-subgroup { margin: 12px 0 4px 30px; color: var(--muted); font: 600 .62rem/1.5 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .guide-section + .guide-subgroup { margin-top: 6px; }
 .guide-group li a { display: flex; gap: 10px; padding: 5px 10px; border-radius: 9px; color: var(--muted); text-decoration: none; font-size: .85rem; font-weight: 400; line-height: 1.35; transition: background-color .18s ease, color .18s ease; }
 .guide-group li a::before { counter-increment: guide-page; content: counter(guide-page, decimal-leading-zero) / ""; flex: none; min-width: 20px; padding-top: 2px; color: var(--muted); opacity: .75; font: 400 .66rem/1.5 var(--mono); }
@@ -400,6 +400,9 @@ footer nav {
   .guide-group { break-inside: avoid; }
   .guide-group + .guide-group { margin-top: 14px; }
   .guide-group li a { padding-block: 8px; }
+}
+@media (max-width: 360px) {
+  .guide-menu nav { columns: 1; }
 }
 @media (max-width: 600px) {
   .wrap { width: calc(100% - 28px); }

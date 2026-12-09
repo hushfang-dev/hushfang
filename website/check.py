@@ -142,6 +142,10 @@ with ThreadingHTTPServer(
         expect(menu.locator("nav")).to_be_hidden()
         menu.get_by_text("Browse documentation").click()
         guide_nav = page.get_by_role("navigation", name="Documentation guides")
+        for width in (320, 390):
+            page.set_viewport_size({"width": width, "height": 844})
+            expect(guide_nav).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         expect(guide_nav.locator(".guide-section")).to_have_text(
             ["Get started", "How-to guides", "Concepts", "Reference", "Examples"]
         )
