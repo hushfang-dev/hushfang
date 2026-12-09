@@ -37,8 +37,20 @@ with ThreadingHTTPServer(
             }""")
             assert {name.strip('"') for name in families} == {"IBM Plex Sans", "IBM Plex Mono"}
             return main_nav.locator("a").evaluate_all(
-                "links => links.map(a => [a.textContent, a.href, a.offsetWidth, a.offsetHeight, getComputedStyle(a).color])"
+                "links => links.map(a => [a.textContent, a.href, a.offsetWidth, a.offsetHeight, getComputedStyle(a).color, a.ariaCurrent === 'page'])"
             )
+
+        current_colors = set()
+
+        def same_menu(seen, expected):
+            # The current section is tinted, so only its colour may differ; sizes never do.
+            assert [link[:4] for link in seen] == [link[:4] for link in expected]
+            for link, base in zip(seen, expected, strict=True):
+                if link[5]:
+                    current_colors.add(link[4])
+                elif not base[5]:
+                    assert link[4] == base[4]
+            assert len(current_colors) <= 1
 
         for width in (390, 768, 1280):
             page.set_viewport_size({"width": width, "height": 844})
@@ -54,7 +66,7 @@ with ThreadingHTTPServer(
                 "hushbench/precision/",
             ):
                 page.goto(f"{origin}/{route}")
-                assert nav_links() == links
+                same_menu(nav_links(), links)
                 assert page.locator(".site-head").bounding_box()["height"] == height
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             expect(main_nav.get_by_role("link", name="Hushbench")).to_have_attribute(

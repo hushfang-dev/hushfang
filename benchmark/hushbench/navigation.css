@@ -8,7 +8,8 @@
 /* Menu items share the pill of the documentation navigation. */
 .site-head nav a { padding: 6px 12px; border-radius: 999px; color: var(--muted); font: 500 14px/1.5 var(--sans); transition: background-color .18s ease, color .18s ease; }
 .site-head nav a:hover { color: var(--ink); background: var(--faint); text-decoration: none; }
-.site-head nav [aria-current="page"] { color: var(--ink); font-weight: 600; background: color-mix(in srgb, var(--red) 9%, transparent); }
+/* Same weight as the other items, so the menu keeps its widths from section to section. */
+.site-head nav [aria-current="page"] { color: var(--ink); background: color-mix(in srgb, var(--red) 9%, transparent); }
 .site-head nav .site-external { margin-left: 4px; box-shadow: inset 0 0 0 1px var(--line); }
 .site-head nav .site-external:hover { box-shadow: inset 0 0 0 1px var(--ink); background: transparent; }
 .site-skip { position: absolute; left: 12px; top: -8rem; z-index: 5; padding: 4px 9px; color: var(--ink); background: var(--white); }
